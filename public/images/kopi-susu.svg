@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="400" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f5f5f4"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#bg3)"/>
+  <!-- Cup -->
+  <path d="M155 75h90l-12 130c-1 8-8 14-16 14h-34c-8 0-15-6-16-14L155 75z" fill="#ffffff" stroke="#78350f" stroke-width="3"/>
+  <!-- Gula Aren & Susu layers -->
+  <path d="M162 125h76l-6 76c-1 6-6 11-12 11h-40c-6 0-11-5-12-11l-6-76z" fill="#fef3c7"/>
+  <path d="M167 168h66l-3 34c-1 6-6 10-12 10h-36c-6 0-11-4-12-10l-3-34z" fill="#92400e"/>
+  <path d="M158 95h84l-3 32h-78l-3-32z" fill="#78350f" opacity="0.85"/>
+  <!-- Ice cubes -->
+  <rect x="172" y="96" width="22" height="20" rx="4" fill="#ffffff" opacity="0.65" transform="rotate(-12 172 96)"/>
+  <rect x="204" y="100" width="20" height="20" rx="4" fill="#ffffff" opacity="0.65" transform="rotate(15 204 100)"/>
+  <!-- Straw -->
+  <path d="M214 35l-12 90" stroke="#d97706" stroke-width="6" stroke-linecap="round"/>
+  <text x="200" y="246" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#78350f">Es Kopi Susu Gula Aren</text>
+</svg>

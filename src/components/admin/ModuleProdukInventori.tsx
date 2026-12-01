@@ -1,0 +1,1365 @@
+import React, { useMemo, useState } from 'react';
+import {
+  BookOpen,
+  ChefHat,
+  ClipboardCheck,
+  Coffee,
+  Flame,
+  PackagePlus,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Utensils,
+  X,
+} from 'lucide-react';
+import {
+  checkRecipeCapacity,
+  computeInventorySummary,
+  computeMenuGramAndHPP,
+  formatGram,
+  formatRupiah,
+  getEtalaseRemainingQty,
+  getEtalaseRemainingValue,
+  getRemainingGram,
+} from '../../lib/accounting';
+import type { AppState, MenuCategory, MenuItem } from '../../types';
+
+interface ModuleProdukInventoriProps {
+  state: AppState;
+  onToggleMenu: (menuId: string) => void;
+  onAddMenu: (data: {
+    name: string;
+    category: MenuItem['category'];
+    stockMode?: MenuItem['stockMode'];
+    price: number;
+    desc: string;
+    recipe: Array<{ ingId: string; gram: number }>;
+  }) => void;
+  onUpdatePrice: (menuId: string, newPrice: number) => void;
+  onRestock: (params: {
+    ingId: string;
+    addGram: number;
+    totalCost: number;
+    payMethod: 'Tunai / Kas' | 'Transfer Bank' | 'Utang Supplier (Tempo)';
+    supplierId: string;
+  }) => void;
+  onOpnameWaste: (params: { ingId: string; lossGram: number; reason: string }) => void;
+  onCookEtalase: (menuId: string, batchQty: number) => void;
+  onWasteEtalase: (menuId: string, wasteQty: number, reason: string) => void;
+}
+
+export function ModuleProdukInventori({
+  state,
+  onToggleMenu,
+  onAddMenu,
+  onUpdatePrice,
+  onRestock,
+  onOpnameWaste,
+  onCookEtalase,
+  onWasteEtalase,
+}: ModuleProdukInventoriProps) {
+  const [subTab, setSubTab] = useState<'stok_kafe' | 'stok_resto' | 'katalog' | 'resep' | 'mutasi'>(
+    'stok_kafe'
+  );
+  const [modalMode, setModalMode] = useState<
+    'restock' | 'opname' | 'add_menu' | 'cook_etalase' | 'waste_etalase' | null
+  >(null);
+  const [ingSearch, setIngSearch] = useState('');
+  const [ingGroup, setIngGroup] = useState<'ALL' | 'BA' | 'DR' | 'SR' | 'BH' | 'DS'>('ALL');
+  const [restoSearch, setRestoSearch] = useState('');
+  const [katalogSearch, setKatalogSearch] = useState('');
+  const [katalogCatFilter, setKatalogCatFilter] = useState<'Semua' | MenuCategory>('Semua');
+  const [katalogUnitFilter, setKatalogUnitFilter] = useState<'ALL' | 'DIRECT_BOM' | 'ETALASE_BATCH'>('ALL');
+  const [resepSearch, setResepSearch] = useState('');
+  const [resepCatFilter, setResepCatFilter] = useState<'Semua' | MenuCategory>('Semua');
+  const [mutasiTypeFilter, setMutasiTypeFilter] = useState<'ALL' | 'IN' | 'OUT' | 'WASTE'>('ALL');
+  const summary = computeInventorySummary(state.ingredients, state.etalase || []);
+
+  const cafeIngredients = useMemo(() => {
+    const q = ingSearch.toLowerCase();
+    return state.ingredients.filter((ing) => {
+      if (ing.unitType === 'RESTO') return false;
+      const code = ing.code.toUpperCase();
+      const matchGroup =
+        ingGroup === 'ALL' ||
+        (ingGroup === 'BA' && code.startsWith('BA')) ||
+        (ingGroup === 'DR' && code.startsWith('DR')) ||
+        (ingGroup === 'SR' && (code.startsWith('SR') || code.startsWith('GR'))) ||
+        (ingGroup === 'BH' && (code.startsWith('BH') || code.startsWith('BM') || code.startsWith('SY'))) ||
+        (ingGroup === 'DS' && code.startsWith('DS'));
+      const matchQ = ing.name.toLowerCase().includes(q) || code.toLowerCase().includes(q);
+      return matchGroup && matchQ;
+    });
+  }, [state.ingredients, ingSearch, ingGroup]);
+
+  const restoIngredients = useMemo(() => {
+    const q = restoSearch.toLowerCase();
+    return state.ingredients.filter(
+      (ing) =>
+        ing.unitType === 'RESTO' &&
+        (ing.name.toLowerCase().includes(q) || ing.code.toLowerCase().includes(q))
+    );
+  }, [state.ingredients, restoSearch]);
+
+  const restoMenus = useMemo(
+    () => state.menus.filter((m) => m.stockMode === 'ETALASE_BATCH'),
+    [state.menus]
+  );
+
+  const filteredKatalogMenus = useMemo(() => {
+    const q = katalogSearch.toLowerCase();
+    return state.menus.filter((m) => {
+      const matchCat = katalogCatFilter === 'Semua' || m.category === katalogCatFilter;
+      const matchUnit = katalogUnitFilter === 'ALL' || m.stockMode === katalogUnitFilter;
+      const matchQ = m.name.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q);
+      return matchCat && matchUnit && matchQ;
+    });
+  }, [state.menus, katalogSearch, katalogCatFilter, katalogUnitFilter]);
+
+  const filteredResepMenus = useMemo(() => {
+    const q = resepSearch.toLowerCase();
+    return state.menus.filter((m) => {
+      const matchCat = resepCatFilter === 'Semua' || m.category === resepCatFilter;
+      const matchQ = m.name.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q);
+      return matchCat && matchQ;
+    });
+  }, [state.menus, resepSearch, resepCatFilter]);
+
+  // Restock Form
+  const [restockIngId, setRestockIngId] = useState(state.ingredients[0]?.id || 'ing_beras');
+  const [restockQty, setRestockQty] = useState(2000);
+  const [restockCost, setRestockCost] = useState(30000);
+  const [restockMethod, setRestockMethod] = useState<
+    'Tunai / Kas' | 'Transfer Bank' | 'Utang Supplier (Tempo)'
+  >('Tunai / Kas');
+  const [restockSupplierId, setRestockSupplierId] = useState(state.suppliers[0]?.id || 'sup_1');
+
+  // Opname Form
+  const [opnameIngId, setOpnameIngId] = useState(state.ingredients[0]?.id || 'ing_beras');
+  const [opnameLoss, setOpnameLoss] = useState(100);
+  const [opnameReason, setOpnameReason] = useState('Susut timbangan akhir shift');
+
+  // Add Menu Form
+  const [menuName, setMenuName] = useState('');
+  const [menuCat, setMenuCat] = useState<MenuItem['category']>('Coffee');
+  const [menuStockMode, setMenuStockMode] = useState<MenuItem['stockMode']>('DIRECT_BOM');
+  const [menuPrice, setMenuPrice] = useState(18000);
+  const [menuDesc, setMenuDesc] = useState('');
+  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+  const [editingPriceVal, setEditingPriceVal] = useState<number>(0);
+
+  // Cook & Waste Etalase Forms
+  const [etalaseMenuId, setEtalaseMenuId] = useState(restoMenus[0]?.id || 'mkn_1');
+  const [cookQty, setCookQty] = useState(5);
+  const [wasteQty, setWasteQty] = useState(1);
+  const [wasteReason, setWasteReason] = useState('Sisa tidak terjual akhir shift');
+
+  const handleAddMenu = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!menuName.trim() || menuPrice <= 0) return;
+    const recipeMap: Record<MenuCategory, Array<{ ingId: string; gram: number }>> = {
+      Coffee: [
+        { ingId: 'ba004', gram: 15 },
+        { ingId: 'dr010', gram: 100 },
+        { ingId: 'ba016', gram: 100 },
+      ],
+      'Milk Base': [
+        { ingId: 'dr010', gram: 100 },
+        { ingId: 'dr018', gram: 15 },
+        { ingId: 'ba016', gram: 100 },
+      ],
+      Juice: [
+        { ingId: 'bh024', gram: 100 },
+        { ingId: 'ba001', gram: 25 },
+        { ingId: 'ba015', gram: 50 },
+      ],
+      Mocktail: [
+        { ingId: 'sr001', gram: 20 },
+        { ingId: 'ba009', gram: 150 },
+        { ingId: 'ba016', gram: 50 },
+      ],
+      Tea: [
+        { ingId: 'ba008', gram: 1 },
+        { ingId: 'ba001', gram: 25 },
+        { ingId: 'ba015', gram: 100 },
+      ],
+      Dessert: [
+        { ingId: 'ds_bundcake', gram: 1 },
+        { ingId: 'ds_whippy', gram: 50 },
+        { ingId: 'ds_icecream', gram: 50 },
+      ],
+      Makanan: [
+        { ingId: 'ing_beras', gram: 160 },
+        { ingId: 'ing_ayam', gram: 150 },
+        { ingId: 'ing_bumbu', gram: 25 },
+      ],
+    };
+    onAddMenu({
+      name: menuName.trim(),
+      category: menuCat,
+      stockMode: menuStockMode,
+      price: menuPrice,
+      desc: menuDesc.trim(),
+      recipe: recipeMap[menuCat],
+    });
+    setMenuName('');
+    setMenuDesc('');
+    setModalMode(null);
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Toolbar */}
+      <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: 'stok_kafe', label: 'Stok Kafe (Bahan Baku)', icon: Coffee },
+            { id: 'stok_resto', label: 'Stok Resto & Etalase', icon: ChefHat },
+            { id: 'katalog', label: 'Katalog Menu', icon: Utensils },
+            { id: 'resep', label: 'Resep & HPP', icon: BookOpen },
+            { id: 'mutasi', label: 'Riwayat Mutasi', icon: ClipboardCheck },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSubTab(t.id as typeof subTab)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
+                  subTab === t.id
+                    ? 'bg-stone-900 text-white'
+                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setEtalaseMenuId(restoMenus[0]?.id || 'mkn_1');
+              setCookQty(5);
+              setModalMode('cook_etalase');
+            }}
+            className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <Flame className="w-3.5 h-3.5" /> Masak ke Etalase
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalMode('restock')}
+            className="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" /> Restock Bahan
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalMode('opname')}
+            className="px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 text-xs font-semibold"
+          >
+            Stok Opname
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalMode('add_menu')}
+            className="px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 text-xs font-semibold inline-flex items-center gap-1"
+          >
+            <Plus className="w-3.5 h-3.5" /> Menu Baru
+          </button>
+        </div>
+      </div>
+
+      {/* Tab 1A: Stok Kafe (Bahan Baku Racik Langsung) */}
+      {subTab === 'stok_kafe' && (
+        <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-bold text-stone-800">
+                Unit Kafe · Bahan Baku Racik Langsung ({cafeIngredients.length} SKU)
+              </span>
+              <p className="text-[11px] text-stone-500 mt-0.5">
+                Pemakaian terpotong otomatis per gram/ml resep & langsung masuk HPP saat kasir memproses order.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2" />
+                <input
+                  type="text"
+                  value={ingSearch}
+                  onChange={(e) => setIngSearch(e.target.value)}
+                  placeholder="Cari kode/nama bahan kafe..."
+                  className="pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-600"
+                />
+              </div>
+              <span className="text-xs font-bold text-emerald-800 tabular-nums">
+                Aset Stok Kafe: {formatRupiah(summary.cafeAssetValue)}
+              </span>
+            </div>
+          </div>
+          <div className="px-5 py-2.5 border-b border-stone-100 bg-stone-50/60 flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'ALL', label: 'Semua Bahan Kafe' },
+                { id: 'BA', label: 'BA · Bar & Kopi' },
+                { id: 'DR', label: 'DR · Dairy & Es Krim' },
+                { id: 'SR', label: 'SR/GR · Syrup & Groceries' },
+                { id: 'BH', label: 'BH/BM/SY · Buah & Sayur' },
+                { id: 'DS', label: 'DS · Dessert & Pastry' },
+              ] as const
+            ).map((grp) => (
+              <button
+                key={grp.id}
+                type="button"
+                onClick={() => setIngGroup(grp.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                  ingGroup === grp.id
+                    ? 'bg-stone-900 text-white'
+                    : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                }`}
+              >
+                {grp.label}
+              </button>
+            ))}
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-stone-200 text-stone-500 bg-stone-50/80">
+                  <th className="py-3 px-4 font-medium">Bahan Baku Kafe</th>
+                  <th className="py-3 px-3 font-medium text-right">Awal</th>
+                  <th className="py-3 px-3 font-medium text-right">Masuk</th>
+                  <th className="py-3 px-3 font-medium text-right">Terpakai</th>
+                  <th className="py-3 px-3 font-medium text-right">Sisa Aktual</th>
+                  <th className="py-3 px-3 font-medium text-right">Modal / Unit</th>
+                  <th className="py-3 px-3 font-medium text-right">Nilai Aset</th>
+                  <th className="py-3 px-4 font-medium text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {cafeIngredients.map((ing) => {
+                  const rem = getRemainingGram(ing);
+                  const assetVal = rem * ing.costPerGram;
+                  const isLow = rem <= ing.minGram;
+                  return (
+                    <tr key={ing.id} className="hover:bg-stone-50/70">
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-stone-800">
+                          {ing.code} · {ing.name}
+                        </div>
+                        <div className="text-[11px] text-stone-400">
+                          Minimum: {formatGram(ing.minGram, ing.unit)}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 text-right text-stone-500 tabular-nums">
+                        {formatGram(ing.initialGram, ing.unit)}
+                      </td>
+                      <td className="py-3 px-3 text-right text-emerald-700 font-medium tabular-nums">
+                        +{formatGram(ing.restockGram, ing.unit)}
+                      </td>
+                      <td className="py-3 px-3 text-right text-orange-700 font-medium tabular-nums">
+                        -{formatGram(ing.usedGram + ing.wasteGram, ing.unit)}
+                      </td>
+                      <td className="py-3 px-3 text-right font-bold text-stone-900 tabular-nums">
+                        {formatGram(rem, ing.unit)}
+                      </td>
+                      <td className="py-3 px-3 text-right text-stone-600 tabular-nums">
+                        Rp {Math.round(ing.costPerGram).toLocaleString('id-ID')}
+                      </td>
+                      <td className="py-3 px-3 text-right font-bold text-emerald-800 tabular-nums">
+                        {formatRupiah(assetVal)}
+                      </td>
+                      <td className="py-3 px-4 text-center">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                            isLow
+                              ? 'bg-red-50 text-red-700 border border-red-200'
+                              : 'bg-emerald-50 text-emerald-700'
+                          }`}
+                        >
+                          {isLow ? 'Menipis' : 'Aman'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 1B: Stok Resto & Etalase Matang */}
+      {subTab === 'stok_resto' && (
+        <div className="space-y-5">
+          {/* Etalase Makanan Matang */}
+          <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-bold text-stone-900">
+                  1. Etalase Makanan Siap Jual ({summary.totalEtalaseRemainQty} porsi tersedia)
+                </span>
+                <p className="text-[11px] text-stone-500 mt-0.5">
+                  Bahan mentah dimasak menjadi porsi etalase (aset matang). Saat terjual, porsi etalase terpotong dan baru diakui sebagai HPP. Sisa tidak terjual dicatat sebagai Waste.
+                </p>
+              </div>
+              <span className="text-xs font-bold text-amber-800 tabular-nums">
+                Nilai Aset Etalase: {formatRupiah(summary.totalEtalaseAssetValue)}
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-stone-200 text-stone-500 bg-stone-50/80">
+                    <th className="py-3 px-4 font-medium">Menu Resto (Etalase)</th>
+                    <th className="py-3 px-3 font-medium text-right">Dimasak</th>
+                    <th className="py-3 px-3 font-medium text-right">Terjual</th>
+                    <th className="py-3 px-3 font-medium text-right">Sisa / Waste</th>
+                    <th className="py-3 px-3 font-medium text-right">Siap Jual</th>
+                    <th className="py-3 px-3 font-medium text-right">HPP / Porsi</th>
+                    <th className="py-3 px-3 font-medium text-right">Nilai Etalase</th>
+                    <th className="py-3 px-4 font-medium text-right">Aksi Dapur</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {(state.etalase || []).map((et) => {
+                    const avail = getEtalaseRemainingQty(et);
+                    const val = getEtalaseRemainingValue(et);
+                    return (
+                      <tr key={et.menuId} className="hover:bg-stone-50/70">
+                        <td className="py-3 px-4">
+                          <div className="font-semibold text-stone-900">{et.menuName}</div>
+                          <div className="text-[11px] text-stone-400">
+                            {et.category} · Dimasak: {et.lastCookedAt} · Masa simpan etalase 6 jam
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-right text-stone-600 tabular-nums">
+                          {et.cookedQty} porsi
+                        </td>
+                        <td className="py-3 px-3 text-right text-emerald-700 font-medium tabular-nums">
+                          {et.soldQty} porsi
+                        </td>
+                        <td className="py-3 px-3 text-right text-red-600 tabular-nums">
+                          {et.wasteQty} porsi
+                        </td>
+                        <td className="py-3 px-3 text-right font-bold text-stone-900 tabular-nums">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[11px] ${
+                              avail > 0
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                : 'bg-red-50 text-red-700 border border-red-200'
+                            }`}
+                          >
+                            {avail} porsi
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 text-right text-stone-600 tabular-nums">
+                          {formatRupiah(et.unitCostHPP)}
+                        </td>
+                        <td className="py-3 px-3 text-right font-bold text-amber-800 tabular-nums">
+                          {formatRupiah(val)}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEtalaseMenuId(et.menuId);
+                                setCookQty(5);
+                                setModalMode('cook_etalase');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold inline-flex items-center gap-1"
+                            >
+                              <Flame className="w-3 h-3" /> Masak
+                            </button>
+                            <button
+                              type="button"
+                              disabled={avail <= 0}
+                              onClick={() => {
+                                setEtalaseMenuId(et.menuId);
+                                setWasteQty(Math.min(1, avail));
+                                setModalMode('waste_etalase');
+                              }}
+                              className="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 disabled:opacity-40 text-red-700 text-[11px] font-semibold inline-flex items-center gap-1"
+                            >
+                              <Trash2 className="w-3 h-3" /> Sisa
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Bahan Mentah Dapur Resto */}
+          <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-bold text-stone-800">
+                  2. Gudang Bahan Mentah Resto ({restoIngredients.length} SKU Dapur)
+                </span>
+                <p className="text-[11px] text-stone-500 mt-0.5">
+                  Bahan mentah terpotong saat tombol &ldquo;Masak&rdquo; dijalankan untuk mengisi Etalase Resto.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2" />
+                  <input
+                    type="text"
+                    value={restoSearch}
+                    onChange={(e) => setRestoSearch(e.target.value)}
+                    placeholder="Cari bahan dapur resto..."
+                    className="pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-600"
+                  />
+                </div>
+                <span className="text-xs font-bold text-emerald-800 tabular-nums">
+                  Aset Bahan Mentah Resto: {formatRupiah(summary.restoRawAssetValue)}
+                </span>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-stone-200 text-stone-500 bg-stone-50/80">
+                    <th className="py-3 px-4 font-medium">Bahan Mentah Resto</th>
+                    <th className="py-3 px-3 font-medium text-right">Awal</th>
+                    <th className="py-3 px-3 font-medium text-right">Masuk</th>
+                    <th className="py-3 px-3 font-medium text-right">Dimasak / Keluar</th>
+                    <th className="py-3 px-3 font-medium text-right">Sisa Aktual</th>
+                    <th className="py-3 px-3 font-medium text-right">Modal / Unit</th>
+                    <th className="py-3 px-3 font-medium text-right">Nilai Aset</th>
+                    <th className="py-3 px-4 font-medium text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {restoIngredients.map((ing) => {
+                    const rem = getRemainingGram(ing);
+                    const assetVal = rem * ing.costPerGram;
+                    const isLow = rem <= ing.minGram;
+                    return (
+                      <tr key={ing.id} className="hover:bg-stone-50/70">
+                        <td className="py-3 px-4">
+                          <div className="font-semibold text-stone-800">
+                            {ing.code} · {ing.name}
+                          </div>
+                          <div className="text-[11px] text-stone-400">
+                            Minimum: {formatGram(ing.minGram, ing.unit)}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-right text-stone-500 tabular-nums">
+                          {formatGram(ing.initialGram, ing.unit)}
+                        </td>
+                        <td className="py-3 px-3 text-right text-emerald-700 font-medium tabular-nums">
+                          +{formatGram(ing.restockGram, ing.unit)}
+                        </td>
+                        <td className="py-3 px-3 text-right text-orange-700 font-medium tabular-nums">
+                          -{formatGram(ing.usedGram + ing.wasteGram, ing.unit)}
+                        </td>
+                        <td className="py-3 px-3 text-right font-bold text-stone-900 tabular-nums">
+                          {formatGram(rem, ing.unit)}
+                        </td>
+                        <td className="py-3 px-3 text-right text-stone-600 tabular-nums">
+                          Rp {Math.round(ing.costPerGram).toLocaleString('id-ID')}
+                        </td>
+                        <td className="py-3 px-3 text-right font-bold text-emerald-800 tabular-nums">
+                          {formatRupiah(assetVal)}
+                        </td>
+                        <td className="py-3 px-4 text-center">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                              isLow
+                                ? 'bg-red-50 text-red-700 border border-red-200'
+                                : 'bg-emerald-50 text-emerald-700'
+                            }`}
+                          >
+                            {isLow ? 'Menipis' : 'Aman'}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 2: Katalog Menu */}
+      {subTab === 'katalog' && (
+        <div className="space-y-4">
+          <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                ['Semua', 'Coffee', 'Milk Base', 'Juice', 'Mocktail', 'Tea', 'Dessert', 'Makanan'] as const
+              ).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setKatalogCatFilter(cat)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                    katalogCatFilter === cat
+                      ? 'bg-stone-900 text-white'
+                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <select
+                value={katalogUnitFilter}
+                onChange={(e) =>
+                  setKatalogUnitFilter(e.target.value as 'ALL' | 'DIRECT_BOM' | 'ETALASE_BATCH')
+                }
+                className="px-2.5 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 font-semibold text-stone-700"
+              >
+                <option value="ALL">Semua Unit</option>
+                <option value="DIRECT_BOM">Unit Kafe</option>
+                <option value="ETALASE_BATCH">Unit Resto</option>
+              </select>
+              <div className="relative flex-1 sm:w-52">
+                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2" />
+                <input
+                  type="text"
+                  value={katalogSearch}
+                  onChange={(e) => setKatalogSearch(e.target.value)}
+                  placeholder="Cari menu katalog..."
+                  className="w-full pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredKatalogMenus.map((item) => {
+            const { hpp, totalGram, marginPct } = computeMenuGramAndHPP(item, state.ingredients);
+            const isEditing = editingPriceId === item.id;
+            return (
+              <div
+                key={item.id}
+                className="p-4 rounded-2xl border border-stone-200/90 bg-white flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-center gap-3">
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="w-14 h-14 rounded-xl object-cover border border-stone-200 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-xs text-stone-900 truncate">{item.name}</div>
+                    <div className="text-xs text-amber-800 font-bold mt-0.5 tabular-nums">
+                      {formatRupiah(item.price)}
+                    </div>
+                    <div className="text-[11px] text-stone-500 mt-0.5">
+                      HPP {formatRupiah(hpp)} · {totalGram}g · Margin {marginPct}%
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-stone-100">
+                  {isEditing ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        value={editingPriceVal}
+                        onChange={(e) => setEditingPriceVal(Number(e.target.value))}
+                        className="w-24 px-2 py-1 border border-stone-300 rounded-lg text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUpdatePrice(item.id, editingPriceVal);
+                          setEditingPriceId(null);
+                        }}
+                        className="px-2.5 py-1 bg-stone-900 text-white rounded-lg text-[11px] font-semibold"
+                      >
+                        Simpan
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPriceId(item.id);
+                        setEditingPriceVal(item.price);
+                      }}
+                      className="text-xs font-medium text-stone-600 hover:text-amber-800 inline-flex items-center gap-1"
+                    >
+                      <Pencil className="w-3 h-3" /> Ubah Harga
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => onToggleMenu(item.id)}
+                    className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                      item.available
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                        : 'bg-stone-100 border-stone-300 text-stone-500'
+                    }`}
+                  >
+                    {item.available ? 'Tersedia' : 'Habis'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Resep & HPP */}
+      {subTab === 'resep' && (
+        <div className="space-y-4">
+          <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                ['Semua', 'Coffee', 'Milk Base', 'Juice', 'Mocktail', 'Tea', 'Dessert', 'Makanan'] as const
+              ).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setResepCatFilter(cat)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                    resepCatFilter === cat
+                      ? 'bg-stone-900 text-white'
+                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-48">
+                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2" />
+                <input
+                  type="text"
+                  value={resepSearch}
+                  onChange={(e) => setResepSearch(e.target.value)}
+                  placeholder="Cari resep..."
+                  className="w-full pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white"
+                />
+              </div>
+              <div className="text-[11px] text-stone-500">
+                Basic HPP + POMEC 10% + Flex 5% + Svc 5% + Labour 15% + Cup
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {filteredResepMenus.map((menu) => {
+              const {
+                hpp,
+                totalGram,
+                grossProfit,
+                marginPct,
+                pomec,
+                flexibility,
+                service,
+                labour,
+                cupCost,
+                fullSellingCost,
+                netPortionMarginPct,
+                breakdown,
+              } = computeMenuGramAndHPP(menu, state.ingredients);
+              return (
+                <div
+                  key={menu.id}
+                  className="p-4 rounded-2xl border border-stone-200/90 bg-white space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
+                    <div>
+                      <span className="font-bold text-xs text-stone-900">{menu.name}</span>
+                      <span className="ml-2 text-[10px] bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full font-semibold">
+                        {menu.category}
+                      </span>
+                      <span className="ml-1.5 text-[11px] bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full">
+                        {totalGram}g / porsi
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs tabular-nums">
+                      <span className="text-stone-500">Basic HPP {formatRupiah(hpp)}</span>
+                      <span className="bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full text-[11px]">
+                        Jual {formatRupiah(menu.price)} ({marginPct}%)
+                      </span>
+                    </div>
+                  </div>
+                  <div className="bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
+                    <span className="text-stone-600">
+                      POMEC {formatRupiah(pomec)} · Flex {formatRupiah(flexibility)} · Svc{' '}
+                      {formatRupiah(service)} · Labour {formatRupiah(labour)}
+                      {cupCost > 0 ? ` · Cup ${formatRupiah(cupCost)}` : ''}
+                    </span>
+                    <span className="font-bold text-amber-800">
+                      Selling Cost {formatRupiah(fullSellingCost)} (Net Margin {netPortionMarginPct}%) · Laba Kotor{' '}
+                      {formatRupiah(grossProfit)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                    {breakdown.map((b) => (
+                      <div
+                        key={b.ingId}
+                        className="flex items-center justify-between bg-stone-50 px-3 py-1.5 rounded-xl border border-stone-200/70"
+                      >
+                        <span className="text-stone-700 truncate pr-2">{b.name}</span>
+                        <span className="font-semibold text-stone-900 whitespace-nowrap tabular-nums">
+                          {b.gram}
+                          {b.unit} · {formatRupiah(b.cost)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Mutasi Stok */}
+      {subTab === 'mutasi' && (
+        <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="font-bold text-sm text-stone-900">Riwayat Mutasi Bahan & Etalase</h4>
+            <div className="inline-flex items-center gap-1 bg-stone-100 p-1 rounded-xl text-[11px] font-semibold">
+              {(
+                [
+                  { id: 'ALL', label: 'Semua' },
+                  { id: 'IN', label: 'Masuk' },
+                  { id: 'OUT', label: 'Keluar / Masak' },
+                  { id: 'WASTE', label: 'Susut / Waste' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setMutasiTypeFilter(f.id)}
+                  className={`px-2.5 py-1 rounded-lg transition ${
+                    mutasiTypeFilter === f.id
+                      ? 'bg-white text-stone-900 shadow-2xs'
+                      : 'text-stone-500 hover:text-stone-800'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            {state.stockLogs
+              .filter((log) => mutasiTypeFilter === 'ALL' || log.type === mutasiTypeFilter)
+              .map((log) => (
+              <div
+                key={log.id}
+                className="p-3 rounded-xl border border-stone-200/80 bg-stone-50/70 flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
+                <div>
+                  <div className="font-semibold text-stone-800">{log.title}</div>
+                  <div className="text-[11px] text-stone-500 mt-0.5">{log.detail}</div>
+                </div>
+                <div className="text-right">
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      log.type === 'IN'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : log.type === 'WASTE'
+                        ? 'bg-red-50 text-red-700'
+                        : 'bg-orange-50 text-orange-700'
+                    }`}
+                  >
+                    {log.type === 'IN' ? 'Masuk' : log.type === 'WASTE' ? 'Susut' : 'Keluar'}
+                  </span>
+                  <div className="text-[10px] text-stone-400 mt-1">{log.time}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Restock / Opname / Add Menu */}
+      {modalMode && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-stone-200">
+            <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
+              <h3 className="font-bold text-sm text-stone-900">
+                {modalMode === 'restock'
+                  ? 'Restock Bahan Baku'
+                  : modalMode === 'opname'
+                  ? 'Stok Opname / Susut Bahan Mentah'
+                  : modalMode === 'cook_etalase'
+                  ? 'Masak Batch ke Etalase Resto'
+                  : modalMode === 'waste_etalase'
+                  ? 'Catat Sisa / Waste Etalase Resto'
+                  : 'Tambah Menu Baru'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalMode(null)}
+                className="p-1 text-stone-500 hover:text-stone-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {modalMode === 'restock' && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  onRestock({
+                    ingId: restockIngId,
+                    addGram: restockQty,
+                    totalCost: restockCost,
+                    payMethod: restockMethod,
+                    supplierId: restockSupplierId,
+                  });
+                  setModalMode(null);
+                }}
+                className="p-5 space-y-3 text-xs"
+              >
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Bahan Baku</label>
+                  <select
+                    value={restockIngId}
+                    onChange={(e) => setRestockIngId(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                  >
+                    {state.ingredients.map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.code} — {i.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Supplier</label>
+                  <select
+                    value={restockSupplierId}
+                    onChange={(e) => setRestockSupplierId(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                  >
+                    {state.suppliers.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-stone-700 mb-1">Jumlah (g/ml)</label>
+                    <input
+                      type="number"
+                      min={50}
+                      step={50}
+                      value={restockQty}
+                      onChange={(e) => setRestockQty(Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-stone-700 mb-1">Total Biaya (Rp)</label>
+                    <input
+                      type="number"
+                      min={1000}
+                      step={500}
+                      value={restockCost}
+                      onChange={(e) => setRestockCost(Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Pembayaran</label>
+                  <select
+                    value={restockMethod}
+                    onChange={(e) => setRestockMethod(e.target.value as typeof restockMethod)}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                  >
+                    <option value="Tunai / Kas">Kas Tunai</option>
+                    <option value="Transfer Bank">Transfer Bank</option>
+                    <option value="Utang Supplier (Tempo)">Utang Supplier (Tempo)</option>
+                  </select>
+                </div>
+                <div className="pt-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalMode(null)}
+                    className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold"
+                  >
+                    Simpan Stok
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {modalMode === 'opname' && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  onOpnameWaste({ ingId: opnameIngId, lossGram: opnameLoss, reason: opnameReason });
+                  setModalMode(null);
+                }}
+                className="p-5 space-y-3 text-xs"
+              >
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Bahan Baku</label>
+                  <select
+                    value={opnameIngId}
+                    onChange={(e) => setOpnameIngId(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                  >
+                    {state.ingredients.map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.code} — {i.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Selisih / Susut (g/ml)</label>
+                  <input
+                    type="number"
+                    min={10}
+                    step={10}
+                    value={opnameLoss}
+                    onChange={(e) => setOpnameLoss(Number(e.target.value))}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Alasan Koreksi</label>
+                  <input
+                    type="text"
+                    value={opnameReason}
+                    onChange={(e) => setOpnameReason(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                  />
+                </div>
+                <div className="pt-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalMode(null)}
+                    className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold"
+                  >
+                    Simpan Koreksi
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {modalMode === 'add_menu' && (
+              <form onSubmit={handleAddMenu} className="p-5 space-y-3 text-xs">
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Nama Menu</label>
+                  <input
+                    type="text"
+                    required
+                    value={menuName}
+                    onChange={(e) => setMenuName(e.target.value)}
+                    placeholder="Contoh: Mie Nyemek Katendjo"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-stone-700 mb-1">Kategori</label>
+                    <select
+                      value={menuCat}
+                      onChange={(e) => setMenuCat(e.target.value as MenuItem['category'])}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                    >
+                      <option value="Coffee">Coffee</option>
+                      <option value="Milk Base">Milk Base</option>
+                      <option value="Juice">Juice</option>
+                      <option value="Mocktail">Mocktail</option>
+                      <option value="Tea">Tea</option>
+                      <option value="Dessert">Dessert</option>
+                      <option value="Makanan">Makanan</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-stone-700 mb-1">Harga Jual (Rp)</label>
+                    <input
+                      type="number"
+                      required
+                      min={1000}
+                      step={500}
+                      value={menuPrice}
+                      onChange={(e) => setMenuPrice(Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Skema Stok Unit</label>
+                  <select
+                    value={menuStockMode}
+                    onChange={(e) => setMenuStockMode(e.target.value as MenuItem['stockMode'])}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                  >
+                    <option value="DIRECT_BOM">Kafe (Racik Langsung per Resep)</option>
+                    <option value="ETALASE_BATCH">Resto (Masak ke Etalase Siap Jual)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Deskripsi</label>
+                  <input
+                    type="text"
+                    value={menuDesc}
+                    onChange={(e) => setMenuDesc(e.target.value)}
+                    placeholder="Keterangan singkat menu"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                  />
+                </div>
+                <div className="pt-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalMode(null)}
+                    className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold"
+                  >
+                    Simpan Menu
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {modalMode === 'cook_etalase' && (() => {
+              const selectedMenu = restoMenus.find((m) => m.id === etalaseMenuId) || restoMenus[0];
+              const cookCap = selectedMenu
+                ? checkRecipeCapacity(selectedMenu, state.ingredients, cookQty)
+                : { ok: false, maxPortions: 0, shortages: [] };
+              return (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!cookCap.ok) return;
+                    onCookEtalase(etalaseMenuId, cookQty);
+                    setModalMode(null);
+                  }}
+                  className="p-5 space-y-3 text-xs"
+                >
+                  <div>
+                    <label className="block font-semibold text-stone-700 mb-1">
+                      Menu Resto (Etalase Batch)
+                    </label>
+                    <select
+                      value={etalaseMenuId}
+                      onChange={(e) => setEtalaseMenuId(e.target.value)}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                    >
+                      {restoMenus.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} ({m.category})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-semibold text-stone-700">
+                        Jumlah Porsi Dimasak (Masuk Etalase)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setCookQty(Math.max(1, cookCap.maxPortions))}
+                        className="text-[11px] font-semibold text-amber-800 hover:underline"
+                      >
+                        Maks tersedia: {cookCap.maxPortions} porsi
+                      </button>
+                    </div>
+                    <input
+                      type="number"
+                      min={1}
+                      max={500}
+                      value={cookQty}
+                      onChange={(e) => setCookQty(Math.max(1, Number(e.target.value)))}
+                      className={`w-full px-3 py-2 border rounded-xl ${
+                        !cookCap.ok ? 'border-red-400 bg-red-50/40' : 'border-stone-300'
+                      }`}
+                    />
+                  </div>
+                  {!cookCap.ok ? (
+                    <div className="text-[11px] text-red-700 bg-red-50 p-3 rounded-xl border border-red-200 space-y-1">
+                      <div className="font-bold">
+                        Bahan baku tidak cukup! Maksimal bisa dimasak: {cookCap.maxPortions} porsi.
+                      </div>
+                      {cookCap.shortages.map((s) => (
+                        <div key={s.ingId}>
+                          • {s.code} {s.name}: butuh {Math.round(s.required)}
+                          {s.unit}, sisa {Math.round(s.available)}
+                          {s.unit} (kurang {Math.round(s.deficit)}
+                          {s.unit})
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-stone-500 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
+                      Bahan baku mentah akan otomatis terpotong dan dipindahkan nilainya ke{' '}
+                      <strong>Aset Etalase Resto</strong> (belum menjadi HPP sampai terjual).
+                    </p>
+                  )}
+                  <div className="pt-2 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalMode(null)}
+                      className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={!cookCap.ok}
+                      className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold"
+                    >
+                      {cookCap.ok
+                        ? `Proses Masak (${cookQty} Porsi)`
+                        : 'Stok Bahan Tidak Cukup'}
+                    </button>
+                  </div>
+                </form>
+              );
+            })()}
+
+            {modalMode === 'waste_etalase' && (() => {
+              const currentEt = (state.etalase || []).find((e) => e.menuId === etalaseMenuId);
+              const maxWaste = currentEt ? getEtalaseRemainingQty(currentEt) : 0;
+              return (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (maxWaste <= 0) return;
+                    onWasteEtalase(etalaseMenuId, Math.min(maxWaste, wasteQty), wasteReason);
+                    setModalMode(null);
+                  }}
+                  className="p-5 space-y-3 text-xs"
+                >
+                  <div>
+                    <label className="block font-semibold text-stone-700 mb-1">
+                      Menu Etalase Sisa / Kedaluwarsa
+                    </label>
+                    <select
+                      value={etalaseMenuId}
+                      onChange={(e) => setEtalaseMenuId(e.target.value)}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                    >
+                      {(state.etalase || []).map((et) => (
+                        <option key={et.menuId} value={et.menuId}>
+                          {et.menuName} (Sisa: {getEtalaseRemainingQty(et)} porsi)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-semibold text-stone-700">
+                        Jumlah Porsi Waste / Kedaluwarsa
+                      </label>
+                      {maxWaste > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setWasteQty(maxWaste)}
+                          className="text-[11px] font-semibold text-red-700 hover:underline"
+                        >
+                          Semua Sisa ({maxWaste} porsi)
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="number"
+                      min={1}
+                      max={Math.max(1, maxWaste)}
+                      value={wasteQty}
+                      onChange={(e) => setWasteQty(Math.max(1, Number(e.target.value)))}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-stone-700 mb-1">Alasan / Kondisi</label>
+                    <div className="flex flex-wrap gap-1.5 mb-2">
+                      {[
+                        'Kedaluwarsa / Lewat Masa Simpan Etalase',
+                        'Sisa Tidak Terjual Akhir Shift',
+                        'Basi / Rusak Penyimpanan',
+                      ].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setWasteReason(preset)}
+                          className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition ${
+                            wasteReason === preset
+                              ? 'bg-red-600 text-white border-red-600'
+                              : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      value={wasteReason}
+                      onChange={(e) => setWasteReason(e.target.value)}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                    />
+                  </div>
+                  <p className="text-[11px] text-red-700 bg-red-50 p-2.5 rounded-xl border border-red-200/80">
+                    Nilai modal porsi ini akan dihapus dari Aset Etalase dan masuk sebagai{' '}
+                    <strong>Beban Waste / Kedaluwarsa</strong> di Laba Rugi (Neraca tetap seimbang).
+                  </p>
+                  <div className="pt-2 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalMode(null)}
+                      className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={maxWaste <= 0}
+                      className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-45 text-white font-semibold"
+                    >
+                      Catat Waste ({Math.min(maxWaste, wasteQty)} Porsi)
+                    </button>
+                  </div>
+                </form>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

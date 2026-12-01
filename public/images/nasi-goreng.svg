@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="400" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffedd5"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#bg2)"/>
+  <circle cx="200" cy="132" r="95" fill="#ffffff" stroke="#b45309" stroke-width="4"/>
+  <circle cx="200" cy="132" r="76" fill="#fef3c7"/>
+  <!-- Nasi Goreng -->
+  <ellipse cx="195" cy="138" rx="48" ry="34" fill="#d97706"/>
+  <ellipse cx="192" cy="134" rx="40" ry="26" fill="#f59e0b"/>
+  <!-- Telur Mata Sapi -->
+  <path d="M168 115c15-10 38-6 42 10 4 14-12 25-28 22-14-2-24-22-14-32z" fill="#ffffff"/>
+  <circle cx="190" cy="126" r="10" fill="#eab308"/>
+  <!-- Sate -->
+  <line x1="220" y1="95" x2="255" y2="160" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+  <rect x="224" y="106" width="16" height="10" rx="4" transform="rotate(60 224 106)" fill="#9a3412"/>
+  <rect x="234" y="124" width="16" height="10" rx="4" transform="rotate(60 234 124)" fill="#7c2d12"/>
+  <circle cx="155" cy="162" r="10" fill="#16a34a"/>
+  <circle cx="166" cy="166" r="8" fill="#ef4444"/>
+  <text x="200" y="246" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#78350f">Nasi Goreng Spesial Sate</text>
+</svg>

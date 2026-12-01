@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="400" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="100%" stop-color="#fed7aa"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#bg4)"/>
+  <rect x="105" y="75" width="190" height="125" rx="22" fill="#fffbeb" stroke="#b45309" stroke-width="4"/>
+  <!-- Fries -->
+  <rect x="128" y="96" width="14" height="58" rx="4" fill="#eab308" transform="rotate(-8 128 96)"/>
+  <rect x="148" y="92" width="14" height="62" rx="4" fill="#facc15" transform="rotate(5 148 92)"/>
+  <rect x="168" y="98" width="14" height="56" rx="4" fill="#eab308" transform="rotate(-4 168 98)"/>
+  <!-- Sausages -->
+  <rect x="202" y="102" width="56" height="18" rx="9" fill="#9a3412" transform="rotate(14 202 102)"/>
+  <rect x="198" y="130" width="56" height="18" rx="9" fill="#b45309" transform="rotate(-8 198 130)"/>
+  <!-- Nuggets -->
+  <ellipse cx="152" cy="172" rx="18" ry="12" fill="#d97706"/>
+  <ellipse cx="192" cy="174" rx="18" ry="12" fill="#f59e0b"/>
+  <!-- Sauce cup -->
+  <circle cx="246" cy="168" r="18" fill="#ffffff" stroke="#d6d3d1" stroke-width="2"/>
+  <circle cx="246" cy="168" r="12" fill="#dc2626"/>
+  <text x="200" y="246" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#78350f">Mix Platter Mahasiswa</text>
+</svg>

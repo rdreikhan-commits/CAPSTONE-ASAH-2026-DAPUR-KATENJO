@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="400" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="100%" stop-color="#fed7aa"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#bg1)"/>
+  <circle cx="200" cy="135" r="95" fill="#fffbeb" stroke="#d97706" stroke-width="4"/>
+  <circle cx="200" cy="135" r="78" fill="#fef3c7"/>
+  <!-- Nasi -->
+  <ellipse cx="155" cy="140" rx="34" ry="26" fill="#ffffff" stroke="#e7e5e4" stroke-width="2"/>
+  <circle cx="148" cy="134" r="2" fill="#d6d3d1"/>
+  <circle cx="160" cy="142" r="2" fill="#d6d3d1"/>
+  <!-- Ayam Bakar -->
+  <path d="M185 110c25-18 58-5 60 22 2 22-22 38-45 32-18-5-26-36-15-54z" fill="#9a3412"/>
+  <path d="M192 118c18-10 42-2 44 16" stroke="#431407" stroke-width="3" stroke-linecap="round"/>
+  <path d="M196 134c14-6 30 0 34 10" stroke="#431407" stroke-width="3" stroke-linecap="round"/>
+  <!-- Sambal & Lalapan -->
+  <circle cx="178" cy="166" r="14" fill="#dc2626"/>
+  <circle cx="176" cy="164" r="5" fill="#ef4444"/>
+  <ellipse cx="222" cy="166" rx="16" ry="10" fill="#16a34a"/>
+  <ellipse cx="234" cy="158" rx="12" ry="8" fill="#22c55e"/>
+  <text x="200" y="246" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#78350f">Paket Ayam Bakar Katendjo</text>
+</svg>
