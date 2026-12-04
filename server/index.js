@@ -8,6 +8,7 @@ import { createInitialState } from './defaultState.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DATA_DIR = path.join(ROOT_DIR, 'data');
+const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
@@ -32,7 +33,30 @@ async function saveDb(state) {
 }
 
 const app = express();
-app.use(express.json({ limit: '4mb' }));
+app.use(express.json({ limit: '6mb' }));
+app.use('/uploads', express.static(UPLOADS_DIR));
+
+app.post('/api/upload-image', async (req, res) => {
+  try {
+    const { menuId, dataUrl } = req.body || {};
+    if (typeof dataUrl !== 'string') {
+      return res.status(400).json({ error: 'Data gambar tidak valid' });
+    }
+    const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
+    if (!match) {
+      return res.status(400).json({ error: 'Format gambar harus PNG, JPG, atau WebP' });
+    }
+    const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+    const buffer = Buffer.from(match[2], 'base64');
+    const safeId = String(menuId || 'menu').replace(/[^a-zA-Z0-9_-]/g, '');
+    const filename = `menu-${safeId}-${Date.now()}.${ext}`;
+    await fs.mkdir(UPLOADS_DIR, { recursive: true });
+    await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
+    res.json({ ok: true, url: `/uploads/${filename}` });
+  } catch (err) {
+    res.status(500).json({ error: 'Gagal menyimpan foto menu', detail: String(err) });
+  }
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'dapoer-katendjo-erp' });

@@ -147,7 +147,7 @@
       "costPerGram": 450,
       "supplierId": "sup_3",
       "unitType": "CAFE",
-      "usedGram": 159,
+      "usedGram": 187,
       "wasteGram": 0
     },
     {
@@ -312,7 +312,7 @@
       "costPerGram": 7.5,
       "supplierId": "sup_1",
       "unitType": "CAFE",
-      "usedGram": 27485,
+      "usedGram": 27835,
       "wasteGram": 0
     },
     {
@@ -342,7 +342,7 @@
       "costPerGram": 1000,
       "supplierId": "sup_3",
       "unitType": "CAFE",
-      "usedGram": 8,
+      "usedGram": 9,
       "wasteGram": 0
     },
     {
@@ -1390,9 +1390,9 @@
       "cupCost": 0,
       "badge": "Manual Brew",
       "desc": "Seduhan manual single origin lokal 15g dengan paper filter V60.",
-      "image": "/images/espresso.svg",
+      "image": "/uploads/menu-cof_1-1796316340842.jpg",
       "available": true,
-      "soldCount": 8,
+      "soldCount": 9,
       "recipe": [
         {
           "ingId": "ba005",
@@ -1419,7 +1419,7 @@
       "desc": "Kopi single origin 13g seduh tubruk autentik.",
       "image": "/images/espresso.svg",
       "available": true,
-      "soldCount": 3,
+      "soldCount": 4,
       "recipe": [
         {
           "ingId": "ba005",
@@ -4043,6 +4043,36 @@
   ],
   "orders": [
     {
+      "id": "ORD-111",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-04T11:11:06.708Z",
+      "period": "today",
+      "channel": "Mobile Self-Order",
+      "customer": "Anissya Putri",
+      "table": "Meja Lt. 2 (Area Nugas)",
+      "items": [
+        {
+          "menuId": "cof_1",
+          "name": "V.60 Lokal",
+          "qty": 1,
+          "price": 23000
+        },
+        {
+          "menuId": "cof_2",
+          "name": "Kopi Tubruk",
+          "qty": 1,
+          "price": 21000
+        }
+      ],
+      "subtotal": 44000,
+      "discount": 10000,
+      "total": 34000,
+      "promoCode": "NONE",
+      "payment": "QRIS (Di Kasir)",
+      "status": "Selesai",
+      "notes": ""
+    },
+    {
       "id": "#ORD-206",
       "time": "Hari ini, 14:25",
       "createdAt": "2026-10-15T14:25:00",
@@ -4070,7 +4100,7 @@
       "total": 47200,
       "promoCode": "MAHASISWA20",
       "payment": "QRIS (Di Kasir)",
-      "status": "Baru",
+      "status": "Selesai",
       "notes": "Es kopi aren normal ice"
     },
     {
@@ -4107,7 +4137,7 @@
       "total": 108000,
       "promoCode": "NONE",
       "payment": "Tunai / Cash",
-      "status": "Diproses",
+      "status": "Selesai",
       "notes": "Sambal ayam bakar dipisah"
     },
     {
@@ -4447,6 +4477,18 @@
   ],
   "ledger": [
     {
+      "id": "FIN-313",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-04T11:11:06.708Z",
+      "period": "today",
+      "category": "Penjualan Aplikasi",
+      "flowGroup": "OPERASIONAL",
+      "desc": "Pesanan #ORD-111 — Anissya Putri (379g bahan)",
+      "method": "QRIS (Di Kasir)",
+      "type": "INCOME",
+      "amount": 34000
+    },
+    {
       "id": "TRX-206",
       "time": "Hari ini, 14:25",
       "createdAt": "2026-10-15T14:25:00",
@@ -4581,6 +4623,13 @@
   ],
   "stockLogs": [
     {
+      "id": "sl_1796382666708",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Pemotongan Otomatis #ORD-111 (Anissya Putri)",
+      "detail": "Kopi Single Origin Lokal 28g, Air Galon / Mineral Bar 350ml, Paper Filter V60 1pcs (Bahan baru keluar 379g)"
+    },
+    {
       "id": "sl_1796120466070",
       "time": "Hari ini, Baru saja",
       "type": "WASTE",
@@ -4696,11 +4745,12 @@
       "name": "Anissya Putri",
       "segment": "Pelajar/Mahasiswa",
       "phoneMasked": "0812-****-4410",
-      "visits": 11,
-      "totalSpent": 342000,
-      "loyaltyPoints": 171,
+      "visits": 12,
+      "totalSpent": 376000,
+      "loyaltyPoints": 105,
       "privacyConsent": true,
-      "lastVisit": "Hari ini"
+      "lastVisit": "Hari ini, Baru saja",
+      "welcomeDiscountUsed": false
     },
     {
       "id": "cust_2",
@@ -4827,45 +4877,179 @@
     {
       "id": "emp_1",
       "name": "Arfiadjie Rayina",
+      "username": "arfiadjie.owner",
+      "pin": "1111",
+      "division": "Manajemen",
       "role": "PEMILIK",
       "roleLabel": "Pemilik & Manajer Operasional",
-      "shift": "Full Monitoring",
+      "shift": "Full Monitoring (09:00 - 23:00)",
+      "workDays": "Senin - Minggu (Fleksibel)",
       "status": "Aktif",
       "monthlySalary": 0,
-      "phone": "0813-****-1929"
+      "phone": "0813-****-1929",
+      "jobDesk": [
+        "Review laporan Laba Rugi, Arus Kas & Neraca harian",
+        "Persetujuan belanja stok supplier & pengadaan aset",
+        "Evaluasi KPI mingguan seluruh divisi Kafe, Resto & Waiters"
+      ],
+      "kpiTarget": "Margin bersih >= 20% & akurasi stok >= 98%",
+      "kpiScore": 96
     },
     {
       "id": "emp_2",
       "name": "Dimas Pratama",
+      "username": "dimas.kasir",
+      "pin": "2026",
+      "division": "Kasir & Frontliner",
       "role": "KASIR",
       "roleLabel": "Kasir POS & Frontliner",
       "shift": "Shift Pagi-Siang (09:00 - 16:00)",
+      "workDays": "Senin - Sabtu",
       "status": "Aktif",
       "monthlySalary": 1900000,
-      "phone": "0852-****-3318"
+      "phone": "0852-****-3318",
+      "jobDesk": [
+        "Buka kasir & hitung modal laci awal shift",
+        "Layani transaksi tunai, QRIS & verifikasi pesanan meja",
+        "Tutup kasir & rekonsiliasi selisih kas shift pagi"
+      ],
+      "kpiTarget": "Selisih kas Rp 0 & kecepatan checkout < 90 detik",
+      "kpiScore": 94
     },
     {
       "id": "emp_3",
       "name": "Nadia Kusuma",
+      "username": "nadia.barista",
+      "pin": "3036",
+      "division": "Barista & Kafe",
       "role": "KASIR",
       "roleLabel": "Kasir POS & Barista",
       "shift": "Shift Sore-Malam (16:00 - 23:00)",
+      "workDays": "Selasa - Minggu",
       "status": "Aktif",
       "monthlySalary": 1950000,
-      "phone": "0819-****-7740"
+      "phone": "0819-****-7740",
+      "jobDesk": [
+        "Kalibrasi mesin espresso & cek stok bahan kafe per gram",
+        "Racik minuman Coffee, Milk Base & Mocktail sesuai BOM",
+        "Closing bar, sanitasi alat & rekap kas shift malam"
+      ],
+      "kpiTarget": "Ketepatan resep BOM 100% & waktu saji < 4 menit",
+      "kpiScore": 92
     },
     {
       "id": "emp_4",
       "name": "Rendi Hermawan",
+      "username": "rendi.dapur",
+      "pin": "4046",
+      "division": "Dapur & Resto",
       "role": "DAPUR",
       "roleLabel": "Kepala Bar & Dapur",
-      "shift": "Shift Harian",
+      "shift": "Shift Harian (09:00 - 17:00)",
+      "workDays": "Senin - Sabtu",
       "status": "Aktif",
       "monthlySalary": 2100000,
-      "phone": "0878-****-9021"
+      "phone": "0878-****-9021",
+      "jobDesk": [
+        "Masak batch menu etalase Resto sebelum jam makan siang",
+        "Kontrol masa simpan etalase (maks 6 jam) & catat waste",
+        "Stock opname bahan mentah dapur di akhir shift"
+      ],
+      "kpiTarget": "Waste etalase < 3% & zero kehabisan stok jam sibuk",
+      "kpiScore": 91
+    },
+    {
+      "id": "emp_5",
+      "name": "Siti Rahmawati",
+      "username": "siti.waiters",
+      "pin": "5056",
+      "division": "Waiters & Floor",
+      "role": "WAITERS",
+      "roleLabel": "Waiters & Layanan Meja (Shift Pagi)",
+      "shift": "Shift Pagi-Siang (09:00 - 16:00)",
+      "workDays": "Senin - Sabtu",
+      "status": "Aktif",
+      "monthlySalary": 1750000,
+      "phone": "0821-****-4412",
+      "jobDesk": [
+        "Sambut pelanggan, arahkan ke meja & bantu scan QR self-order",
+        "Antar pesanan makanan & minuman dari dapur/bar ke meja",
+        "Clear-up meja, sanitasi area lantai 1 & cek kebersihan toilet"
+      ],
+      "kpiTarget": "Waktu antar pesanan < 2 menit & rating keramahan >= 4.8",
+      "kpiScore": 95
+    },
+    {
+      "id": "emp_6",
+      "name": "Bagas Saputra",
+      "username": "bagas.waiters",
+      "pin": "6066",
+      "division": "Waiters & Floor",
+      "role": "WAITERS",
+      "roleLabel": "Waiters & Area Semi-Outdoor (Shift Sore)",
+      "shift": "Shift Sore-Malam (15:30 - 23:00)",
+      "workDays": "Selasa - Minggu",
+      "status": "Aktif",
+      "monthlySalary": 1750000,
+      "phone": "0857-****-8823",
+      "jobDesk": [
+        "Antar pesanan area lantai 2 & semi-outdoor dengan cepat",
+        "Pastikan meja bersih, tisu/alat makan lengkap & Wi-Fi nyaman",
+        "Bantu closing area semi-outdoor & kunci akses lantai 2"
+      ],
+      "kpiTarget": "Zero komplain keterlambatan meja & kebersihan area 98%",
+      "kpiScore": 89
     }
   ],
   "activityLogs": [
+    {
+      "id": "act_1796384165268",
+      "time": "Hari ini, 18:36",
+      "actor": "Bagas Saputra",
+      "role": "WAITERS",
+      "module": "Pegawai & Absensi",
+      "action": "Absensi Hadir dicatat untuk Bagas Saputra (Waiters & Area Semi-Outdoor (Shift Sore)) pukul 18:36."
+    },
+    {
+      "id": "act_1796383648802",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Mengubah status pesanan ##ORD-205 menjadi \"Selesai\"."
+    },
+    {
+      "id": "act_1796383546684",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Mengubah status pesanan ##ORD-206 menjadi \"Selesai\"."
+    },
+    {
+      "id": "act_1796383544796",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Mengubah status pesanan #ORD-111 menjadi \"Selesai\"."
+    },
+    {
+      "id": "act_1796382666708",
+      "time": "Hari ini, Baru saja",
+      "actor": "Anissya Putri",
+      "role": "PEMILIK",
+      "module": "Penjualan Online",
+      "action": "Transaksi #ORD-111 (Rp 34.000) memotong 379g stok dapur."
+    },
+    {
+      "id": "act_1796316342184",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memperbarui foto produk menu \"V.60 Lokal\"."
+    },
     {
       "id": "act_1796120466071",
       "time": "Hari ini, Baru saja",
@@ -4941,5 +5125,55 @@
   "salesReturn": 0,
   "otherTaxExpense": 0,
   "baseInitialCash": 3200000,
-  "baseOwnerCapitalOffset": 0
+  "baseOwnerCapitalOffset": 0,
+  "attendances": [
+    {
+      "id": "att_1796384165268",
+      "employeeId": "emp_6",
+      "employeeName": "Bagas Saputra",
+      "roleLabel": "Waiters & Area Semi-Outdoor (Shift Sore)",
+      "date": "2026-12-04",
+      "checkIn": "18:36",
+      "status": "Hadir",
+      "note": "-",
+      "tasksDone": 3,
+      "tasksTotal": 3
+    },
+    {
+      "id": "att_1",
+      "employeeId": "emp_2",
+      "employeeName": "Dimas Pratama",
+      "roleLabel": "Kasir POS & Frontliner",
+      "date": "2026-12-03",
+      "checkIn": "08:52",
+      "status": "Hadir",
+      "note": "Tepat waktu, modal awal Rp 300.000",
+      "tasksDone": 2,
+      "tasksTotal": 3
+    },
+    {
+      "id": "att_2",
+      "employeeId": "emp_4",
+      "employeeName": "Rendi Hermawan",
+      "roleLabel": "Kepala Bar & Dapur",
+      "date": "2026-12-03",
+      "checkIn": "08:58",
+      "status": "Hadir",
+      "note": "Persiapan batch etalase pagi selesai",
+      "tasksDone": 2,
+      "tasksTotal": 3
+    },
+    {
+      "id": "att_3",
+      "employeeId": "emp_5",
+      "employeeName": "Siti Rahmawati",
+      "roleLabel": "Waiters & Layanan Meja (Shift Pagi)",
+      "date": "2026-12-03",
+      "checkIn": "09:05",
+      "status": "Hadir",
+      "note": "Area lantai 1 & meja sudah disanitasi",
+      "tasksDone": 3,
+      "tasksTotal": 3
+    }
+  ]
 }

@@ -53,7 +53,7 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
             <button
               type="button"
               onClick={() => setPayModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold"
+              className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
             >
               Bayar Utang Supplier
             </button>
@@ -79,6 +79,7 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
                   <th className="py-3 px-3 font-medium text-right">Kunjungan</th>
                   <th className="py-3 px-3 font-medium text-right">Total Belanja</th>
                   <th className="py-3 px-3 font-medium text-right">Poin</th>
+                  <th className="py-3 px-3 font-medium text-center">Diskon Member 20%</th>
                   <th className="py-3 px-4 font-medium">Terakhir Berkunjung</th>
                 </tr>
               </thead>
@@ -94,8 +95,19 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
                     <td className="py-3 px-3 text-stone-500">{c.phoneMasked}</td>
                     <td className="py-3 px-3 text-right font-medium">{c.visits}×</td>
                     <td className="py-3 px-3 text-right font-bold">{formatRupiah(c.totalSpent)}</td>
-                    <td className="py-3 px-3 text-right font-bold text-amber-800">
+                    <td className="py-3 px-3 text-right font-bold text-emerald-800">
                       {c.loyaltyPoints} pts
+                    </td>
+                    <td className="py-3 px-3 text-center">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          c.welcomeDiscountUsed
+                            ? 'bg-stone-100 text-stone-500'
+                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        }`}
+                      >
+                        {c.welcomeDiscountUsed ? 'Sudah Dipakai (1x)' : 'Tersedia'}
+                      </span>
                     </td>
                     <td className="py-3 px-4 text-stone-500">{c.lastVisit}</td>
                   </tr>
@@ -168,7 +180,7 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
                       <td className="py-2.5 px-3">{po.ingName}</td>
                       <td className="py-2.5 px-3 text-right font-medium">{formatGram(po.qtyGram)}</td>
                       <td className="py-2.5 px-3 text-stone-500">{po.payMethod}</td>
-                      <td className="py-2.5 px-3 text-right font-bold text-amber-800">
+                      <td className="py-2.5 px-3 text-right font-bold text-emerald-800">
                         {formatRupiah(po.totalCost)}
                       </td>
                     </tr>
@@ -251,7 +263,7 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold"
+                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
                 >
                   Bayar Utang
                 </button>

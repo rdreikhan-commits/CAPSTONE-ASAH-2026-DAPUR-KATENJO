@@ -34,7 +34,7 @@ export function ModulePenjualanOnline({
     <div className="space-y-5">
       <div className="bg-stone-900 text-white p-5 rounded-2xl flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-semibold text-amber-300">
+          <span className="text-[11px] font-semibold text-emerald-300">
             Self-Order Pelanggan · {mobileOrders.length} Pesanan Masuk
           </span>
           <h3 className="font-bold text-base mt-0.5">Etalase Pemesanan Mobile per Zona Meja</h3>
@@ -45,7 +45,7 @@ export function ModulePenjualanOnline({
         <button
           type="button"
           onClick={() => onSelectTableAndOpenMobile('Meja Lt. 2 (Area Nugas)')}
-          className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs inline-flex items-center gap-1.5"
+          className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs inline-flex items-center gap-1.5"
         >
           <Smartphone className="w-4 h-4" /> Buka Etalase Pelanggan
         </button>
@@ -70,7 +70,7 @@ export function ModulePenjualanOnline({
             <button
               type="button"
               onClick={() => onSelectTableAndOpenMobile(z.name)}
-              className="w-full py-2 rounded-xl bg-stone-100 hover:bg-amber-50 border border-stone-200 hover:border-amber-300 text-stone-800 hover:text-amber-900 font-semibold text-xs transition"
+              className="w-full py-2 rounded-xl bg-stone-100 hover:bg-emerald-50 border border-stone-200 hover:border-emerald-300 text-stone-800 hover:text-emerald-900 font-semibold text-xs transition"
             >
               Buka Order Meja
             </button>
@@ -92,10 +92,10 @@ export function ModulePenjualanOnline({
               href={link.url}
               target="_blank"
               rel="noreferrer"
-              className="p-3.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-amber-50/60 flex items-center justify-between gap-2"
+              className="p-3.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-emerald-50/60 flex items-center justify-between gap-2"
             >
               <span className="font-semibold text-stone-800">{link.label}</span>
-              <span className="text-[11px] text-amber-800 inline-flex items-center gap-1 truncate max-w-[200px]">
+              <span className="text-[11px] text-emerald-800 inline-flex items-center gap-1 truncate max-w-[200px]">
                 <span className="truncate">{link.url}</span>
                 <ExternalLink className="w-3 h-3 shrink-0" />
               </span>
@@ -107,257 +107,8 @@ export function ModulePenjualanOnline({
   );
 }
 
-// ================= MODUL 8: PEGAWAI & KONTROL AKSES =================
-export function ModulePegawai({
-  state,
-  activeRole,
-  onSwitchRole,
-  onAddEmployee,
-  onToggleEmployeeStatus,
-}: {
-  state: AppState;
-  activeRole: UserRole;
-  onSwitchRole: (role: UserRole) => void;
-  onAddEmployee: (emp: Omit<Employee, 'id'>) => void;
-  onToggleEmployeeStatus: (id: string) => void;
-}) {
-  const [showModal, setShowModal] = useState(false);
-  const [name, setName] = useState('');
-  const [role, setRole] = useState<UserRole>('KASIR');
-  const [roleLabel, setRoleLabel] = useState('Kasir Shift');
-  const [shift, setShift] = useState('09:00 – 16:00');
-  const [salary, setSalary] = useState(1900000);
-  const [phone, setPhone] = useState('0812-0000-0000');
-
-  return (
-    <div className="space-y-5">
-      <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-amber-700" />
-            <h3 className="font-bold text-sm text-stone-900">Kontrol Akses Peran</h3>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {(['PEMILIK', 'KASIR', 'DAPUR'] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => onSwitchRole(r)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${
-                  activeRole === r
-                    ? 'bg-stone-900 text-white'
-                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                }`}
-              >
-                {r === 'PEMILIK' ? 'Pemilik' : r === 'KASIR' ? 'Kasir' : 'Staf Dapur'}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div className="p-3.5 rounded-xl border border-stone-200 bg-stone-50">
-            <div className="font-bold text-stone-900">Pemilik</div>
-            <p className="text-[11px] text-stone-500 mt-1">
-              Akses penuh seluruh modul termasuk Laba Rugi, Neraca, Aset Tetap, dan Pegawai.
-            </p>
-          </div>
-          <div className="p-3.5 rounded-xl border border-stone-200 bg-stone-50">
-            <div className="font-bold text-stone-900">Kasir</div>
-            <p className="text-[11px] text-stone-500 mt-1">
-              Dasbor ringkas, Transaksi POS, Rekonsiliasi Shift, Pelanggan & Penjualan Online.
-            </p>
-          </div>
-          <div className="p-3.5 rounded-xl border border-stone-200 bg-stone-50">
-            <div className="font-bold text-stone-900">Staf Dapur</div>
-            <p className="text-[11px] text-stone-500 mt-1">
-              Antrean pesanan dapur serta stok bahan baku, opname, dan status ketersediaan menu.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-stone-100 flex items-center justify-between">
-          <h4 className="font-bold text-sm text-stone-900">Daftar Staf & Jadwal Shift</h4>
-          <button
-            type="button"
-            onClick={() => setShowModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
-          >
-            <Plus className="w-3.5 h-3.5" /> Tambah Pegawai
-          </button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-stone-200 text-stone-500 bg-stone-50/80">
-                <th className="py-3 px-4 font-medium">Nama Staf</th>
-                <th className="py-3 px-3 font-medium">Peran</th>
-                <th className="py-3 px-3 font-medium">Jadwal Shift</th>
-                <th className="py-3 px-3 font-medium text-right">Gaji / Bulan</th>
-                <th className="py-3 px-4 font-medium text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100 tabular-nums">
-              {state.employees.map((emp) => (
-                <tr key={emp.id} className="hover:bg-stone-50">
-                  <td className="py-3 px-4">
-                    <div className="font-semibold text-stone-900">{emp.name}</div>
-                    <div className="text-[11px] text-stone-400">{emp.phone}</div>
-                  </td>
-                  <td className="py-3 px-3">
-                    <span className="px-2 py-0.5 rounded bg-stone-100 text-stone-800 font-semibold text-[11px]">
-                      {emp.role}
-                    </span>
-                    <span className="ml-2 text-[11px] text-stone-500">{emp.roleLabel}</span>
-                  </td>
-                  <td className="py-3 px-3 text-stone-700">{emp.shift}</td>
-                  <td className="py-3 px-3 text-right font-semibold">
-                    {formatRupiah(emp.monthlySalary)}
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    <button
-                      type="button"
-                      onClick={() => onToggleEmployeeStatus(emp.id)}
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                        emp.status === 'Aktif'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-stone-200 text-stone-600'
-                      }`}
-                    >
-                      {emp.status}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-2.5">
-        <h4 className="font-bold text-sm text-stone-900">Log Aktivitas Terbaru</h4>
-        <div className="space-y-2 max-h-56 overflow-y-auto">
-          {state.activityLogs.map((log) => (
-            <div
-              key={log.id}
-              className="p-3 rounded-xl border border-stone-200/80 bg-stone-50/70 flex flex-wrap items-center justify-between gap-2 text-xs"
-            >
-              <div>
-                <span className="font-semibold text-stone-900">{log.actor}</span>{' '}
-                <span className="text-stone-600">— {log.action}</span>
-              </div>
-              <span className="text-[11px] text-stone-400">
-                {log.module} · {log.time}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-stone-200">
-            <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
-              <h3 className="font-bold text-sm text-stone-900">Tambah Pegawai Baru</h3>
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="p-1 text-stone-500 hover:text-stone-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!name.trim()) return;
-                onAddEmployee({
-                  name: name.trim(),
-                  role,
-                  roleLabel,
-                  shift,
-                  status: 'Aktif',
-                  monthlySalary: salary,
-                  phone,
-                });
-                setName('');
-                setShowModal(false);
-              }}
-              className="p-5 space-y-3 text-xs"
-            >
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Nama Lengkap"
-                className="w-full px-3 py-2 border border-stone-300 rounded-xl"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as UserRole)}
-                  className="px-3 py-2 border border-stone-300 rounded-xl bg-white"
-                >
-                  <option value="KASIR">Kasir</option>
-                  <option value="DAPUR">Staf Dapur</option>
-                  <option value="PEMILIK">Pemilik</option>
-                </select>
-                <input
-                  type="text"
-                  value={roleLabel}
-                  onChange={(e) => setRoleLabel(e.target.value)}
-                  placeholder="Jabatan"
-                  className="px-3 py-2 border border-stone-300 rounded-xl"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={shift}
-                  onChange={(e) => setShift(e.target.value)}
-                  placeholder="Jadwal Shift"
-                  className="px-3 py-2 border border-stone-300 rounded-xl"
-                />
-                <input
-                  type="number"
-                  min={500000}
-                  step={100000}
-                  value={salary}
-                  onChange={(e) => setSalary(Number(e.target.value))}
-                  className="px-3 py-2 border border-stone-300 rounded-xl"
-                />
-              </div>
-              <input
-                type="text"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Nomor HP"
-                className="w-full px-3 py-2 border border-stone-300 rounded-xl"
-              />
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold"
-                >
-                  Simpan Pegawai
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+// ================= MODUL 8: PEGAWAI, ABSENSI, JADWAL, JOB DESK & KPI =================
+export { ModulePegawai } from './ModulePegawai';
 
 // ================= MODUL 9: KEMITRAAN & PENDANAAN =================
 export function ModuleKemitraan({ state }: { state: AppState }) {
@@ -417,9 +168,9 @@ export function ModuleKemitraan({ state }: { state: AppState }) {
                 </button>
               ))}
             </div>
-            <div className="text-center bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl">
-              <div className="text-[11px] text-amber-800 font-medium">Skor Kesiapan</div>
-              <div className="text-2xl font-extrabold text-amber-900 tabular-nums">
+            <div className="text-center bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl">
+              <div className="text-[11px] text-emerald-800 font-medium">Skor Kesiapan</div>
+              <div className="text-2xl font-extrabold text-emerald-900 tabular-nums">
                 {feasibilityScore}/100
               </div>
             </div>
@@ -438,7 +189,7 @@ export function ModuleKemitraan({ state }: { state: AppState }) {
           </div>
           <div className="p-4 rounded-xl bg-stone-50 border border-stone-200">
             <div className="text-stone-500">Laba Bersih</div>
-            <div className="text-base font-bold text-amber-800 mt-1">
+            <div className="text-base font-bold text-emerald-800 mt-1">
               {formatRupiah(fin.netProfit)}
             </div>
             <div className="text-[11px] text-stone-500 mt-0.5">Net Margin {fin.netMarginPct}%</div>
@@ -603,7 +354,7 @@ export function ModulePengaturan({
         </div>
         <button
           type="submit"
-          className="px-4 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold"
+          className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
         >
           Simpan Pengaturan
         </button>

@@ -1,18 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
+  Camera,
   ChefHat,
   ClipboardCheck,
   Coffee,
   Flame,
+  ImagePlus,
   PackagePlus,
   Pencil,
   Plus,
   Search,
   Trash2,
+  Upload,
   Utensils,
   X,
 } from 'lucide-react';
+import { processAndUploadMenuImage } from '../../lib/imageUpload';
 import {
   checkRecipeCapacity,
   computeInventorySummary,
@@ -34,9 +38,11 @@ interface ModuleProdukInventoriProps {
     stockMode?: MenuItem['stockMode'];
     price: number;
     desc: string;
+    image?: string;
     recipe: Array<{ ingId: string; gram: number }>;
   }) => void;
   onUpdatePrice: (menuId: string, newPrice: number) => void;
+  onUpdateMenuImage: (menuId: string, imageUrl: string) => void;
   onRestock: (params: {
     ingId: string;
     addGram: number;
@@ -54,6 +60,7 @@ export function ModuleProdukInventori({
   onToggleMenu,
   onAddMenu,
   onUpdatePrice,
+  onUpdateMenuImage,
   onRestock,
   onOpnameWaste,
   onCookEtalase,
@@ -63,7 +70,7 @@ export function ModuleProdukInventori({
     'stok_kafe'
   );
   const [modalMode, setModalMode] = useState<
-    'restock' | 'opname' | 'add_menu' | 'cook_etalase' | 'waste_etalase' | null
+    'restock' | 'opname' | 'add_menu' | 'cook_etalase' | 'waste_etalase' | 'edit_photo' | null
   >(null);
   const [ingSearch, setIngSearch] = useState('');
   const [ingGroup, setIngGroup] = useState<'ALL' | 'BA' | 'DR' | 'SR' | 'BH' | 'DS'>('ALL');
@@ -146,8 +153,15 @@ export function ModuleProdukInventori({
   const [menuStockMode, setMenuStockMode] = useState<MenuItem['stockMode']>('DIRECT_BOM');
   const [menuPrice, setMenuPrice] = useState(18000);
   const [menuDesc, setMenuDesc] = useState('');
+  const [menuImage, setMenuImage] = useState('');
+  const [menuImageUploading, setMenuImageUploading] = useState(false);
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [editingPriceVal, setEditingPriceVal] = useState<number>(0);
+
+  // Edit Photo Modal State
+  const [photoMenuId, setPhotoMenuId] = useState<string | null>(null);
+  const [photoDraftUrl, setPhotoDraftUrl] = useState('');
+  const [photoUploading, setPhotoUploading] = useState(false);
 
   // Cook & Waste Etalase Forms
   const [etalaseMenuId, setEtalaseMenuId] = useState(restoMenus[0]?.id || 'mkn_1');
@@ -201,10 +215,12 @@ export function ModuleProdukInventori({
       stockMode: menuStockMode,
       price: menuPrice,
       desc: menuDesc.trim(),
+      image: menuImage.trim() || undefined,
       recipe: recipeMap[menuCat],
     });
     setMenuName('');
     setMenuDesc('');
+    setMenuImage('');
     setModalMode(null);
   };
 
@@ -254,7 +270,7 @@ export function ModuleProdukInventori({
           <button
             type="button"
             onClick={() => setModalMode('restock')}
-            className="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" /> Restock Bahan
           </button>
@@ -295,7 +311,7 @@ export function ModuleProdukInventori({
                   value={ingSearch}
                   onChange={(e) => setIngSearch(e.target.value)}
                   placeholder="Cari kode/nama bahan kafe..."
-                  className="pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-600"
+                  className="pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
               <span className="text-xs font-bold text-emerald-800 tabular-nums">
@@ -363,7 +379,7 @@ export function ModuleProdukInventori({
                       <td className="py-3 px-3 text-right text-emerald-700 font-medium tabular-nums">
                         +{formatGram(ing.restockGram, ing.unit)}
                       </td>
-                      <td className="py-3 px-3 text-right text-orange-700 font-medium tabular-nums">
+                      <td className="py-3 px-3 text-right text-green-700 font-medium tabular-nums">
                         -{formatGram(ing.usedGram + ing.wasteGram, ing.unit)}
                       </td>
                       <td className="py-3 px-3 text-right font-bold text-stone-900 tabular-nums">
@@ -391,7 +407,7 @@ export function ModuleProdukInventori({
                 })}
               </tbody>
             </table>
-          </div>
+                      </div>
         </div>
       )}
 
@@ -409,7 +425,7 @@ export function ModuleProdukInventori({
                   Bahan mentah dimasak menjadi porsi etalase (aset matang). Saat terjual, porsi etalase terpotong dan baru diakui sebagai HPP. Sisa tidak terjual dicatat sebagai Waste.
                 </p>
               </div>
-              <span className="text-xs font-bold text-amber-800 tabular-nums">
+              <span className="text-xs font-bold text-emerald-800 tabular-nums">
                 Nilai Aset Etalase: {formatRupiah(summary.totalEtalaseAssetValue)}
               </span>
             </div>
@@ -462,7 +478,7 @@ export function ModuleProdukInventori({
                         <td className="py-3 px-3 text-right text-stone-600 tabular-nums">
                           {formatRupiah(et.unitCostHPP)}
                         </td>
-                        <td className="py-3 px-3 text-right font-bold text-amber-800 tabular-nums">
+                        <td className="py-3 px-3 text-right font-bold text-emerald-800 tabular-nums">
                           {formatRupiah(val)}
                         </td>
                         <td className="py-3 px-4 text-right">
@@ -519,7 +535,7 @@ export function ModuleProdukInventori({
                     value={restoSearch}
                     onChange={(e) => setRestoSearch(e.target.value)}
                     placeholder="Cari bahan dapur resto..."
-                    className="pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-600"
+                    className="pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
                 <span className="text-xs font-bold text-emerald-800 tabular-nums">
@@ -562,7 +578,7 @@ export function ModuleProdukInventori({
                         <td className="py-3 px-3 text-right text-emerald-700 font-medium tabular-nums">
                           +{formatGram(ing.restockGram, ing.unit)}
                         </td>
-                        <td className="py-3 px-3 text-right text-orange-700 font-medium tabular-nums">
+                        <td className="py-3 px-3 text-right text-green-700 font-medium tabular-nums">
                           -{formatGram(ing.usedGram + ing.wasteGram, ing.unit)}
                         </td>
                         <td className="py-3 px-3 text-right font-bold text-stone-900 tabular-nums">
@@ -591,7 +607,7 @@ export function ModuleProdukInventori({
                 </tbody>
               </table>
             </div>
-          </div>
+                      </div>
         </div>
       )}
 
@@ -652,14 +668,28 @@ export function ModuleProdukInventori({
                 className="p-4 rounded-2xl border border-stone-200/90 bg-white flex flex-col justify-between gap-3"
               >
                 <div className="flex items-center gap-3">
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-14 h-14 rounded-xl object-cover border border-stone-200 shrink-0"
-                  />
+                  <button
+                    type="button"
+                    title="Ubah foto produk"
+                    onClick={() => {
+                      setPhotoMenuId(item.id);
+                      setPhotoDraftUrl(item.image || '');
+                      setModalMode('edit_photo');
+                    }}
+                    className="relative group w-14 h-14 rounded-xl overflow-hidden border border-stone-200 shrink-0 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute inset-0 bg-stone-900/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                      <Camera className="w-4 h-4" />
+                    </span>
+                  </button>
                   <div className="min-w-0 flex-1">
                     <div className="font-bold text-xs text-stone-900 truncate">{item.name}</div>
-                    <div className="text-xs text-amber-800 font-bold mt-0.5 tabular-nums">
+                    <div className="text-xs text-emerald-800 font-bold mt-0.5 tabular-nums">
                       {formatRupiah(item.price)}
                     </div>
                     <div className="text-[11px] text-stone-500 mt-0.5">
@@ -689,16 +719,29 @@ export function ModuleProdukInventori({
                       </button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingPriceId(item.id);
-                        setEditingPriceVal(item.price);
-                      }}
-                      className="text-xs font-medium text-stone-600 hover:text-amber-800 inline-flex items-center gap-1"
-                    >
-                      <Pencil className="w-3 h-3" /> Ubah Harga
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingPriceId(item.id);
+                          setEditingPriceVal(item.price);
+                        }}
+                        className="text-xs font-medium text-stone-600 hover:text-emerald-800 inline-flex items-center gap-1"
+                      >
+                        <Pencil className="w-3 h-3" /> Harga
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPhotoMenuId(item.id);
+                          setPhotoDraftUrl(item.image || '');
+                          setModalMode('edit_photo');
+                        }}
+                        className="text-xs font-medium text-emerald-700 hover:text-emerald-900 inline-flex items-center gap-1"
+                      >
+                        <Camera className="w-3 h-3" /> Ubah Foto
+                      </button>
+                    </div>
                   )}
 
                   <button
@@ -716,7 +759,7 @@ export function ModuleProdukInventori({
               </div>
             );
           })}
-          </div>
+                      </div>
         </div>
       )}
 
@@ -783,7 +826,7 @@ export function ModuleProdukInventori({
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
                     <div>
                       <span className="font-bold text-xs text-stone-900">{menu.name}</span>
-                      <span className="ml-2 text-[10px] bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full font-semibold">
+                      <span className="ml-2 text-[10px] bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full font-semibold">
                         {menu.category}
                       </span>
                       <span className="ml-1.5 text-[11px] bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full">
@@ -803,7 +846,7 @@ export function ModuleProdukInventori({
                       {formatRupiah(service)} · Labour {formatRupiah(labour)}
                       {cupCost > 0 ? ` · Cup ${formatRupiah(cupCost)}` : ''}
                     </span>
-                    <span className="font-bold text-amber-800">
+                    <span className="font-bold text-emerald-800">
                       Selling Cost {formatRupiah(fullSellingCost)} (Net Margin {netPortionMarginPct}%) · Laba Kotor{' '}
                       {formatRupiah(grossProfit)}
                     </span>
@@ -825,7 +868,7 @@ export function ModuleProdukInventori({
                 </div>
               );
             })}
-          </div>
+                      </div>
         </div>
       )}
 
@@ -877,7 +920,7 @@ export function ModuleProdukInventori({
                         ? 'bg-emerald-50 text-emerald-700'
                         : log.type === 'WASTE'
                         ? 'bg-red-50 text-red-700'
-                        : 'bg-orange-50 text-orange-700'
+                        : 'bg-green-50 text-green-700'
                     }`}
                   >
                     {log.type === 'IN' ? 'Masuk' : log.type === 'WASTE' ? 'Susut' : 'Keluar'}
@@ -886,7 +929,7 @@ export function ModuleProdukInventori({
                 </div>
               </div>
             ))}
-          </div>
+                      </div>
         </div>
       )}
 
@@ -904,6 +947,8 @@ export function ModuleProdukInventori({
                   ? 'Masak Batch ke Etalase Resto'
                   : modalMode === 'waste_etalase'
                   ? 'Catat Sisa / Waste Etalase Resto'
+                  : modalMode === 'edit_photo'
+                  ? 'Kelola Foto Produk Menu'
                   : 'Tambah Menu Baru'}
               </h3>
               <button
@@ -1004,7 +1049,7 @@ export function ModuleProdukInventori({
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold"
+                    className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
                   >
                     Simpan Stok
                   </button>
@@ -1137,6 +1182,44 @@ export function ModuleProdukInventori({
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl"
                   />
                 </div>
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">
+                    Foto Produk (Opsional)
+                  </label>
+                  <div className="flex items-center gap-3">
+                    {menuImage ? (
+                      <img
+                        src={menuImage}
+                        alt="Preview"
+                        className="w-12 h-12 rounded-xl object-cover border border-stone-200 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-xl bg-stone-100 border border-dashed border-stone-300 flex items-center justify-center text-stone-400 shrink-0">
+                        <ImagePlus className="w-5 h-5" />
+                      </div>
+                    )}
+                    <label className="flex-1 cursor-pointer px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 text-stone-700 font-semibold inline-flex items-center justify-center gap-1.5 transition">
+                      <Upload className="w-3.5 h-3.5 text-emerald-700" />
+                      <span>{menuImageUploading ? 'Mengunggah...' : 'Pilih Foto dari Perangkat'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setMenuImageUploading(true);
+                          try {
+                            const url = await processAndUploadMenuImage(file, `new_${Date.now()}`);
+                            setMenuImage(url);
+                          } finally {
+                            setMenuImageUploading(false);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
                 <div className="pt-2 flex justify-end gap-2">
                   <button
                     type="button"
@@ -1147,7 +1230,7 @@ export function ModuleProdukInventori({
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold"
+                    className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
                   >
                     Simpan Menu
                   </button>
@@ -1194,7 +1277,7 @@ export function ModuleProdukInventori({
                       <button
                         type="button"
                         onClick={() => setCookQty(Math.max(1, cookCap.maxPortions))}
-                        className="text-[11px] font-semibold text-amber-800 hover:underline"
+                        className="text-[11px] font-semibold text-emerald-800 hover:underline"
                       >
                         Maks tersedia: {cookCap.maxPortions} porsi
                       </button>
@@ -1352,6 +1435,98 @@ export function ModuleProdukInventori({
                       className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-45 text-white font-semibold"
                     >
                       Catat Waste ({Math.min(maxWaste, wasteQty)} Porsi)
+                    </button>
+                  </div>
+                </form>
+              );
+            })()}
+            {modalMode === 'edit_photo' && (() => {
+              const targetMenu = state.menus.find((m) => m.id === photoMenuId);
+              if (!targetMenu) return null;
+              return (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!photoDraftUrl.trim()) return;
+                    onUpdateMenuImage(targetMenu.id, photoDraftUrl.trim());
+                    setModalMode(null);
+                  }}
+                  className="p-5 space-y-4 text-xs"
+                >
+                  <div className="flex items-center gap-3.5 bg-stone-50 p-3 rounded-2xl border border-stone-200">
+                    <img
+                      src={photoDraftUrl || targetMenu.image}
+                      alt={targetMenu.name}
+                      className="w-20 h-20 rounded-xl object-cover border border-stone-200 bg-white shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                        {targetMenu.category}
+                      </div>
+                      <div className="font-bold text-sm text-stone-900 truncate">
+                        {targetMenu.name}
+                      </div>
+                      <div className="text-[11px] text-stone-500 mt-0.5">
+                        Foto otomatis tampil di Katalog Admin, POS, dan Etalase Mobile Pelanggan.
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-stone-700 mb-1.5">
+                      Unggah Foto Baru (JPG / PNG / WebP)
+                    </label>
+                    <label className="w-full cursor-pointer px-4 py-3 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-800 font-semibold flex items-center justify-center gap-2 transition">
+                      <Upload className="w-4 h-4" />
+                      <span>
+                        {photoUploading ? 'Memproses & mengunggah foto...' : 'Pilih Foto dari Komputer / HP'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setPhotoUploading(true);
+                          try {
+                            const url = await processAndUploadMenuImage(file, targetMenu.id);
+                            setPhotoDraftUrl(url);
+                          } finally {
+                            setPhotoUploading(false);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-stone-700 mb-1">
+                      Atau Tautan / Path Gambar
+                    </label>
+                    <input
+                      type="text"
+                      value={photoDraftUrl}
+                      onChange={(e) => setPhotoDraftUrl(e.target.value)}
+                      placeholder="/uploads/... atau https://..."
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                    />
+                  </div>
+
+                  <div className="pt-2 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalMode(null)}
+                      className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={photoUploading || !photoDraftUrl.trim()}
+                      className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold"
+                    >
+                      Simpan Foto
                     </button>
                   </div>
                 </form>

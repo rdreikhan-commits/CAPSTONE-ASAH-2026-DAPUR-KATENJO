@@ -86,7 +86,7 @@ export function ModuleDasbor({
       {/* Filter Periode Khusus Dasbor (terpisah dari header utama & modul lain) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-1.5 text-xs text-stone-600 font-medium">
-          <Calendar className="w-3.5 h-3.5 text-amber-700" />
+          <Calendar className="w-3.5 h-3.5 text-emerald-700" />
           <span>Rentang Ringkasan Dasbor:</span>
         </div>
         <div className="inline-flex items-center gap-1 bg-white p-1 rounded-xl border border-stone-200">
@@ -137,11 +137,11 @@ export function ModuleDasbor({
             <p className="text-xl font-bold text-stone-900 mt-1 tabular-nums">
               {formatRupiah(fin.totalCOGS)}
             </p>
-            <p className="text-[11px] text-orange-700 font-medium mt-1">
+            <p className="text-[11px] text-green-700 font-medium mt-1">
               {formatGram(fin.invSummary.totalUsedGram)} bahan terpakai
             </p>
           </div>
-          <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-700 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-green-50 text-green-700 flex items-center justify-center">
             <Scale className="w-4 h-4" />
           </div>
         </div>
@@ -151,7 +151,7 @@ export function ModuleDasbor({
             <p className="text-xs font-medium text-stone-500">
               {canViewFinance ? 'Laba Bersih' : 'Diskon Promo Terpakai'}
             </p>
-            <p className="text-xl font-bold text-amber-800 mt-1 tabular-nums">
+            <p className="text-xl font-bold text-emerald-800 mt-1 tabular-nums">
               {canViewFinance ? formatRupiah(fin.netProfit) : formatRupiah(fin.promoDiscounts)}
             </p>
             <p className="text-[11px] text-stone-500 mt-1">
@@ -160,7 +160,7 @@ export function ModuleDasbor({
                 : `${fin.orders.filter((o) => o.promoCode !== 'NONE').length} pesanan pakai voucher`}
             </p>
           </div>
-          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center">
             <TrendingUp className="w-4 h-4" />
           </div>
         </div>
@@ -195,7 +195,7 @@ export function ModuleDasbor({
               <button
                 type="button"
                 onClick={() => onNavigate('laporan')}
-                className="text-xs font-semibold text-amber-800 hover:text-amber-900 inline-flex items-center gap-1"
+                className="text-xs font-semibold text-emerald-800 hover:text-emerald-900 inline-flex items-center gap-1"
               >
                 Lihat Laba Rugi <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -208,7 +208,7 @@ export function ModuleDasbor({
           <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-bold text-sm text-stone-900 flex items-center gap-1.5">
-                <ShoppingBag className="w-4 h-4 text-amber-700" />
+                <ShoppingBag className="w-4 h-4 text-emerald-700" />
                 Menu Terlaris
               </h3>
               <select
@@ -234,7 +234,7 @@ export function ModuleDasbor({
                   <div key={m.id} className="space-y-1">
                     <div className="flex justify-between text-xs">
                       <span className="font-semibold text-stone-800 truncate pr-2">{m.name}</span>
-                      <span className="font-bold text-amber-800 shrink-0 tabular-nums">
+                      <span className="font-bold text-emerald-800 shrink-0 tabular-nums">
                         {m.soldCount} porsi
                       </span>
                     </div>
@@ -243,7 +243,7 @@ export function ModuleDasbor({
                       <span className="text-emerald-700 font-medium">Margin {marginPct}%</span>
                     </div>
                     <div className="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-amber-600 rounded-full" style={{ width: `${pct}%` }} />
+                      <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -279,7 +279,7 @@ export function ModuleDasbor({
               <button
                 type="button"
                 onClick={() => onNavigate('produk_inventori')}
-                className="text-xs font-semibold text-amber-800 shrink-0"
+                className="text-xs font-semibold text-emerald-800 shrink-0"
               >
                 Cek Stok →
               </button>
@@ -292,7 +292,7 @@ export function ModuleDasbor({
       <div className="bg-white p-5 rounded-2xl border border-stone-200/90">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 className="font-bold text-sm text-stone-900 flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-amber-700" />
+            <Receipt className="w-4 h-4 text-emerald-700" />
             Pesanan Terbaru
           </h3>
           <div className="flex items-center gap-2">
@@ -321,7 +321,7 @@ export function ModuleDasbor({
             <button
               type="button"
               onClick={() => onNavigate('transaksi')}
-              className="text-xs font-semibold text-amber-800 hover:underline inline-flex items-center gap-1"
+              className="text-xs font-semibold text-emerald-800 hover:underline inline-flex items-center gap-1"
             >
               Semua Pesanan <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -368,7 +368,7 @@ export function ModuleDasbor({
                             ? 'bg-emerald-50 text-emerald-700'
                             : order.status === 'Diproses'
                             ? 'bg-blue-50 text-blue-700'
-                            : 'bg-amber-50 text-amber-800'
+                            : 'bg-emerald-50 text-emerald-800'
                         }`}
                       >
                         {order.status}

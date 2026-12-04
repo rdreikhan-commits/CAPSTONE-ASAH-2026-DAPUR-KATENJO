@@ -8,6 +8,7 @@ import {
   Handshake,
   Landmark,
   LayoutDashboard,
+  LogOut,
   Menu,
   Package,
   Settings,
@@ -16,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { MobileCustomerApp } from './components/MobileCustomerApp';
+import { StaffLoginPage } from './components/StaffLoginPage';
 import { ModuleDasbor } from './components/admin/ModuleDasbor';
 import { ModuleLaporanKeuangan } from './components/admin/ModuleLaporanKeuangan';
 import { ModuleMarketing } from './components/admin/ModuleMarketing';
@@ -78,9 +80,9 @@ const ADMIN_MODULES: NavItem[] = [
     key: 'transaksi',
     label: 'Transaksi & POS',
     icon: CreditCard,
-    allowedRoles: ['PEMILIK', 'KASIR', 'DAPUR'],
-    title: 'Transaksi & Pembayaran',
-    subtitle: 'Kasir POS walk-in, sinkronisasi order meja, antrean dapur, dan rekonsiliasi shift',
+    allowedRoles: ['PEMILIK', 'KASIR', 'DAPUR', 'WAITERS'],
+    title: 'Transaksi & Antrean',
+    subtitle: 'Kasir POS walk-in, sinkronisasi order meja, antrean dapur & antar pesanan',
   },
   {
     key: 'laporan',
@@ -102,9 +104,9 @@ const ADMIN_MODULES: NavItem[] = [
     key: 'pegawai',
     label: 'Pegawai',
     icon: ChefHat,
-    allowedRoles: ['PEMILIK'],
-    title: 'Pegawai & Hak Akses',
-    subtitle: 'Manajemen staf, pembagian hak akses peran, jadwal shift, dan log aktivitas',
+    allowedRoles: ['PEMILIK', 'KASIR', 'DAPUR', 'WAITERS'],
+    title: 'Jadwal, Absensi & Job Desk',
+    subtitle: 'Jadwal shift, absensi harian, checklist tugas, KPI & manajemen akun staf',
   },
   {
     key: 'kemitraan',
@@ -143,16 +145,39 @@ function useIsMobileViewport() {
 export function App() {
   const store = useKatendjoStore();
   const { state, apiConnected, syncing, toast } = store;
-  const isMobileViewport = useIsMobileViewport();
+  useIsMobileViewport();
 
-  const [forcedSurface, setForcedSurface] = useState<'auto' | 'order' | 'admin'>(() => {
-    if (typeof window === 'undefined') return 'auto';
+  const [forcedSurface, setForcedSurface] = useState<'order' | 'login' | 'admin'>(() => {
+    if (typeof window === 'undefined') return 'order';
     const path = window.location.pathname.toLowerCase();
     const qView = new URLSearchParams(window.location.search).get('view');
-    if (path.startsWith('/order') || qView === 'order') return 'order';
+    if (path.startsWith('/login')) return 'login';
     if (path.startsWith('/admin') || qView === 'admin') return 'admin';
-    return 'auto';
+    return 'order';
   });
+
+  const [isStaffAuthenticated, setIsStaffAuthenticated] = useState(false);
+
+  const navigateSurface = (surface: 'order' | 'login' | 'admin') => {
+    setForcedSurface(surface);
+    if (typeof window !== 'undefined') {
+      const nextUrl =
+        surface === 'login' ? '/login' : surface === 'admin' ? '/admin' : '/';
+      window.history.pushState({}, '', nextUrl);
+    }
+  };
+
+  useEffect(() => {
+    const onPop = () => {
+      const path = window.location.pathname.toLowerCase();
+      const qView = new URLSearchParams(window.location.search).get('view');
+      if (path.startsWith('/login')) setForcedSurface('login');
+      else if (path.startsWith('/admin') || qView === 'admin') setForcedSurface('admin');
+      else setForcedSurface('order');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   const [mobileTablePreset, setMobileTablePreset] = useState<string>(() => {
     if (typeof window === 'undefined') return 'Meja Lt. 2 (Area Nugas)';
@@ -160,19 +185,21 @@ export function App() {
   });
 
   const [activeRole, setActiveRole] = useState<UserRole>('PEMILIK');
+  const [activeEmployeeId, setActiveEmployeeId] = useState<string>('emp_1');
   const [activeTab, setActiveTab] = useState<AdminModuleKey>('dasbor');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
-  const showCustomerView =
-    forcedSurface === 'order' || (forcedSurface === 'auto' && isMobileViewport);
-
   const activeActorName = useMemo(() => {
+    const byId = state.employees.find((e) => e.id === activeEmployeeId);
+    if (byId) return byId.name;
     const emp = state.employees.find((e) => e.role === activeRole);
     return emp ? emp.name : 'Arfiadjie Rayina';
-  }, [state.employees, activeRole]);
+  }, [state.employees, activeEmployeeId, activeRole]);
 
   const handleRoleChange = (nextRole: UserRole) => {
     setActiveRole(nextRole);
+    const matched = state.employees.find((e) => e.role === nextRole);
+    if (matched) setActiveEmployeeId(matched.id);
     const currentNav = ADMIN_MODULES.find((m) => m.key === activeTab);
     if (currentNav && !currentNav.allowedRoles.includes(nextRole)) {
       const firstAllowed = ADMIN_MODULES.find((m) => m.allowedRoles.includes(nextRole));
@@ -180,27 +207,66 @@ export function App() {
     }
     store.showToast(
       `Hak akses beralih ke ${
-        nextRole === 'PEMILIK' ? 'Pemilik' : nextRole === 'KASIR' ? 'Kasir' : 'Staf Dapur'
+        nextRole === 'PEMILIK'
+          ? 'Pemilik'
+          : nextRole === 'KASIR'
+          ? 'Kasir'
+          : nextRole === 'WAITERS'
+          ? 'Waiters'
+          : 'Staf Dapur'
       }`,
       '🔐'
     );
+  };
+
+  const handleSwitchEmployeeAccount = (emp: { id: string; name: string; role: UserRole; roleLabel: string }) => {
+    setActiveEmployeeId(emp.id);
+    setActiveRole(emp.role);
+    const currentNav = ADMIN_MODULES.find((m) => m.key === activeTab);
+    if (currentNav && !currentNav.allowedRoles.includes(emp.role)) {
+      const firstAllowed = ADMIN_MODULES.find((m) => m.allowedRoles.includes(emp.role));
+      if (firstAllowed) setActiveTab(firstAllowed.key);
+    }
+    store.showToast(`Masuk sebagai akun ${emp.name} (${emp.roleLabel})`, '👤');
   };
 
   const pendingOrdersCount = state.orders.filter((o) => o.status !== 'Selesai').length;
   const lowStockCount = state.ingredients.filter((i) => getRemainingGram(i) <= i.minGram).length;
   const activeNavMeta = ADMIN_MODULES.find((m) => m.key === activeTab) || ADMIN_MODULES[0];
 
-  if (showCustomerView) {
+  if (forcedSurface === 'order') {
     return (
       <>
         <MobileCustomerApp
           state={state}
           selectedTablePreset={mobileTablePreset}
           onSubmitOrder={store.submitOrder}
-          onOpenAdmin={() => setForcedSurface('admin')}
+          onRegisterCustomer={store.registerCustomerAccount}
+          onOpenAdmin={() => navigateSurface(isStaffAuthenticated ? 'admin' : 'login')}
         />
         {toast && (
           <div className="fixed bottom-20 left-4 right-4 max-w-md mx-auto z-50 bg-stone-900 text-white px-4 py-3 rounded-xl shadow-xl border border-stone-700 text-xs font-medium">
+            {toast.msg}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  if (forcedSurface === 'login' || !isStaffAuthenticated) {
+    return (
+      <>
+        <StaffLoginPage
+          state={state}
+          onLoginSuccess={(emp) => {
+            setIsStaffAuthenticated(true);
+            handleSwitchEmployeeAccount(emp);
+            navigateSurface('admin');
+          }}
+          onBackToCatalog={() => navigateSurface('order')}
+        />
+        {toast && (
+          <div className="fixed bottom-5 right-5 z-50 bg-stone-900 text-white px-4 py-3 rounded-xl shadow-xl border border-stone-700 text-xs font-medium">
             {toast.msg}
           </div>
         )}
@@ -217,13 +283,13 @@ export function App() {
             <img
               src="/logo-katendjo.jpg"
               alt="Logo Dapoer Katendjo"
-              className="w-10 h-10 rounded-xl object-cover border border-amber-500/40 shrink-0 shadow-sm"
+              className="w-10 h-10 rounded-xl object-cover border border-emerald-500/40 shrink-0 shadow-sm"
             />
             <div>
               <div className="font-bold text-sm text-white leading-tight">
                 {state.settings.name}
               </div>
-              <div className="text-[11px] text-amber-300/90 font-medium">
+              <div className="text-[11px] text-emerald-300/90 font-medium">
                 {state.settings.tagline}
               </div>
             </div>
@@ -240,7 +306,7 @@ export function App() {
                   onClick={() => setActiveTab(mod.key)}
                   className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition ${
                     isActive
-                      ? 'bg-amber-600 text-white font-semibold'
+                      ? 'bg-emerald-600 text-white font-semibold'
                       : 'text-stone-300 hover:bg-stone-800 hover:text-white'
                   }`}
                 >
@@ -253,7 +319,7 @@ export function App() {
                       {lowStockCount}
                     </span>
                   ) : mod.key === 'transaksi' && pendingOrdersCount > 0 ? (
-                    <span className="bg-amber-400 text-stone-950 font-bold text-[10px] px-1.5 py-0.5 rounded-full">
+                    <span className="bg-emerald-400 text-stone-950 font-bold text-[10px] px-1.5 py-0.5 rounded-full">
                       {pendingOrdersCount}
                     </span>
                   ) : null}
@@ -268,13 +334,13 @@ export function App() {
             href="/?view=order"
             target="_blank"
             rel="noreferrer"
-            className="w-full py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+            className="w-full py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-700 text-emerald-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
           >
             <ExternalLink className="w-3.5 h-3.5" /> Etalase Pelanggan
           </a>
           <div className="flex items-center justify-between text-[10px]">
             <span>{state.settings.ownerName}</span>
-            <span className={apiConnected ? 'text-emerald-400' : 'text-amber-400'}>
+            <span className={apiConnected ? 'text-emerald-400' : 'text-emerald-400'}>
               ● {syncing ? 'Menyimpan...' : apiConnected ? 'Tersinkron' : 'Lokal'}
             </span>
           </div>
@@ -291,7 +357,7 @@ export function App() {
                   <img
                     src="/logo-katendjo.jpg"
                     alt="Logo Dapoer Katendjo"
-                    className="w-7 h-7 rounded-lg object-cover border border-amber-500/40"
+                    className="w-7 h-7 rounded-lg object-cover border border-emerald-500/40"
                   />
                   <span className="font-bold text-sm text-white">{state.settings.name}</span>
                 </div>
@@ -317,7 +383,7 @@ export function App() {
                       }}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition ${
                         isActive
-                          ? 'bg-amber-600 text-white font-semibold'
+                          ? 'bg-emerald-600 text-white font-semibold'
                           : 'text-stone-300 hover:bg-stone-800'
                       }`}
                     >
@@ -334,7 +400,7 @@ export function App() {
                 setForcedSurface('order');
                 setMobileDrawerOpen(false);
               }}
-              className="w-full py-2 rounded-xl bg-amber-600 text-white font-bold text-xs"
+              className="w-full py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs"
             >
               Mode Pelanggan
             </button>
@@ -363,20 +429,39 @@ export function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 text-xs">
-              <Handshake className="w-3.5 h-3.5 text-amber-800" />
-              <select
-                value={activeRole}
-                onChange={(e) => handleRoleChange(e.target.value as UserRole)}
-                className="bg-transparent font-bold text-amber-900 focus:outline-none cursor-pointer"
-              >
-                <option value="PEMILIK">
-                  {state.employees.find((e) => e.role === 'PEMILIK')?.name || 'Pemilik'}
-                </option>
-                <option value="KASIR">Kasir</option>
-                <option value="DAPUR">Staf Dapur</option>
-              </select>
-            </div>
+            {activeRole === 'PEMILIK' ? (
+              <div className="flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 text-xs">
+                <Handshake className="w-3.5 h-3.5 text-emerald-800" />
+                <select
+                  value={activeRole}
+                  onChange={(e) => handleRoleChange(e.target.value as UserRole)}
+                  className="bg-transparent font-bold text-emerald-900 focus:outline-none cursor-pointer"
+                >
+                  <option value="PEMILIK">
+                    {state.employees.find((e) => e.role === 'PEMILIK')?.name || 'Pemilik'}
+                  </option>
+                  <option value="KASIR">Kasir</option>
+                  <option value="DAPUR">Staf Dapur</option>
+                  <option value="WAITERS">Waiters</option>
+                </select>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 text-xs font-bold text-emerald-900">
+                <Handshake className="w-3.5 h-3.5 text-emerald-800" />
+                <span>{activeActorName}</span>
+                <span className="px-1.5 py-0.5 rounded bg-emerald-200/70 text-[10px]">{activeRole}</span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setIsStaffAuthenticated(false);
+                navigateSurface('login');
+              }}
+              className="px-3 py-1.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Keluar
+            </button>
           </div>
         </header>
 
@@ -401,6 +486,9 @@ export function App() {
               onAddMenu={(d) => store.addMenu(d, activeActorName, activeRole)}
               onUpdatePrice={(id, p) =>
                 store.updateMenuPrice(id, p, activeActorName, activeRole)
+              }
+              onUpdateMenuImage={(id, img) =>
+                store.updateMenuImage(id, img, activeActorName, activeRole)
               }
               onRestock={(p) => store.restockIngredient(p, activeActorName, activeRole)}
               onOpnameWaste={(p) =>
@@ -473,9 +561,17 @@ export function App() {
             <ModulePegawai
               state={state}
               activeRole={activeRole}
+              activeEmployeeId={activeEmployeeId}
               onSwitchRole={handleRoleChange}
+              onSwitchEmployeeAccount={handleSwitchEmployeeAccount}
               onAddEmployee={store.addEmployee}
+              onUpdateEmployee={store.updateEmployee}
               onToggleEmployeeStatus={store.toggleEmployeeStatus}
+              onClockIn={(empId, status, note) =>
+                store.clockInEmployee(empId, status, note, activeActorName, activeRole)
+              }
+              onClockOut={store.clockOutEmployee}
+              onUpdateAttendanceTasks={store.updateAttendanceTasks}
             />
           )}
 

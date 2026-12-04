@@ -192,7 +192,9 @@ export function ModuleTransaksi({
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-sm text-stone-900">#{order.id}</span>
+                      <span className="font-bold text-sm text-stone-900">
+                        {order.id.startsWith('#') ? order.id : `#${order.id}`}
+                      </span>
                       <span className="text-xs font-semibold text-stone-700">{order.customer}</span>
                       <span className="text-[11px] bg-white border border-stone-200 text-stone-600 px-2 py-0.5 rounded-md">
                         {order.table}
@@ -206,26 +208,32 @@ export function ModuleTransaksi({
                         </span>
                       ))}
                     </div>
-                    <div className="text-[11px] text-stone-500 flex items-center gap-1.5">
-                      <Scale className="w-3 h-3 text-orange-700" />
-                      <span>
-                        {ordStats.totalGram}g bahan · HPP {formatRupiah(ordStats.totalHPP)}
-                      </span>
-                    </div>
+                    {role !== 'WAITERS' && (
+                      <div className="text-[11px] text-stone-500 flex items-center gap-1.5">
+                        <Scale className="w-3 h-3 text-green-700" />
+                        <span>
+                          {ordStats.totalGram}g bahan
+                          {(role === 'PEMILIK' || role === 'KASIR') &&
+                            ` · HPP ${formatRupiah(ordStats.totalHPP)}`}
+                        </span>
+                      </div>
+                    )}
                     {order.notes && (
-                      <div className="text-[11px] text-amber-800 italic">
+                      <div className="text-[11px] text-emerald-800 italic">
                         Catatan: "{order.notes}"
                       </div>
                     )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
-                    <div className="text-right tabular-nums">
-                      <div className="text-[11px] text-stone-500">{order.payment}</div>
-                      <div className="font-bold text-sm text-amber-800">
-                        {formatRupiah(order.total)}
+                    {(role === 'PEMILIK' || role === 'KASIR') && (
+                      <div className="text-right tabular-nums">
+                        <div className="text-[11px] text-stone-500">{order.payment}</div>
+                        <div className="font-bold text-sm text-emerald-800">
+                          {formatRupiah(order.total)}
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-stone-200">
                       {(['Baru', 'Diproses', 'Selesai'] as const).map((st) => (
@@ -236,7 +244,7 @@ export function ModuleTransaksi({
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
                             order.status === st
                               ? st === 'Baru'
-                                ? 'bg-amber-600 text-white'
+                                ? 'bg-emerald-600 text-white'
                                 : st === 'Diproses'
                                 ? 'bg-blue-600 text-white'
                                 : 'bg-emerald-600 text-white'
@@ -248,13 +256,15 @@ export function ModuleTransaksi({
                       ))}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setReceiptOrder(order)}
-                      className="px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 text-xs font-semibold inline-flex items-center gap-1"
-                    >
+                    {(role === 'PEMILIK' || role === 'KASIR') && (
+                      <button
+                        type="button"
+                        onClick={() => setReceiptOrder(order)}
+                        className="px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 text-xs font-semibold inline-flex items-center gap-1"
+                      >
                       <Printer className="w-3.5 h-3.5" /> Struk
                     </button>
+                    )}
                   </div>
                 </div>
               );
@@ -278,7 +288,7 @@ export function ModuleTransaksi({
                   value={posSearch}
                   onChange={(e) => setPosSearch(e.target.value)}
                   placeholder="Cari menu POS..."
-                  className="w-full pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-600"
+                  className="w-full pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
             </div>
@@ -326,7 +336,7 @@ export function ModuleTransaksi({
                     <div>
                       <div className="font-semibold text-xs text-stone-900">{m.name}</div>
                       <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-xs text-amber-800 font-bold tabular-nums">
+                        <span className="text-xs text-emerald-800 font-bold tabular-nums">
                           {formatRupiah(m.price)}
                         </span>
                         {m.stockMode === 'ETALASE_BATCH' && (
@@ -334,7 +344,7 @@ export function ModuleTransaksi({
                             className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
                               etAvail > 0
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             }`}
                           >
                             {etAvail > 0 ? `Etalase ${etAvail}p` : 'Masak langsung'}
@@ -357,7 +367,7 @@ export function ModuleTransaksi({
                         <button
                           type="button"
                           onClick={() => setPosCart((p) => ({ ...p, [m.id]: (p[m.id] || 0) + 1 }))}
-                          className="w-7 h-7 rounded-lg bg-amber-700 text-white font-bold text-xs"
+                          className="w-7 h-7 rounded-lg bg-emerald-700 text-white font-bold text-xs"
                         >
                           +
                         </button>
@@ -510,7 +520,7 @@ export function ModuleTransaksi({
             />
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold"
+              className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
             >
               Simpan Rekonsiliasi
             </button>
@@ -602,7 +612,7 @@ export function ModuleTransaksi({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex-1 py-2 rounded-xl bg-amber-700 text-white font-semibold"
+                className="flex-1 py-2 rounded-xl bg-emerald-700 text-white font-semibold"
               >
                 Cetak Struk
               </button>

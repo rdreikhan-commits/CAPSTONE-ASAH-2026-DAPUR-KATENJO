@@ -49,12 +49,12 @@ export function FinanceBarChart({
                 <div className="flex items-end gap-1.5 w-full justify-center">
                   <div
                     title={`Omzet: ${formatRupiah(item.income)}`}
-                    className="w-3.5 sm:w-5 bg-amber-600 rounded-t-md transition-all duration-300"
+                    className="w-3.5 sm:w-5 bg-emerald-600 rounded-t-md transition-all duration-300"
                     style={{ height: `${incH}px` }}
                   />
                   <div
                     title={`HPP Gramasi: ${formatRupiah(item.cogs)}`}
-                    className="w-3.5 sm:w-5 bg-orange-500 rounded-t-md transition-all duration-300"
+                    className="w-3.5 sm:w-5 bg-green-500 rounded-t-md transition-all duration-300"
                     style={{ height: `${cogsH}px` }}
                   />
                   <div
@@ -73,10 +73,10 @@ export function FinanceBarChart({
       </div>
       <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-stone-600">
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-xs bg-amber-600 inline-block" /> Omzet Bersih
+          <span className="w-3 h-3 rounded-xs bg-emerald-600 inline-block" /> Omzet Bersih
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-xs bg-orange-500 inline-block" /> HPP Gramasi Bahan
+          <span className="w-3 h-3 rounded-xs bg-green-500 inline-block" /> HPP Gramasi Bahan
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-3 h-3 rounded-xs bg-stone-500 inline-block" /> Beban Operasional
@@ -148,9 +148,9 @@ export function AssetDepreciationChart({ asset }: { asset: FixedAsset }) {
         />
 
         {/* Straight line */}
-        <polyline fill="none" stroke="#9a3412" strokeWidth="3" points={slPoints} />
+        <polyline fill="none" stroke="#065f46" strokeWidth="3" points={slPoints} />
         {/* Double declining */}
-        <polyline fill="none" stroke="#d97706" strokeWidth="2.5" strokeDasharray="6 4" points={ddbPoints} />
+        <polyline fill="none" stroke="#10b981" strokeWidth="2.5" strokeDasharray="6 4" points={ddbPoints} />
 
         {/* Points & Year Labels */}
         {yearlySchedule.map((r) => {
@@ -159,9 +159,9 @@ export function AssetDepreciationChart({ asset }: { asset: FixedAsset }) {
           const cyDdb = getY(r.ddbBookValue);
           return (
             <g key={r.year}>
-              <circle cx={cx} cy={cySl} r="4" fill="#9a3412" />
-              <rect x={cx - 3.5} y={cyDdb - 3.5} width="7" height="7" fill="#d97706" />
-              <text x={cx} y={cySl - 8} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#7c2d12">
+              <circle cx={cx} cy={cySl} r="4" fill="#065f46" />
+              <rect x={cx - 3.5} y={cyDdb - 3.5} width="7" height="7" fill="#10b981" />
+              <text x={cx} y={cySl - 8} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#064e3b">
                 {(r.slBookValue / 1000000).toFixed(1)}
               </text>
               <text x={cx} y={height - 10} textAnchor="middle" fontSize="10" fill="#57534e">
@@ -174,10 +174,10 @@ export function AssetDepreciationChart({ asset }: { asset: FixedAsset }) {
 
       <div className="flex flex-wrap items-center justify-center gap-5 text-[11px] text-stone-600">
         <span className="flex items-center gap-1.5">
-          <span className="w-4 h-0.5 bg-[#9a3412] inline-block" /> Garis Lurus (Standar UMKM F&B)
+          <span className="w-4 h-0.5 bg-[#065f46] inline-block" /> Garis Lurus (Standar UMKM F&B)
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-4 h-0.5 border-t-2 border-dashed border-amber-600 inline-block" /> Saldo Menurun Ganda ({ddbRatePct}%/thn)
+          <span className="w-4 h-0.5 border-t-2 border-dashed border-emerald-600 inline-block" /> Saldo Menurun Ganda ({ddbRatePct}%/thn)
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-4 h-0.5 border-t border-dotted border-stone-500 inline-block" /> Nilai Residu

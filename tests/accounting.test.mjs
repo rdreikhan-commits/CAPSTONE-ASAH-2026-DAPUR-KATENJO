@@ -37,7 +37,7 @@ test('Seed state has synchronized company datasets, valid recipes, and balanced 
   assert.equal(state.menus.length, 76);
   assert.equal(state.promos.length, 2);
   assert.equal(state.fixedAssets.length, 5);
-  assert.equal(state.employees.length, 4);
+  assert.equal(state.employees.length, 6);
   assert.equal(state.suppliers.length, 5);
   assert.equal(state.customers.length, 4);
 

@@ -587,7 +587,7 @@ export function exportReportJPG(
   // Subtle Bank Header Top Accent
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(0, 0, W, 10);
-  ctx.fillStyle = '#b45309';
+  ctx.fillStyle = '#047857';
   ctx.fillRect(0, 10, W, 3);
 
   // Letterhead

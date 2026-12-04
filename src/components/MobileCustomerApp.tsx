@@ -1,8 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Award,
   CheckCircle2,
   Clock,
   Coffee,
+  Gift,
+  LogIn,
+  LogOut,
   MapPin,
   MessageCircle,
   Minus,
@@ -10,12 +14,14 @@ import {
   Search,
   Settings,
   ShoppingBag,
+  Sparkles,
   Tag,
+  User,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
 import { formatRupiah } from '../lib/accounting';
-import type { AppState, MenuItem } from '../types';
+import type { AppState, Customer, MenuItem } from '../types';
 
 interface MobileCustomerAppProps {
   state: AppState;
@@ -30,7 +36,16 @@ interface MobileCustomerAppProps {
     actorName: string;
     actorRole: 'PEMILIK';
     privacyConsent: boolean;
+    customerId?: string;
+    pointsToRedeem?: number;
+    useWelcomeDiscount?: boolean;
   }) => string | null;
+  onRegisterCustomer?: (params: {
+    name: string;
+    phone: string;
+    segment: Customer['segment'];
+    pin: string;
+  }) => { ok: true; customer: Customer } | { ok: false; error: string };
   selectedTablePreset?: string;
   onOpenAdmin?: () => void;
 }
@@ -38,6 +53,7 @@ interface MobileCustomerAppProps {
 export function MobileCustomerApp({
   state,
   onSubmitOrder,
+  onRegisterCustomer,
   selectedTablePreset,
   onOpenAdmin,
 }: MobileCustomerAppProps) {
@@ -47,12 +63,42 @@ export function MobileCustomerApp({
   const [cart, setCart] = useState<Record<string, number>>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  // Pop-up Promosi & Akun Pelanggan
+  const [showPromoPopup, setShowPromoPopup] = useState(true);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
+  const [loggedInCustomerId, setLoggedInCustomerId] = useState<string | null>(null);
+  const [sessionOrderIds, setSessionOrderIds] = useState<string[]>([]);
+  const [authName, setAuthName] = useState('');
+  const [authPhone, setAuthPhone] = useState('');
+  const [authSegment, setAuthSegment] = useState<Customer['segment']>('Pelajar/Mahasiswa');
+  const [authPin, setAuthPin] = useState('1234');
+  const [authError, setAuthError] = useState('');
+
+  const [useWelcomeDiscount, setUseWelcomeDiscount] = useState(true);
+  const [pointsToRedeem, setPointsToRedeem] = useState(0);
+
   const [customerName, setCustomerName] = useState('');
   const [tableLoc, setTableLoc] = useState(selectedTablePreset || 'Meja Lt. 2 (Area Nugas)');
   const [paymentMethod, setPaymentMethod] = useState('QRIS (Di Kasir)');
   const [promoCode, setPromoCode] = useState('NONE');
   const [notes, setNotes] = useState('');
   const [privacyConsent, setPrivacyConsent] = useState(true);
+
+  const loggedInCustomer = useMemo(
+    () => state.customers.find((c) => c.id === loggedInCustomerId) || null,
+    [state.customers, loggedInCustomerId]
+  );
+
+  const visibleOrders = useMemo(() => {
+    if (loggedInCustomer) {
+      const target = loggedInCustomer.name.trim().toLowerCase();
+      return state.orders.filter(
+        (o) => o.customer.trim().toLowerCase() === target || sessionOrderIds.includes(o.id)
+      );
+    }
+    return state.orders.filter((o) => sessionOrderIds.includes(o.id));
+  }, [state.orders, loggedInCustomer, sessionOrderIds]);
 
   React.useEffect(() => {
     if (selectedTablePreset) setTableLoc(selectedTablePreset);
@@ -84,17 +130,47 @@ export function MobileCustomerApp({
       detailedItems.push({ ...menu, qty });
     }
 
-    const promo = activePromos.find((p) => p.code === promoCode && subtotal >= p.minSpend);
-    let discount = 0;
-    if (promo && subtotal > 0) {
-      discount =
-        promo.type === 'PERCENT' ? Math.round((subtotal * promo.value) / 100) : promo.value;
-      discount = Math.min(subtotal, discount);
-    }
-    const finalTotal = Math.max(0, subtotal - discount);
+    const canUseWelcome =
+      Boolean(loggedInCustomer && !loggedInCustomer.welcomeDiscountUsed) &&
+      useWelcomeDiscount &&
+      subtotal > 0;
+    const welcomeDiscount = canUseWelcome ? Math.round(subtotal * 0.2) : 0;
 
-    return { totalItems, subtotal, discount, finalTotal, detailedItems };
-  }, [cart, state.menus, activePromos, promoCode]);
+    // Tidak bisa digabung dengan Voucher Promo (mis. MAHASISWA20)
+    const promo = !canUseWelcome
+      ? activePromos.find((p) => p.code === promoCode && subtotal >= p.minSpend)
+      : undefined;
+    let promoDiscount = 0;
+    if (promo && subtotal > 0) {
+      promoDiscount =
+        promo.type === 'PERCENT' ? Math.round((subtotal * promo.value) / 100) : promo.value;
+      promoDiscount = Math.min(subtotal, promoDiscount);
+    }
+
+    const availPts = loggedInCustomer ? loggedInCustomer.loyaltyPoints : 0;
+    const clampedPts = Math.max(0, Math.min(availPts, pointsToRedeem));
+    const remAfterPromo = Math.max(0, subtotal - promoDiscount - welcomeDiscount);
+    const actualPtsUsed = Math.min(clampedPts, Math.ceil(remAfterPromo / 100));
+    const pointsDiscount = Math.min(remAfterPromo, actualPtsUsed * 100);
+
+    const discount = Math.min(subtotal, promoDiscount + welcomeDiscount + pointsDiscount);
+    const finalTotal = Math.max(0, subtotal - discount);
+    const earnedPoints = Math.floor(finalTotal / 1000);
+
+    return {
+      totalItems,
+      subtotal,
+      promoDiscount,
+      welcomeDiscount,
+      pointsDiscount,
+      actualPtsUsed,
+      canUseWelcome,
+      discount,
+      finalTotal,
+      earnedPoints,
+      detailedItems,
+    };
+  }, [cart, state.menus, activePromos, promoCode, loggedInCustomer, useWelcomeDiscount, pointsToRedeem]);
 
   const addItem = (id: string) => setCart((p) => ({ ...p, [id]: (p[id] || 0) + 1 }));
   const decItem = (id: string) =>
@@ -109,21 +185,27 @@ export function MobileCustomerApp({
     });
 
   const handleCheckout = () => {
+    const resolvedName = loggedInCustomer?.name || customerName.trim() || 'Pelanggan Meja';
     const orderId = onSubmitOrder({
       cart,
-      customerName: customerName.trim() || 'Pelanggan Meja',
+      customerName: resolvedName,
       table: tableLoc,
       payment: paymentMethod,
       promoCode,
       notes,
       channel: 'Mobile Self-Order',
-      actorName: customerName.trim() || 'Pelanggan Mobile',
+      actorName: resolvedName,
       actorRole: 'PEMILIK',
       privacyConsent,
+      customerId: loggedInCustomer?.id,
+      pointsToRedeem: cartSummary.actualPtsUsed,
+      useWelcomeDiscount: cartSummary.canUseWelcome,
     });
     if (orderId) {
+      setSessionOrderIds((prev) => [orderId, ...prev]);
       setCart({});
       setNotes('');
+      setPointsToRedeem(0);
       setDrawerOpen(false);
       setActiveTab('orders');
     }
@@ -133,19 +215,19 @@ export function MobileCustomerApp({
     <div className="min-h-screen w-full bg-stone-100 flex flex-col">
       <div className="w-full max-w-lg mx-auto flex-1 flex flex-col bg-stone-50 min-h-screen shadow-sm">
         {/* Clean Brand Header */}
-        <header className="bg-gradient-to-br from-stone-900 via-amber-950 to-amber-900 text-white px-4 pt-4 pb-4">
+        <header className="bg-gradient-to-br from-stone-900 via-emerald-950 to-emerald-900 text-white px-4 pt-4 pb-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <img
                 src="/logo-katendjo.jpg"
                 alt="Logo Dapoer Katendjo"
-                className="w-10 h-10 rounded-xl object-cover border border-amber-400/50 shrink-0 shadow-sm"
+                className="w-10 h-10 rounded-xl object-cover border border-emerald-400/50 shrink-0 shadow-sm"
               />
               <div className="min-w-0">
                 <h1 className="font-bold text-base leading-tight truncate">
                   {state.settings.name}
                 </h1>
-                <p className="text-[11px] text-amber-200/90 flex items-center gap-1 truncate mt-0.5">
+                <p className="text-[11px] text-emerald-200/90 flex items-center gap-1 truncate mt-0.5">
                   <MapPin className="w-3 h-3 shrink-0" />
                   <span className="truncate">{tableLoc}</span>
                 </p>
@@ -154,14 +236,35 @@ export function MobileCustomerApp({
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
+                onClick={() => {
+                  setAuthError('');
+                  setShowAuthModal(true);
+                }}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                  loggedInCustomer
+                    ? 'bg-emerald-500 text-stone-950 hover:bg-emerald-400'
+                    : 'bg-white/10 hover:bg-white/20 text-white'
+                }`}
+              >
+                <User className="w-3.5 h-3.5" />
+                {loggedInCustomer ? (
+                  <span className="truncate max-w-[115px]">
+                    {loggedInCustomer.name.split(' ')[0]} · {loggedInCustomer.loyaltyPoints} Poin
+                  </span>
+                ) : (
+                  <span>Masuk / Daftar</span>
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab('orders')}
                 className="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 transition"
               >
-                <Clock className="w-3.5 h-3.5 text-amber-300" />
+                <Clock className="w-3.5 h-3.5 text-emerald-300" />
                 <span>Pesanan</span>
-                {state.orders.length > 0 && (
-                  <span className="bg-amber-500 text-stone-950 font-bold text-[10px] px-1.5 rounded-full">
-                    {state.orders.length}
+                {visibleOrders.length > 0 && (
+                  <span className="bg-emerald-500 text-stone-950 font-bold text-[10px] px-1.5 rounded-full">
+                    {visibleOrders.length}
                   </span>
                 )}
               </button>
@@ -186,7 +289,7 @@ export function MobileCustomerApp({
             onClick={() => setActiveTab('menu')}
             className={`py-3 flex items-center justify-center gap-1.5 border-b-2 transition ${
               activeTab === 'menu'
-                ? 'border-amber-700 text-amber-800 bg-amber-50/40'
+                ? 'border-emerald-700 text-emerald-800 bg-emerald-50/40'
                 : 'border-transparent text-stone-500 hover:text-stone-800'
             }`}
           >
@@ -198,7 +301,7 @@ export function MobileCustomerApp({
             onClick={() => setActiveTab('orders')}
             className={`py-3 flex items-center justify-center gap-1.5 border-b-2 transition ${
               activeTab === 'orders'
-                ? 'border-amber-700 text-amber-800 bg-amber-50/40'
+                ? 'border-emerald-700 text-emerald-800 bg-emerald-50/40'
                 : 'border-transparent text-stone-500 hover:text-stone-800'
             }`}
           >
@@ -212,20 +315,20 @@ export function MobileCustomerApp({
           <main className="flex-1 p-4 space-y-4 pb-24">
             {/* Highlight Promo Card */}
             {activePromos.length > 0 && (
-              <div className="bg-gradient-to-r from-amber-800 to-amber-700 rounded-2xl p-3.5 text-white shadow-xs">
+              <div className="bg-gradient-to-r from-emerald-800 to-emerald-700 rounded-2xl p-3.5 text-white shadow-xs">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider bg-white/15 px-2 py-0.5 rounded-full">
                       <Tag className="w-3 h-3" /> Promo Pelajar & Mahasiswa
                     </span>
                     <h2 className="font-bold text-sm leading-snug">{activePromos[0].title}</h2>
-                    <p className="text-[11px] text-amber-100/90">{activePromos[0].subtitle}</p>
+                    <p className="text-[11px] text-emerald-100/90">{activePromos[0].subtitle}</p>
                   </div>
                 </div>
                 <div className="mt-2.5 pt-2 border-t border-white/15 flex items-center justify-between text-[11px]">
                   <span>
                     Kode:{' '}
-                    <strong className="bg-white text-amber-900 px-1.5 py-0.5 rounded font-bold">
+                    <strong className="bg-white text-emerald-900 px-1.5 py-0.5 rounded font-bold">
                       {activePromos[0].code}
                     </strong>
                   </span>
@@ -235,7 +338,7 @@ export function MobileCustomerApp({
                       setPromoCode(activePromos[0].code);
                       setDrawerOpen(true);
                     }}
-                    className="font-semibold text-amber-100 hover:text-white underline"
+                    className="font-semibold text-emerald-100 hover:text-white underline"
                   >
                     Terapkan →
                   </button>
@@ -252,7 +355,7 @@ export function MobileCustomerApp({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Cari kopi, milk base, jus, mocktail, dessert..."
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-600"
+                  className="w-full pl-9 pr-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -286,7 +389,7 @@ export function MobileCustomerApp({
                       <span>{cat}</span>
                       <span
                         className={`text-[10px] ${
-                          category === cat ? 'text-amber-300' : 'text-stone-400'
+                          category === cat ? 'text-emerald-300' : 'text-stone-400'
                         }`}
                       >
                         {count}
@@ -307,7 +410,7 @@ export function MobileCustomerApp({
                 <button
                   type="button"
                   onClick={() => setSearch('')}
-                  className="text-amber-700 font-semibold hover:underline"
+                  className="text-emerald-700 font-semibold hover:underline"
                 >
                   Reset pencarian
                 </button>
@@ -333,14 +436,14 @@ export function MobileCustomerApp({
                     <div
                       key={item.id}
                       className={`bg-white rounded-2xl border border-stone-200/90 overflow-hidden flex flex-col justify-between transition ${
-                        !item.available ? 'opacity-55' : 'hover:border-amber-300'
+                        !item.available ? 'opacity-55' : 'hover:border-emerald-300'
                       }`}
                     >
                       <div>
                         <div className="relative h-32 bg-stone-100 overflow-hidden">
                           <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                           {item.badge && (
-                            <span className="absolute top-2 left-2 bg-stone-900/80 backdrop-blur-xs text-amber-200 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                            <span className="absolute top-2 left-2 bg-stone-900/80 backdrop-blur-xs text-emerald-200 text-[10px] font-semibold px-2 py-0.5 rounded-full">
                               {item.badge}
                             </span>
                           )}
@@ -367,7 +470,7 @@ export function MobileCustomerApp({
                         </div>
                       </div>
                       <div className="px-3 pb-3 pt-1 flex items-center justify-between">
-                        <span className="font-bold text-xs text-amber-800 tabular-nums">
+                        <span className="font-bold text-xs text-emerald-800 tabular-nums">
                           {formatRupiah(item.price)}
                         </span>
                         {item.available ? (
@@ -375,24 +478,24 @@ export function MobileCustomerApp({
                             <button
                               type="button"
                               onClick={() => addItem(item.id)}
-                              className="w-7 h-7 rounded-xl bg-amber-700 hover:bg-amber-800 text-white flex items-center justify-center transition"
+                              className="w-7 h-7 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center transition"
                             >
                               <Plus className="w-4 h-4" />
                             </button>
                           ) : (
-                            <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-xl px-1.5 py-0.5">
+                            <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-xl px-1.5 py-0.5">
                               <button
                                 type="button"
                                 onClick={() => decItem(item.id)}
-                                className="w-5 h-5 rounded-lg bg-white text-amber-900 flex items-center justify-center"
+                                className="w-5 h-5 rounded-lg bg-white text-emerald-900 flex items-center justify-center"
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
-                              <span className="text-xs font-bold text-amber-900 tabular-nums">{qty}</span>
+                              <span className="text-xs font-bold text-emerald-900 tabular-nums">{qty}</span>
                               <button
                                 type="button"
                                 onClick={() => addItem(item.id)}
-                                className="w-5 h-5 rounded-lg bg-amber-700 text-white flex items-center justify-center"
+                                className="w-5 h-5 rounded-lg bg-emerald-700 text-white flex items-center justify-center"
                               >
                                 <Plus className="w-3 h-3" />
                               </button>
@@ -430,23 +533,37 @@ export function MobileCustomerApp({
             </div>
 
             <div className="space-y-2.5">
-              {state.orders.map((order) => {
-                const badgeStyle =
-                  order.status === 'Selesai'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : order.status === 'Diproses'
-                    ? 'bg-blue-50 text-blue-700 border-blue-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200';
-                return (
-                  <div
-                    key={order.id}
-                    className="bg-white p-3.5 rounded-2xl border border-stone-200 space-y-2"
-                  >
-                    <div className="flex items-center justify-between border-b border-stone-100 pb-2">
-                      <div>
-                        <span className="font-bold text-xs text-stone-900">#{order.id}</span>
-                        <span className="text-[11px] text-stone-400 ml-2">{order.time}</span>
-                      </div>
+              {visibleOrders.length === 0 ? (
+                <div className="bg-white p-6 rounded-2xl border border-stone-200 text-center space-y-2">
+                  <Clock className="w-7 h-7 mx-auto text-stone-400" />
+                  <p className="text-xs font-semibold text-stone-700">
+                    {loggedInCustomer
+                      ? `Belum ada riwayat pesanan untuk akun ${loggedInCustomer.name}.`
+                      : 'Belum ada pesanan Anda di sesi ini.'}
+                  </p>
+                  <p className="text-[11px] text-stone-500">
+                    Silakan pilih menu untuk memesan, atau masuk akun untuk melihat riwayat pesanan Anda.
+                  </p>
+                </div>
+              ) : (
+                visibleOrders.map((order) => {
+                  const badgeStyle =
+                    order.status === 'Selesai'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : order.status === 'Diproses'
+                      ? 'bg-blue-50 text-blue-700 border-blue-200'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                  const displayOrderId = order.id.startsWith('#') ? order.id : `#${order.id}`;
+                  return (
+                    <div
+                      key={order.id}
+                      className="bg-white p-3.5 rounded-2xl border border-stone-200 space-y-2"
+                    >
+                      <div className="flex items-center justify-between border-b border-stone-100 pb-2">
+                        <div>
+                          <span className="font-bold text-xs text-stone-900">{displayOrderId}</span>
+                          <span className="text-[11px] text-stone-400 ml-2">{order.time}</span>
+                        </div>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1 ${badgeStyle}`}
                       >
@@ -468,13 +585,14 @@ export function MobileCustomerApp({
                     </div>
                     <div className="pt-1.5 border-t border-stone-100 flex items-center justify-between text-xs">
                       <span className="text-[11px] text-stone-500">{order.payment}</span>
-                      <span className="font-bold text-sm text-amber-800 tabular-nums">
+                      <span className="font-bold text-sm text-emerald-800 tabular-nums">
                         {formatRupiah(order.total)}
                       </span>
                     </div>
-                  </div>
-                );
-              })}
+                    </div>
+                  );
+                })
+              )}
             </div>
           </main>
         )}
@@ -485,7 +603,7 @@ export function MobileCustomerApp({
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="w-full py-3 px-4 rounded-2xl bg-amber-700 hover:bg-amber-800 text-white font-semibold text-xs sm:text-sm flex items-center justify-between shadow-sm transition"
+              className="w-full py-3 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm flex items-center justify-between shadow-sm transition"
             >
               <div className="flex items-center gap-2">
                 <ShoppingBag className="w-4 h-4" />
@@ -502,7 +620,7 @@ export function MobileCustomerApp({
             <div className="bg-white rounded-t-3xl max-w-lg w-full mx-auto max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
               <div className="px-4 py-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
                 <h3 className="font-bold text-sm text-stone-900 flex items-center gap-2">
-                  <ShoppingBag className="w-4 h-4 text-amber-700" />
+                  <ShoppingBag className="w-4 h-4 text-emerald-700" />
                   Detail Pesanan
                 </h3>
                 <button
@@ -548,7 +666,7 @@ export function MobileCustomerApp({
                             <button
                               type="button"
                               onClick={() => addItem(item.id)}
-                              className="w-7 h-7 rounded-lg bg-amber-700 text-white flex items-center justify-center"
+                              className="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
@@ -560,18 +678,110 @@ export function MobileCustomerApp({
                 )}
 
                 <div className="pt-2 border-t border-stone-200 space-y-2.5">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-stone-700 mb-1">
-                      Nama Pemesan
-                    </label>
-                    <input
-                      type="text"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="Contoh: Raka"
-                      className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs"
-                    />
-                  </div>
+                  {loggedInCustomer ? (
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-emerald-950 text-xs">
+                            Member: {loggedInCustomer.name}
+                          </div>
+                          <div className="text-[11px] text-emerald-700">
+                            Saldo Poin: <strong>{loggedInCustomer.loyaltyPoints} poin</strong> (senilai{' '}
+                            {formatRupiah(loggedInCustomer.loyaltyPoints * 100)})
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowAuthModal(true);
+                          }}
+                          className="text-[11px] font-semibold text-emerald-800 underline"
+                        >
+                          Akun
+                        </button>
+                      </div>
+
+                      {!loggedInCustomer.welcomeDiscountUsed && (
+                        <label className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-emerald-200 cursor-pointer">
+                          <span className="text-[11px] font-semibold text-emerald-900 flex items-center gap-1.5">
+                            <Gift className="w-3.5 h-3.5 text-emerald-700" />
+                            Diskon Pengguna Baru 20% (1x)
+                          </span>
+                          <input
+                            type="checkbox"
+                            checked={useWelcomeDiscount}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setUseWelcomeDiscount(checked);
+                              if (checked) setPromoCode('NONE');
+                            }}
+                            className="accent-emerald-700"
+                          />
+                        </label>
+                      )}
+
+                      {loggedInCustomer.loyaltyPoints > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-semibold text-emerald-900">
+                            Tukar Poin Jadi Diskon (1 Poin = Rp 100):
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {[0, 50, 100, loggedInCustomer.loyaltyPoints]
+                              .filter((v, idx, arr) => v <= loggedInCustomer.loyaltyPoints && arr.indexOf(v) === idx)
+                              .map((pts) => (
+                                <button
+                                  key={pts}
+                                  type="button"
+                                  onClick={() => setPointsToRedeem(pts)}
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                                    pointsToRedeem === pts
+                                      ? 'bg-emerald-700 text-white border-emerald-700'
+                                      : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-100/60'
+                                  }`}
+                                >
+                                  {pts === 0
+                                    ? 'Jangan Tukar'
+                                    : pts === loggedInCustomer.loyaltyPoints && pts > 100
+                                    ? `Semua (${pts} Poin)`
+                                    : `${pts} Poin (-${formatRupiah(pts * 100)})`}
+                                </button>
+                              ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-emerald-900">
+                        <strong>Pelanggan baru?</strong> Daftar akun &amp; klaim <strong>Diskon 20%</strong>!
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode('register');
+                          setShowAuthModal(true);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-semibold shrink-0"
+                      >
+                        Daftar / Masuk
+                      </button>
+                    </div>
+                  )}
+
+                  {!loggedInCustomer && (
+                    <div>
+                      <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+                        Nama Pemesan
+                      </label>
+                      <input
+                        type="text"
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        placeholder="Contoh: Raka"
+                        className="w-full px-3 py-2 border border-stone-300 rounded-xl text-xs"
+                      />
+                    </div>
+                  )}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="block text-[11px] font-semibold text-stone-700 mb-1">
@@ -608,11 +818,19 @@ export function MobileCustomerApp({
                       Voucher Promo
                     </label>
                     <select
-                      value={promoCode}
-                      onChange={(e) => setPromoCode(e.target.value)}
-                      className="w-full px-2.5 py-2 border border-amber-300 bg-amber-50/50 rounded-xl text-xs font-medium text-amber-900"
+                      value={cartSummary.canUseWelcome ? 'NONE' : promoCode}
+                      disabled={cartSummary.canUseWelcome}
+                      onChange={(e) => {
+                        setPromoCode(e.target.value);
+                        if (e.target.value !== 'NONE') setUseWelcomeDiscount(false);
+                      }}
+                      className="w-full px-2.5 py-2 border border-emerald-300 bg-emerald-50/50 disabled:opacity-50 rounded-xl text-xs font-medium text-emerald-900"
                     >
-                      <option value="NONE">Tidak Pakai Promo</option>
+                      <option value="NONE">
+                        {cartSummary.canUseWelcome
+                          ? 'Tidak dapat digabung dengan Diskon Member Baru 20%'
+                          : 'Tidak Pakai Promo'}
+                      </option>
                       {activePromos.map((p) => (
                         <option key={p.code} value={p.code}>
                           {p.code} — {p.title}
@@ -647,13 +865,36 @@ export function MobileCustomerApp({
                     <span>Subtotal</span>
                     <span>{formatRupiah(cartSummary.subtotal)}</span>
                   </div>
-                  <div className="flex justify-between text-emerald-700 font-medium">
-                    <span>Diskon Promo</span>
-                    <span>- {formatRupiah(cartSummary.discount)}</span>
-                  </div>
+                  {cartSummary.promoDiscount > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-medium">
+                      <span>Diskon Voucher</span>
+                      <span>- {formatRupiah(cartSummary.promoDiscount)}</span>
+                    </div>
+                  )}
+                  {cartSummary.welcomeDiscount > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-medium">
+                      <span>Diskon Pengguna Baru (20%)</span>
+                      <span>- {formatRupiah(cartSummary.welcomeDiscount)}</span>
+                    </div>
+                  )}
+                  {cartSummary.pointsDiscount > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-medium">
+                      <span>Tukar Poin ({cartSummary.actualPtsUsed} poin)</span>
+                      <span>- {formatRupiah(cartSummary.pointsDiscount)}</span>
+                    </div>
+                  )}
+                  {cartSummary.discount === 0 && (
+                    <div className="flex justify-between text-emerald-700 font-medium">
+                      <span>Diskon Promo</span>
+                      <span>- Rp 0</span>
+                    </div>
+                  )}
                   <div className="flex justify-between font-bold text-sm text-stone-900 pt-1.5 border-t border-stone-200">
                     <span>Total Pembayaran</span>
                     <span>{formatRupiah(cartSummary.finalTotal)}</span>
+                  </div>
+                  <div className="text-[11px] text-emerald-700 text-right font-medium">
+                    +{cartSummary.earnedPoints} poin loyalitas dari pesanan ini
                   </div>
                 </div>
               </div>
@@ -667,6 +908,318 @@ export function MobileCustomerApp({
                   Kirim Pesanan
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+        {/* Pop-up Poster PNG Promosi (bersih & minimalis) */}
+        {showPromoPopup && (
+          <div className="fixed inset-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="relative w-full max-w-[330px] rounded-3xl overflow-hidden shadow-2xl border border-emerald-400/30 bg-[#064e3b]">
+              <button
+                type="button"
+                onClick={() => setShowPromoPopup(false)}
+                aria-label="Tutup promo"
+                className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPromoPopup(false);
+                  setAuthMode('register');
+                  setAuthError('');
+                  setShowAuthModal(true);
+                }}
+                className="block w-full focus:outline-none"
+              >
+                <img
+                  src="/promo-banner.png"
+                  alt="Promo Member Baru Diskon 20% Dapoer Katendjo"
+                  className="w-full h-auto object-cover block"
+                />
+              </button>
+              <div className="p-3 bg-[#053e2f] flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPromoPopup(false);
+                    setAuthMode('register');
+                    setAuthError('');
+                    setShowAuthModal(true);
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-xs transition"
+                >
+                  Klaim Diskon 20%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPromoPopup(false)}
+                  className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal Login / Daftar Akun Pelanggan & Poin Loyalitas */}
+        {showAuthModal && (
+          <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border border-stone-200">
+              <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
+                <h3 className="font-bold text-sm text-stone-900 flex items-center gap-1.5">
+                  <Award className="w-4 h-4 text-emerald-700" />
+                  {loggedInCustomer ? 'Profil Akun & Poin' : 'Akun Pelanggan & Poin'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowAuthModal(false)}
+                  className="p-1 text-stone-500 hover:text-stone-800"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {loggedInCustomer ? (
+                <div className="p-5 space-y-4 text-xs">
+                  <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-900 to-stone-900 text-white space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">
+                        {loggedInCustomer.segment}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-stone-950 font-bold text-[10px]">
+                        Member Aktif
+                      </span>
+                    </div>
+                    <div className="text-base font-extrabold">{loggedInCustomer.name}</div>
+                    <div className="text-[11px] text-emerald-100/80">{loggedInCustomer.phoneMasked}</div>
+                    <div className="pt-2 border-t border-white/15 flex items-center justify-between">
+                      <span>Poin Loyalitas Anda</span>
+                      <span className="text-lg font-extrabold text-emerald-300 tabular-nums">
+                        {loggedInCustomer.loyaltyPoints} Poin
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-1.5">
+                    <div className="flex justify-between">
+                      <span className="text-stone-500">Nilai Tukar Diskon</span>
+                      <span className="font-bold text-emerald-800">
+                        {formatRupiah(loggedInCustomer.loyaltyPoints * 100)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-stone-500">Voucher Pengguna Baru 20%</span>
+                      <span
+                        className={`font-bold ${
+                          loggedInCustomer.welcomeDiscountUsed ? 'text-stone-400' : 'text-emerald-700'
+                        }`}
+                      >
+                        {loggedInCustomer.welcomeDiscountUsed ? 'Sudah Digunakan' : 'Tersedia!'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoggedInCustomerId(null);
+                        setPointsToRedeem(0);
+                      }}
+                      className="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 font-semibold inline-flex items-center justify-center gap-1.5"
+                    >
+                      <LogOut className="w-3.5 h-3.5" /> Keluar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowAuthModal(false)}
+                      className="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
+                    >
+                      Pesan Sekarang
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-5 space-y-3 text-xs">
+                  <div className="grid grid-cols-2 gap-1.5 bg-stone-100 p-1 rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('register');
+                        setAuthError('');
+                      }}
+                      className={`py-1.5 rounded-lg font-semibold transition ${
+                        authMode === 'register' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-600'
+                      }`}
+                    >
+                      Daftar Baru (20%)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('login');
+                        setAuthError('');
+                      }}
+                      className={`py-1.5 rounded-lg font-semibold transition ${
+                        authMode === 'login' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-600'
+                      }`}
+                    >
+                      Masuk Akun
+                    </button>
+                  </div>
+
+                  {authMode === 'register' ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        setAuthError('');
+                        if (!authName.trim() || !onRegisterCustomer) return;
+                        const result = onRegisterCustomer({
+                          name: authName.trim(),
+                          phone: authPhone.trim(),
+                          segment: authSegment,
+                          pin: authPin.trim() || '1234',
+                        });
+                        if (!result.ok) {
+                          setAuthError(result.error);
+                          return;
+                        }
+                        setLoggedInCustomerId(result.customer.id);
+                        setCustomerName(result.customer.name);
+                        setUseWelcomeDiscount(true);
+                        setPromoCode('NONE');
+                        setShowAuthModal(false);
+                        setAuthName('');
+                        setAuthPhone('');
+                      }}
+                      className="space-y-2.5"
+                    >
+                      <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px]">
+                        Daftar 1x per nomor HP untuk dapat <strong>Diskon 20%</strong> +{' '}
+                        <strong>50 Poin</strong> (tidak dapat digabung dengan voucher promo lain).
+                      </div>
+                      <input
+                        type="text"
+                        required
+                        value={authName}
+                        onChange={(e) => setAuthName(e.target.value)}
+                        placeholder="Nama Lengkap Anda"
+                        className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                      />
+                      <input
+                        type="text"
+                        required
+                        value={authPhone}
+                        onChange={(e) => setAuthPhone(e.target.value)}
+                        placeholder="No. WhatsApp (wajib, mis. 081234567890)"
+                        className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                      />
+                      {authError && (
+                        <div className="p-2 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[11px]">
+                          {authError}
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 gap-2">
+                        <select
+                          value={authSegment}
+                          onChange={(e) => setAuthSegment(e.target.value as Customer['segment'])}
+                          className="px-2.5 py-2 border border-stone-300 rounded-xl bg-white"
+                        >
+                          <option value="Pelajar/Mahasiswa">Pelajar / Mahasiswa</option>
+                          <option value="Komunitas">Komunitas</option>
+                          <option value="Umum">Umum</option>
+                        </select>
+                        <input
+                          type="password"
+                          value={authPin}
+                          onChange={(e) => setAuthPin(e.target.value)}
+                          placeholder="PIN 4 digit"
+                          className="px-3 py-2 border border-stone-300 rounded-xl font-mono"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
+                      >
+                        Daftar &amp; Klaim Diskon 20%
+                      </button>
+                    </form>
+                  ) : (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        setAuthError('');
+                        const q = authName.trim().toLowerCase();
+                        const found = state.customers.find(
+                          (c) =>
+                            (c.name.toLowerCase().includes(q) ||
+                              (c.username || '').toLowerCase() === q) &&
+                            (!c.pin || c.pin === authPin.trim())
+                        );
+                        if (!found) {
+                          setAuthError('Akun tidak ditemukan atau PIN salah.');
+                          return;
+                        }
+                        setLoggedInCustomerId(found.id);
+                        setCustomerName(found.name);
+                        setShowAuthModal(false);
+                      }}
+                      className="space-y-2.5"
+                    >
+                      <input
+                        type="text"
+                        required
+                        value={authName}
+                        onChange={(e) => setAuthName(e.target.value)}
+                        placeholder="Nama / Username Pelanggan"
+                        className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                      />
+                      <input
+                        type="password"
+                        value={authPin}
+                        onChange={(e) => setAuthPin(e.target.value)}
+                        placeholder="PIN (default demo: 1234)"
+                        className="w-full px-3 py-2 border border-stone-300 rounded-xl font-mono"
+                      />
+                      {authError && (
+                        <div className="p-2 rounded-lg bg-red-50 text-red-700 text-[11px]">
+                          {authError}
+                        </div>
+                      )}
+                      <button
+                        type="submit"
+                        className="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold inline-flex items-center justify-center gap-1.5"
+                      >
+                        <LogIn className="w-3.5 h-3.5" /> Masuk Akun
+                      </button>
+                      {state.customers.length > 0 && (
+                        <div className="pt-2 border-t border-stone-100 space-y-1.5">
+                          <div className="text-[11px] text-stone-500">Atau masuk cepat akun member:</div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {state.customers.slice(0, 3).map((c) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                onClick={() => {
+                                  setLoggedInCustomerId(c.id);
+                                  setCustomerName(c.name);
+                                  setShowAuthModal(false);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold hover:bg-emerald-100"
+                              >
+                                {c.name.split(' ')[0]} ({c.loyaltyPoints} poin)
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </form>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}

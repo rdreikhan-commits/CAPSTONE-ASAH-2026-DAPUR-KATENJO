@@ -10,7 +10,9 @@ import {
 import type {
   AppState,
   AssetCategory,
+  AttendanceRecord,
   CashFlowCategory,
+  Customer,
   DepreciationMethod,
   Employee,
   MenuItem,
@@ -37,6 +39,7 @@ export function useKatendjoStore() {
   const [toast, setToast] = useState<{ msg: string; icon: string } | null>(null);
   const toastTimer = useRef<number | null>(null);
   const isHydrated = useRef(false);
+  const isWriting = useRef(false);
 
   const showToast = useCallback((msg: string, icon = '✅') => {
     setToast({ msg, icon });
@@ -44,33 +47,47 @@ export function useKatendjoStore() {
     toastTimer.current = window.setTimeout(() => setToast(null), 3600);
   }, []);
 
-  // Load initial state from Express backend on mount
+  // Load initial state & keep Admin <-> Customer tabs synchronized via /api/state
   useEffect(() => {
     let active = true;
-    (async () => {
+    const pullFromServer = async () => {
+      if (isWriting.current) return;
       try {
         const res = await fetch('/api/state');
         if (res.ok) {
           const serverState = (await res.json()) as AppState;
-          if (active && serverState && Array.isArray(serverState.menus)) {
+          if (active && !isWriting.current && serverState && Array.isArray(serverState.menus)) {
             setState(serverState);
             setApiConnected(true);
             localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(serverState));
           }
         }
       } catch {
-        setApiConnected(false);
+        if (active) setApiConnected(false);
       } finally {
         isHydrated.current = true;
       }
-    })();
+    };
+
+    void pullFromServer();
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void pullFromServer();
+      }
+    }, 4000);
+    const onFocus = () => void pullFromServer();
+    window.addEventListener('focus', onFocus);
+
     return () => {
       active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', onFocus);
     };
   }, []);
 
   const persistState = useCallback(async (nextState: AppState) => {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(nextState));
+    isWriting.current = true;
     setSyncing(true);
     try {
       const res = await fetch('/api/state', {
@@ -82,6 +99,7 @@ export function useKatendjoStore() {
     } catch {
       setApiConnected(false);
     } finally {
+      isWriting.current = false;
       setSyncing(false);
     }
   }, []);
@@ -113,6 +131,9 @@ export function useKatendjoStore() {
       actorName: string;
       actorRole: UserRole;
       privacyConsent?: boolean;
+      customerId?: string;
+      pointsToRedeem?: number;
+      useWelcomeDiscount?: boolean;
     }) => {
       const itemsList = Object.entries(params.cart).filter(([, qty]) => qty > 0);
       if (itemsList.length === 0) {
@@ -193,17 +214,41 @@ export function useKatendjoStore() {
           }
         }
 
-        const promo = prev.promos.find(
-          (p) => p.code === params.promoCode && p.active && subtotal >= p.minSpend
+        const cleanCustomerName = params.customerName.trim() || 'Pelanggan Dapoer Katendjo';
+        const existingCust = prev.customers.find(
+          (c) =>
+            (params.customerId && c.id === params.customerId) ||
+            c.name.toLowerCase() === cleanCustomerName.toLowerCase()
         );
-        let discount = 0;
+
+        const canUseWelcome =
+          Boolean(params.useWelcomeDiscount) &&
+          Boolean(existingCust && !existingCust.welcomeDiscountUsed) &&
+          subtotal > 0;
+        const welcomeDiscount = canUseWelcome ? Math.round(subtotal * 0.2) : 0;
+
+        // Diskon pengguna baru tidak dapat digabung dengan voucher promo (mis. MAHASISWA20)
+        const promo = !canUseWelcome
+          ? prev.promos.find(
+              (p) => p.code === params.promoCode && p.active && subtotal >= p.minSpend
+            )
+          : undefined;
+        let promoDiscount = 0;
         if (promo && subtotal > 0) {
-          discount =
+          promoDiscount =
             promo.type === 'PERCENT'
               ? Math.round((subtotal * promo.value) / 100)
               : promo.value;
-          discount = Math.min(subtotal, discount);
+          promoDiscount = Math.min(subtotal, promoDiscount);
         }
+
+        const maxRedeemablePts = existingCust ? existingCust.loyaltyPoints : 0;
+        const requestedPts = Math.max(0, Math.min(maxRedeemablePts, params.pointsToRedeem || 0));
+        const remainingBeforePts = Math.max(0, subtotal - promoDiscount - welcomeDiscount);
+        const pointsRedeemed = Math.min(requestedPts, Math.ceil(remainingBeforePts / 100));
+        const pointsDiscount = Math.min(remainingBeforePts, pointsRedeemed * 100);
+
+        const discount = Math.min(subtotal, promoDiscount + welcomeDiscount + pointsDiscount);
         const finalTotal = Math.max(0, subtotal - discount);
 
         const usedDetailsText: string[] = [];
@@ -244,16 +289,12 @@ export function useKatendjoStore() {
             ? {
                 ...p,
                 usageCount: p.usageCount + 1,
-                totalDiscountGiven: p.totalDiscountGiven + discount,
+                totalDiscountGiven: p.totalDiscountGiven + promoDiscount,
               }
             : p
         );
 
         // Customer loyalty update (respect privacy flag: don't store sensitive details)
-        const cleanCustomerName = params.customerName.trim() || 'Pelanggan Dapoer Katendjo';
-        const existingCust = prev.customers.find(
-          (c) => c.name.toLowerCase() === cleanCustomerName.toLowerCase()
-        );
         const earnedPoints = Math.floor(finalTotal / 1000);
         const updatedCustomers = existingCust
           ? prev.customers.map((c) =>
@@ -262,7 +303,8 @@ export function useKatendjoStore() {
                     ...c,
                     visits: c.visits + 1,
                     totalSpent: c.totalSpent + finalTotal,
-                    loyaltyPoints: c.loyaltyPoints + earnedPoints,
+                    loyaltyPoints: Math.max(0, c.loyaltyPoints - pointsRedeemed) + earnedPoints,
+                    welcomeDiscountUsed: c.welcomeDiscountUsed || canUseWelcome,
                     lastVisit: nowLabel,
                   }
                 : c
@@ -423,6 +465,7 @@ export function useKatendjoStore() {
         stockMode?: MenuItem['stockMode'];
         price: number;
         desc: string;
+        image?: string;
         recipe: Array<{ ingId: string; gram: number }>;
       },
       actorName: string,
@@ -471,7 +514,7 @@ export function useKatendjoStore() {
               desc:
                 data.desc ||
                 `Menu ${data.category.toLowerCase()} spesial Dapoer Katendjo dengan takaran gramasi standar.`,
-              image: imgMap[data.category],
+              image: data.image?.trim() || imgMap[data.category],
               available: true,
               soldCount: 0,
               recipe: data.recipe,
@@ -700,6 +743,35 @@ export function useKatendjoStore() {
         ],
       }));
       showToast(`Harga menu berhasil diperbarui ke ${formatRupiah(newPrice)}.`);
+    },
+    [commit, showToast]
+  );
+
+  const updateMenuImage = useCallback(
+    (menuId: string, imageUrl: string, actorName: string, actorRole: UserRole) => {
+      let updatedName = menuId;
+      commit((prev) => ({
+        ...prev,
+        menus: prev.menus.map((m) => {
+          if (m.id === menuId) {
+            updatedName = m.name;
+            return { ...m, image: imageUrl };
+          }
+          return m;
+        }),
+        activityLogs: [
+          {
+            id: `act_${Date.now()}`,
+            time: 'Hari ini, Baru saja',
+            actor: actorName,
+            role: actorRole,
+            module: 'Produk & Inventori',
+            action: `Memperbarui foto produk menu "${updatedName}".`,
+          },
+          ...prev.activityLogs,
+        ],
+      }));
+      showToast(`Foto produk "${updatedName}" diperbarui & tampil di etalase!`);
     },
     [commit, showToast]
   );
@@ -1127,12 +1199,178 @@ export function useKatendjoStore() {
     [commit]
   );
 
+  const updateEmployee = useCallback(
+    (empId: string, patch: Partial<Employee>) => {
+      let targetName = empId;
+      commit((prev) => ({
+        ...prev,
+        employees: prev.employees.map((e) => {
+          if (e.id === empId) {
+            targetName = patch.name || e.name;
+            return { ...e, ...patch };
+          }
+          return e;
+        }),
+      }));
+      showToast(`Data, jadwal & KPI "${targetName}" berhasil diperbarui.`);
+    },
+    [commit, showToast]
+  );
+
+  const clockInEmployee = useCallback(
+    (
+      empId: string,
+      status: AttendanceRecord['status'],
+      note: string,
+      actorName: string,
+      actorRole: UserRole
+    ) => {
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+        now.getDate()
+      ).padStart(2, '0')}`;
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
+        now.getMinutes()
+      ).padStart(2, '0')}`;
+      let empName = empId;
+      commit((prev) => {
+        const emp = prev.employees.find((e) => e.id === empId);
+        if (!emp) return prev;
+        empName = emp.name;
+        const totalTasks = emp.jobDesk?.length || 0;
+        const newAtt: AttendanceRecord = {
+          id: `att_${Date.now()}`,
+          employeeId: emp.id,
+          employeeName: emp.name,
+          roleLabel: emp.roleLabel,
+          date: dateStr,
+          checkIn: timeStr,
+          status,
+          note: note.trim() || undefined,
+          tasksDone: 0,
+          tasksTotal: totalTasks,
+        };
+        return {
+          ...prev,
+          attendances: [newAtt, ...(prev.attendances || [])],
+          activityLogs: [
+            {
+              id: `act_${Date.now()}`,
+              time: `Hari ini, ${timeStr}`,
+              actor: actorName,
+              role: actorRole,
+              module: 'Pegawai & Absensi',
+              action: `Absensi ${status} dicatat untuk ${emp.name} (${emp.roleLabel}) pukul ${timeStr}.`,
+            },
+            ...prev.activityLogs,
+          ],
+        };
+      });
+      showToast(`Absensi ${status} untuk "${empName}" tercatat pukul ${timeStr}.`);
+    },
+    [commit, showToast]
+  );
+
+  const clockOutEmployee = useCallback(
+    (attendanceId: string) => {
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
+        now.getMinutes()
+      ).padStart(2, '0')}`;
+      commit((prev) => ({
+        ...prev,
+        attendances: (prev.attendances || []).map((a) =>
+          a.id === attendanceId ? { ...a, checkOut: timeStr } : a
+        ),
+      }));
+      showToast(`Jam pulang (Check-Out) tercatat pukul ${timeStr}.`);
+    },
+    [commit, showToast]
+  );
+
+  const updateAttendanceTasks = useCallback(
+    (attendanceId: string, tasksDone: number, tasksTotal: number) => {
+      commit((prev) => ({
+        ...prev,
+        attendances: (prev.attendances || []).map((a) =>
+          a.id === attendanceId ? { ...a, tasksDone, tasksTotal } : a
+        ),
+      }));
+    },
+    [commit]
+  );
+
   const updateSettings = useCallback(
     (settings: AppState['settings']) => {
       commit((prev) => ({ ...prev, settings }));
       showToast('Pengaturan profil outlet & struk berhasil disimpan.');
     },
     [commit, showToast]
+  );
+
+  const registerCustomerAccount = useCallback(
+    (params: {
+      name: string;
+      phone: string;
+      segment: Customer['segment'];
+      pin: string;
+    }): { ok: true; customer: Customer } | { ok: false; error: string } => {
+      const normalized = params.phone.replace(/\D/g, '');
+      if (normalized.length < 9) {
+        return { ok: false, error: 'Masukkan nomor HP / WhatsApp yang valid (minimal 9 digit).' };
+      }
+      const duplicate = state.customers.find(
+        (c) =>
+          (c.phoneNormalized && c.phoneNormalized === normalized) ||
+          c.name.toLowerCase() === params.name.trim().toLowerCase()
+      );
+      if (duplicate) {
+        return {
+          ok: false,
+          error:
+            'Nomor HP atau nama ini sudah terdaftar! Silakan masuk lewat tab Masuk Akun (diskon pengguna baru 20% hanya 1x).',
+        };
+      }
+
+      const phoneMasked = `${normalized.slice(0, 4)}-****-${normalized.slice(-4)}`;
+      const newCustomer: Customer = {
+        id: `cust_${Date.now()}`,
+        name: params.name.trim(),
+        username: params.name.trim().toLowerCase().replace(/\s+/g, '.'),
+        pin: params.pin.trim() || '1234',
+        segment: params.segment,
+        phoneMasked,
+        phoneNormalized: normalized,
+        visits: 0,
+        totalSpent: 0,
+        loyaltyPoints: 50,
+        privacyConsent: true,
+        lastVisit: 'Baru bergabung',
+        isNewMember: true,
+        welcomeDiscountUsed: false,
+      };
+      commit((prev) => ({
+        ...prev,
+        customers: [newCustomer, ...prev.customers],
+        activityLogs: [
+          {
+            id: `act_${Date.now()}`,
+            time: 'Hari ini, Baru saja',
+            actor: newCustomer.name,
+            role: 'PEMILIK',
+            module: 'Pelanggan & Loyalitas',
+            action: `Pendaftaran akun pelanggan baru "${newCustomer.name}" (+50 poin & voucher Diskon 20%).`,
+          },
+          ...prev.activityLogs,
+        ],
+      }));
+      showToast(
+        `Selamat datang ${newCustomer.name}! Bonus 50 Poin & Diskon Member Baru 20% siap dipakai.`,
+        '🎉'
+      );
+      return { ok: true, customer: newCustomer };
+    },
+    [commit, showToast, state.customers]
   );
 
   const resetData = useCallback(async () => {
@@ -1167,6 +1405,7 @@ export function useKatendjoStore() {
     cookToEtalase,
     wasteEtalase,
     updateMenuPrice,
+    updateMenuImage,
     restockIngredient,
     recordOpnameWaste,
     paySupplierDebt,
@@ -1178,6 +1417,11 @@ export function useKatendjoStore() {
     addShiftReconciliation,
     addEmployee,
     toggleEmployeeStatus,
+    updateEmployee,
+    clockInEmployee,
+    clockOutEmployee,
+    updateAttendanceTasks,
+    registerCustomerAccount,
     updateSettings,
     resetData,
   };

@@ -56,7 +56,7 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
         </div>
         <div className="bg-white p-4 rounded-2xl border border-stone-200/90">
           <div className="text-xs text-stone-500 font-medium">Total Diskon Diberikan</div>
-          <div className="text-xl font-bold text-amber-800 mt-1">{formatRupiah(totalDiscount)}</div>
+          <div className="text-xl font-bold text-emerald-800 mt-1">{formatRupiah(totalDiscount)}</div>
         </div>
       </div>
 
@@ -64,13 +64,13 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
       <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-sm text-stone-900 flex items-center gap-2">
-            <Tag className="w-4 h-4 text-amber-700" />
+            <Tag className="w-4 h-4 text-emerald-700" />
             Voucher & Promo Pelajar
           </h3>
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" /> Buat Voucher
           </button>
@@ -128,7 +128,7 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
       <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="font-bold text-sm text-stone-900 flex items-center gap-2">
-            <Award className="w-4 h-4 text-amber-700" />
+            <Award className="w-4 h-4 text-emerald-700" />
             Poin Loyalty Pelanggan
           </h4>
           <span className="text-[11px] text-stone-500">1 Poin per Rp 1.000 belanja</span>
@@ -143,7 +143,7 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
                 <div className="font-semibold text-stone-800 truncate">{c.name}</div>
                 <div className="text-[11px] text-stone-500">{c.segment}</div>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold shrink-0 tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold shrink-0 tabular-nums">
                 {c.loyaltyPoints} pts
               </span>
             </div>
@@ -233,7 +233,7 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold"
+                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
                 >
                   Simpan Voucher
                 </button>

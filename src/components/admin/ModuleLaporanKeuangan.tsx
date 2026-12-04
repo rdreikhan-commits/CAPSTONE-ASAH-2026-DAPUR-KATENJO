@@ -455,7 +455,7 @@ export function ModuleLaporanKeuangan({
               onClick={() => setExportOpen((v) => !v)}
               className="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
             >
-              <Download className="w-3.5 h-3.5 text-amber-300" />
+              <Download className="w-3.5 h-3.5 text-emerald-300" />
               <span>Unduh Laporan</span>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
@@ -497,7 +497,7 @@ export function ModuleLaporanKeuangan({
                   }}
                   className="w-full px-3.5 py-2.5 text-left hover:bg-stone-50 flex items-center gap-2.5 text-stone-800 font-medium"
                 >
-                  <FileText className="w-4 h-4 text-amber-700" />
+                  <FileText className="w-4 h-4 text-emerald-700" />
                   <div>
                     <div className="font-semibold">CSV Tabel Aktif (.csv)</div>
                     <div className="text-[10px] text-stone-400">Format ringan untuk spreadsheet</div>
@@ -539,7 +539,7 @@ export function ModuleLaporanKeuangan({
             <button
               type="button"
               onClick={() => setModalMode('ledger')}
-              className="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" /> Catat Kas
             </button>
@@ -548,7 +548,7 @@ export function ModuleLaporanKeuangan({
             <button
               type="button"
               onClick={() => setModalMode('asset')}
-              className="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" /> Tambah Aset
             </button>
@@ -579,12 +579,12 @@ export function ModuleLaporanKeuangan({
                 Gross Margin {fin.grossMarginPct}%
               </div>
             </div>
-            <div className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200/90 print-clean">
-              <div className="text-[11px] font-medium text-amber-900">Laba Bersih</div>
-              <div className="text-lg font-extrabold text-amber-900 mt-1">
+            <div className="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200/90 print-clean">
+              <div className="text-[11px] font-medium text-emerald-900">Laba Bersih</div>
+              <div className="text-lg font-extrabold text-emerald-900 mt-1">
                 {formatRupiah(fin.netProfit)}
               </div>
-              <div className="text-[11px] text-amber-800 font-semibold mt-0.5">
+              <div className="text-[11px] text-emerald-800 font-semibold mt-0.5">
                 Net Margin {fin.netMarginPct}%
               </div>
             </div>
@@ -610,7 +610,7 @@ export function ModuleLaporanKeuangan({
                       Ringkasan pendapatan, HPP terjual, dan beban usaha
                     </p>
                   </div>
-                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">
+                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900">
                     Margin {fin.netMarginPct}%
                   </span>
                 </div>
@@ -645,12 +645,12 @@ export function ModuleLaporanKeuangan({
                       <span className="font-medium text-stone-800">{formatRupiah(fin.cogsUsed)}</span>
                     </div>
                     {fin.wasteCost > 0 && (
-                      <div className="flex justify-between text-orange-700">
+                      <div className="flex justify-between text-green-700">
                         <span>Beban Susut / Waste Etalase</span>
                         <span className="font-medium">{formatRupiah(fin.wasteCost)}</span>
                       </div>
                     )}
-                    <div className="flex justify-between font-bold text-orange-900 bg-orange-50/70 px-3.5 py-2 rounded-xl border border-orange-200/70">
+                    <div className="flex justify-between font-bold text-green-900 bg-green-50/70 px-3.5 py-2 rounded-xl border border-green-200/70">
                       <span>Total HPP</span>
                       <span>- {formatRupiah(fin.totalCOGS)}</span>
                     </div>
@@ -676,7 +676,7 @@ export function ModuleLaporanKeuangan({
                         <span className="font-medium text-stone-800">{formatRupiah(amt)}</span>
                       </div>
                     ))}
-                    <div className="flex justify-between text-amber-900 font-medium">
+                    <div className="flex justify-between text-emerald-900 font-medium">
                       <span>Beban Penyusutan Aset Tetap</span>
                       <span>{formatRupiah(fin.depreciationExpense)}</span>
                     </div>
@@ -688,16 +688,16 @@ export function ModuleLaporanKeuangan({
                 </div>
               </div>
 
-              <div className="bg-amber-50 border-t border-amber-200 px-5 py-3.5 flex items-center justify-between tabular-nums">
+              <div className="bg-emerald-50 border-t border-emerald-200 px-5 py-3.5 flex items-center justify-between tabular-nums">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-amber-800 font-bold">
+                  <div className="text-[10px] uppercase tracking-wider text-emerald-800 font-bold">
                     Laba Bersih Periode
                   </div>
-                  <div className="text-xs font-semibold text-amber-900">
+                  <div className="text-xs font-semibold text-emerald-900">
                     Margin Bersih {fin.netMarginPct}%
                   </div>
                 </div>
-                <div className="font-extrabold text-lg text-amber-900">
+                <div className="font-extrabold text-lg text-emerald-900">
                   {formatRupiah(fin.netProfit)}
                 </div>
               </div>
@@ -758,7 +758,7 @@ export function ModuleLaporanKeuangan({
                   </div>
 
                   <div className="space-y-2 pt-2 border-t border-stone-200">
-                    <div className="font-bold text-stone-700 text-[11px] uppercase tracking-wide border-b border-amber-500 pb-1">
+                    <div className="font-bold text-stone-700 text-[11px] uppercase tracking-wide border-b border-emerald-500 pb-1">
                       Pasiva (Kewajiban & Ekuitas)
                     </div>
                     <div className="flex justify-between text-stone-600">
@@ -775,7 +775,7 @@ export function ModuleLaporanKeuangan({
                     </div>
                     <div className="flex justify-between text-stone-600">
                       <span>Laba Ditahan / Berjalan</span>
-                      <span className="font-bold text-amber-800">
+                      <span className="font-bold text-emerald-800">
                         {formatRupiah(fin.cumulativeNetProfit)}
                       </span>
                     </div>
@@ -814,7 +814,7 @@ export function ModuleLaporanKeuangan({
                   Klik untuk membuka rincian HPP per bahan baku (juga tersedia di unduhan Excel).
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800">
                 {showAuditTable ? (
                   <>
                     Tutup Rincian <ChevronUp className="w-4 h-4" />
@@ -886,10 +886,10 @@ export function ModuleLaporanKeuangan({
                             <td className="py-2.5 px-3 text-right text-stone-600">
                               Rp {Math.round(ing.costPerGram)}
                             </td>
-                            <td className="py-2.5 px-3 text-right text-orange-700 font-medium">
+                            <td className="py-2.5 px-3 text-right text-green-700 font-medium">
                               {formatGram(ing.usedGram, ing.unit)}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-semibold text-orange-900">
+                            <td className="py-2.5 px-3 text-right font-semibold text-green-900">
                               {formatRupiah(ing.usedGram * ing.costPerGram)}
                             </td>
                             <td className="py-2.5 px-3 text-right font-medium">
@@ -972,7 +972,7 @@ export function ModuleLaporanKeuangan({
           <div className="p-4 rounded-xl bg-stone-900 text-white flex flex-wrap items-center justify-between gap-3 tabular-nums">
             <div>
               <div className="text-[11px] text-stone-300">Perubahan Kas Periode</div>
-              <div className="font-bold text-base text-amber-300">
+              <div className="font-bold text-base text-emerald-300">
                 {formatRupiah(fin.netCashChange)}
               </div>
             </div>
@@ -1063,7 +1063,7 @@ export function ModuleLaporanKeuangan({
               <span className="font-bold text-sm text-stone-900">
                 Daftar Aset Tetap & Penyusutan
               </span>
-              <span className="text-xs font-bold text-amber-800 tabular-nums">
+              <span className="text-xs font-bold text-emerald-800 tabular-nums">
                 Penyusutan Bulanan: {formatRupiah(fin.fullMonthlyDepreciation)} / bln
               </span>
             </div>
@@ -1086,8 +1086,8 @@ export function ModuleLaporanKeuangan({
                     <tr
                       key={asset.id}
                       onClick={() => setSelectedChartAssetId(asset.id)}
-                      className={`cursor-pointer hover:bg-amber-50/40 ${
-                        selectedChartAssetId === asset.id ? 'bg-amber-50/60' : ''
+                      className={`cursor-pointer hover:bg-emerald-50/40 ${
+                        selectedChartAssetId === asset.id ? 'bg-emerald-50/60' : ''
                       }`}
                     >
                       <td className="py-3 px-4">
@@ -1104,7 +1104,7 @@ export function ModuleLaporanKeuangan({
                         {formatRupiah(asset.residualValue)}
                       </td>
                       <td className="py-3 px-3 text-center">{asset.usefulLifeYears} thn</td>
-                      <td className="py-3 px-3 text-right font-bold text-amber-800">
+                      <td className="py-3 px-3 text-right font-bold text-emerald-800">
                         {formatRupiah(calc.monthlyDepreciation)}
                       </td>
                       <td className="py-3 px-3 text-right font-bold text-emerald-800">
@@ -1120,7 +1120,7 @@ export function ModuleLaporanKeuangan({
                           className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                             asset.method === 'STRAIGHT_LINE'
                               ? 'bg-stone-100 border-stone-300 text-stone-700'
-                              : 'bg-amber-50 border-amber-300 text-amber-900'
+                              : 'bg-emerald-50 border-emerald-300 text-emerald-900'
                           }`}
                         >
                           {asset.method === 'STRAIGHT_LINE' ? 'Garis Lurus' : 'Saldo Menurun 2x'}
@@ -1239,7 +1239,7 @@ export function ModuleLaporanKeuangan({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold"
+                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
                 >
                   Simpan Jurnal
                 </button>
@@ -1378,7 +1378,7 @@ export function ModuleLaporanKeuangan({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-semibold"
+                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
                 >
                   Simpan Aset
                 </button>

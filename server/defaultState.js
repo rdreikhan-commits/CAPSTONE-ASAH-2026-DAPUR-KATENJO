@@ -4680,46 +4680,62 @@ export const createInitialState = () => ({
     {
       "id": "cust_1",
       "name": "Anissya Putri",
+      "username": "anissya.putri",
+      "pin": "1234",
       "segment": "Pelajar/Mahasiswa",
       "phoneMasked": "0812-****-4410",
+      "phoneNormalized": "081200004410",
       "visits": 11,
       "totalSpent": 342000,
       "loyaltyPoints": 171,
       "privacyConsent": true,
-      "lastVisit": "Hari ini"
+      "lastVisit": "Hari ini",
+      "welcomeDiscountUsed": true
     },
     {
       "id": "cust_2",
       "name": "Raka & Komunitas UNIGA",
+      "username": "raka.uniga",
+      "pin": "1234",
       "segment": "Komunitas",
       "phoneMasked": "0857-****-8821",
+      "phoneNormalized": "085700008821",
       "visits": 8,
       "totalSpent": 710000,
       "loyaltyPoints": 355,
       "privacyConsent": true,
-      "lastVisit": "Hari ini"
+      "lastVisit": "Hari ini",
+      "welcomeDiscountUsed": true
     },
     {
       "id": "cust_3",
       "name": "Siti Rahmawati",
+      "username": "siti.rahmawati",
+      "pin": "1234",
       "segment": "Pelajar/Mahasiswa",
       "phoneMasked": "0813-****-1904",
+      "phoneNormalized": "081300001904",
       "visits": 9,
       "totalSpent": 289000,
       "loyaltyPoints": 144,
       "privacyConsent": true,
-      "lastVisit": "Hari ini"
+      "lastVisit": "Hari ini",
+      "welcomeDiscountUsed": true
     },
     {
       "id": "cust_4",
       "name": "Budi Santoso",
+      "username": "budi.santoso",
+      "pin": "1234",
       "segment": "Umum",
       "phoneMasked": "0821-****-5532",
+      "phoneNormalized": "082100005532",
       "visits": 5,
       "totalSpent": 195000,
       "loyaltyPoints": 97,
       "privacyConsent": true,
-      "lastVisit": "Kemarin"
+      "lastVisit": "Kemarin",
+      "welcomeDiscountUsed": true
     }
   ],
   "suppliers": [
@@ -4813,42 +4829,166 @@ export const createInitialState = () => ({
     {
       "id": "emp_1",
       "name": "Arfiadjie Rayina",
+      "username": "arfiadjie.owner",
+      "pin": "1111",
+      "division": "Manajemen",
       "role": "PEMILIK",
       "roleLabel": "Pemilik & Manajer Operasional",
-      "shift": "Full Monitoring",
+      "shift": "Full Monitoring (09:00 - 23:00)",
+      "workDays": "Senin - Minggu (Fleksibel)",
       "status": "Aktif",
       "monthlySalary": 0,
-      "phone": "0813-****-1929"
+      "phone": "0813-****-1929",
+      "jobDesk": [
+        "Review laporan Laba Rugi, Arus Kas & Neraca harian",
+        "Persetujuan belanja stok supplier & pengadaan aset",
+        "Evaluasi KPI mingguan seluruh divisi Kafe, Resto & Waiters"
+      ],
+      "kpiTarget": "Margin bersih >= 20% & akurasi stok >= 98%",
+      "kpiScore": 96
     },
     {
       "id": "emp_2",
       "name": "Dimas Pratama",
+      "username": "dimas.kasir",
+      "pin": "2026",
+      "division": "Kasir & Frontliner",
       "role": "KASIR",
       "roleLabel": "Kasir POS & Frontliner",
       "shift": "Shift Pagi-Siang (09:00 - 16:00)",
+      "workDays": "Senin - Sabtu",
       "status": "Aktif",
       "monthlySalary": 1900000,
-      "phone": "0852-****-3318"
+      "phone": "0852-****-3318",
+      "jobDesk": [
+        "Buka kasir & hitung modal laci awal shift",
+        "Layani transaksi tunai, QRIS & verifikasi pesanan meja",
+        "Tutup kasir & rekonsiliasi selisih kas shift pagi"
+      ],
+      "kpiTarget": "Selisih kas Rp 0 & kecepatan checkout < 90 detik",
+      "kpiScore": 94
     },
     {
       "id": "emp_3",
       "name": "Nadia Kusuma",
+      "username": "nadia.barista",
+      "pin": "3036",
+      "division": "Barista & Kafe",
       "role": "KASIR",
       "roleLabel": "Kasir POS & Barista",
       "shift": "Shift Sore-Malam (16:00 - 23:00)",
+      "workDays": "Selasa - Minggu",
       "status": "Aktif",
       "monthlySalary": 1950000,
-      "phone": "0819-****-7740"
+      "phone": "0819-****-7740",
+      "jobDesk": [
+        "Kalibrasi mesin espresso & cek stok bahan kafe per gram",
+        "Racik minuman Coffee, Milk Base & Mocktail sesuai BOM",
+        "Closing bar, sanitasi alat & rekap kas shift malam"
+      ],
+      "kpiTarget": "Ketepatan resep BOM 100% & waktu saji < 4 menit",
+      "kpiScore": 92
     },
     {
       "id": "emp_4",
       "name": "Rendi Hermawan",
+      "username": "rendi.dapur",
+      "pin": "4046",
+      "division": "Dapur & Resto",
       "role": "DAPUR",
       "roleLabel": "Kepala Bar & Dapur",
-      "shift": "Shift Harian",
+      "shift": "Shift Harian (09:00 - 17:00)",
+      "workDays": "Senin - Sabtu",
       "status": "Aktif",
       "monthlySalary": 2100000,
-      "phone": "0878-****-9021"
+      "phone": "0878-****-9021",
+      "jobDesk": [
+        "Masak batch menu etalase Resto sebelum jam makan siang",
+        "Kontrol masa simpan etalase (maks 6 jam) & catat waste",
+        "Stock opname bahan mentah dapur di akhir shift"
+      ],
+      "kpiTarget": "Waste etalase < 3% & zero kehabisan stok jam sibuk",
+      "kpiScore": 91
+    },
+    {
+      "id": "emp_5",
+      "name": "Siti Rahmawati",
+      "username": "siti.waiters",
+      "pin": "5056",
+      "division": "Waiters & Floor",
+      "role": "WAITERS",
+      "roleLabel": "Waiters & Layanan Meja (Shift Pagi)",
+      "shift": "Shift Pagi-Siang (09:00 - 16:00)",
+      "workDays": "Senin - Sabtu",
+      "status": "Aktif",
+      "monthlySalary": 1750000,
+      "phone": "0821-****-4412",
+      "jobDesk": [
+        "Sambut pelanggan, arahkan ke meja & bantu scan QR self-order",
+        "Antar pesanan makanan & minuman dari dapur/bar ke meja",
+        "Clear-up meja, sanitasi area lantai 1 & cek kebersihan toilet"
+      ],
+      "kpiTarget": "Waktu antar pesanan < 2 menit & rating keramahan >= 4.8",
+      "kpiScore": 95
+    },
+    {
+      "id": "emp_6",
+      "name": "Bagas Saputra",
+      "username": "bagas.waiters",
+      "pin": "6066",
+      "division": "Waiters & Floor",
+      "role": "WAITERS",
+      "roleLabel": "Waiters & Area Semi-Outdoor (Shift Sore)",
+      "shift": "Shift Sore-Malam (15:30 - 23:00)",
+      "workDays": "Selasa - Minggu",
+      "status": "Aktif",
+      "monthlySalary": 1750000,
+      "phone": "0857-****-8823",
+      "jobDesk": [
+        "Antar pesanan area lantai 2 & semi-outdoor dengan cepat",
+        "Pastikan meja bersih, tisu/alat makan lengkap & Wi-Fi nyaman",
+        "Bantu closing area semi-outdoor & kunci akses lantai 2"
+      ],
+      "kpiTarget": "Zero komplain keterlambatan meja & kebersihan area 98%",
+      "kpiScore": 89
+    }
+  ],
+  "attendances": [
+    {
+      "id": "att_1",
+      "employeeId": "emp_2",
+      "employeeName": "Dimas Pratama",
+      "roleLabel": "Kasir POS & Frontliner",
+      "date": "2026-12-03",
+      "checkIn": "08:52",
+      "status": "Hadir",
+      "note": "Tepat waktu, modal awal Rp 300.000",
+      "tasksDone": 2,
+      "tasksTotal": 3
+    },
+    {
+      "id": "att_2",
+      "employeeId": "emp_4",
+      "employeeName": "Rendi Hermawan",
+      "roleLabel": "Kepala Bar & Dapur",
+      "date": "2026-12-03",
+      "checkIn": "08:58",
+      "status": "Hadir",
+      "note": "Persiapan batch etalase pagi selesai",
+      "tasksDone": 2,
+      "tasksTotal": 3
+    },
+    {
+      "id": "att_3",
+      "employeeId": "emp_5",
+      "employeeName": "Siti Rahmawati",
+      "roleLabel": "Waiters & Layanan Meja (Shift Pagi)",
+      "date": "2026-12-03",
+      "checkIn": "09:05",
+      "status": "Hadir",
+      "note": "Area lantai 1 & meja sudah disanitasi",
+      "tasksDone": 3,
+      "tasksTotal": 3
     }
   ],
   "activityLogs": [

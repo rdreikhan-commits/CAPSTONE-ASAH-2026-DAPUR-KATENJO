@@ -1,4 +1,4 @@
-export type UserRole = 'PEMILIK' | 'KASIR' | 'DAPUR';
+export type UserRole = 'PEMILIK' | 'KASIR' | 'DAPUR' | 'WAITERS';
 
 export type ViewMode = 'split' | 'mobile' | 'desktop';
 
@@ -159,13 +159,18 @@ export interface FixedAsset {
 export interface Customer {
   id: string;
   name: string;
+  username?: string;
+  pin?: string;
   segment: 'Pelajar/Mahasiswa' | 'Komunitas' | 'Umum';
   phoneMasked: string;
+  phoneNormalized?: string;
   visits: number;
   totalSpent: number;
   loyaltyPoints: number;
   privacyConsent: boolean;
   lastVisit: string;
+  isNewMember?: boolean;
+  welcomeDiscountUsed?: boolean;
 }
 
 export interface Supplier {
@@ -191,15 +196,43 @@ export interface PurchaseOrder {
   payMethod: 'Tunai / Kas' | 'Transfer Bank' | 'Utang Supplier (Tempo)';
 }
 
+export type EmployeeDivision =
+  | 'Manajemen'
+  | 'Kasir & Frontliner'
+  | 'Barista & Kafe'
+  | 'Dapur & Resto'
+  | 'Waiters & Floor';
+
 export interface Employee {
   id: string;
   name: string;
+  username?: string;
+  pin?: string;
+  division?: EmployeeDivision;
   role: UserRole;
   roleLabel: string;
   shift: string;
+  workDays?: string;
   status: 'Aktif' | 'Libur';
   monthlySalary: number;
   phone: string;
+  jobDesk?: string[];
+  kpiTarget?: string;
+  kpiScore?: number;
+}
+
+export interface AttendanceRecord {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  roleLabel: string;
+  date: string;
+  checkIn: string;
+  checkOut?: string;
+  status: 'Hadir' | 'Terlambat' | 'Izin' | 'Sakit' | 'Alpha';
+  note?: string;
+  tasksDone?: number;
+  tasksTotal?: number;
 }
 
 export interface ActivityLog {
@@ -258,6 +291,7 @@ export interface AppState {
   suppliers: Supplier[];
   purchases: PurchaseOrder[];
   employees: Employee[];
+  attendances?: AttendanceRecord[];
   activityLogs: ActivityLog[];
   shiftReconciliations: ShiftReconciliation[];
   settings: OutletSettings;
