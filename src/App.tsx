@@ -11,6 +11,8 @@ import {
   LogOut,
   Menu,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Tag,
   Users,
@@ -188,6 +190,7 @@ export function App() {
   const [activeEmployeeId, setActiveEmployeeId] = useState<string>('emp_1');
   const [activeTab, setActiveTab] = useState<AdminModuleKey>('dasbor');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
 
   const activeActorName = useMemo(() => {
     const byId = state.employees.find((e) => e.id === activeEmployeeId);
@@ -275,21 +278,22 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#f6f3ee] text-stone-800">
-      {/* Sidebar */}
-      <aside className="no-print hidden lg:flex w-64 bg-stone-900 text-stone-200 p-4 flex-col justify-between shrink-0 sticky top-0 h-screen">
-        <div className="space-y-5 overflow-y-auto no-scrollbar">
+    <div className="min-h-screen flex bg-[#F4F7F6] text-slate-800">
+      {/* Sidebar (dapat disembunyikan agar tampilan lega di zoom 150%) */}
+      {!sidebarHidden && (
+        <aside className="no-print hidden lg:flex w-60 bg-gradient-to-b from-[#0C4A33] via-[#093C29] to-[#062E1F] text-emerald-50 p-4 flex-col justify-between shrink-0 sticky top-0 h-screen shadow-xl">
+        <div className="space-y-6 overflow-y-auto no-scrollbar">
           <div className="flex items-center gap-3 px-2 pt-1">
             <img
               src="/logo-katendjo.jpg"
               alt="Logo Dapoer Katendjo"
-              className="w-10 h-10 rounded-xl object-cover border border-emerald-500/40 shrink-0 shadow-sm"
+              className="w-10 h-10 rounded-xl object-cover border border-emerald-400/50 shrink-0 shadow-sm"
             />
             <div>
               <div className="font-bold text-sm text-white leading-tight">
                 {state.settings.name}
               </div>
-              <div className="text-[11px] text-emerald-300/90 font-medium">
+              <div className="text-[11px] text-emerald-200/80 font-medium">
                 {state.settings.tagline}
               </div>
             </div>
@@ -304,10 +308,10 @@ export function App() {
                   key={mod.key}
                   type="button"
                   onClick={() => setActiveTab(mod.key)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition ${
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition ${
                     isActive
-                      ? 'bg-emerald-600 text-white font-semibold'
-                      : 'text-stone-300 hover:bg-stone-800 hover:text-white'
+                      ? 'bg-[#109E62] text-white font-semibold shadow-sm'
+                      : 'text-emerald-100/80 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
@@ -319,7 +323,7 @@ export function App() {
                       {lowStockCount}
                     </span>
                   ) : mod.key === 'transaksi' && pendingOrdersCount > 0 ? (
-                    <span className="bg-emerald-400 text-stone-950 font-bold text-[10px] px-1.5 py-0.5 rounded-full">
+                    <span className="bg-emerald-300 text-emerald-950 font-bold text-[10px] px-1.5 py-0.5 rounded-full">
                       {pendingOrdersCount}
                     </span>
                   ) : null}
@@ -329,23 +333,27 @@ export function App() {
           </nav>
         </div>
 
-        <div className="pt-4 border-t border-stone-800 space-y-2.5 text-[11px] text-stone-400 px-1">
+        <div className="pt-4 border-t border-white/10 space-y-2.5 text-[11px] text-emerald-100/80 px-1">
           <a
             href="/?view=order"
             target="_blank"
             rel="noreferrer"
-            className="w-full py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-700 text-emerald-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+            className="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition border border-white/10"
           >
-            <ExternalLink className="w-3.5 h-3.5" /> Etalase Pelanggan
+            <ExternalLink className="w-3.5 h-3.5 text-emerald-300" /> Etalase Pelanggan
           </a>
-          <div className="flex items-center justify-between text-[10px]">
-            <span>{state.settings.ownerName}</span>
-            <span className={apiConnected ? 'text-emerald-400' : 'text-emerald-400'}>
-              ● {syncing ? 'Menyimpan...' : apiConnected ? 'Tersinkron' : 'Lokal'}
+          <div className="flex items-center justify-between text-[11px] bg-black/20 px-3 py-2 rounded-xl">
+            <div className="truncate pr-2">
+              <div className="font-semibold text-white truncate">{activeActorName}</div>
+              <div className="text-[10px] text-emerald-300/80">{activeRole}</div>
+            </div>
+            <span className="text-[10px] text-emerald-300 shrink-0">
+              ● {syncing ? 'Menyimpan' : apiConnected ? 'Sinkron' : 'Lokal'}
             </span>
           </div>
         </div>
       </aside>
+      )}
 
       {/* Mobile Drawer when staff opens Admin on small screen */}
       {mobileDrawerOpen && (
@@ -420,11 +428,29 @@ export function App() {
             >
               <Menu className="w-4 h-4" />
             </button>
+            <button
+              type="button"
+              onClick={() => setSidebarHidden((v) => !v)}
+              title={sidebarHidden ? 'Tampilkan Sidebar Menu' : 'Sembunyikan Sidebar Menu'}
+              className="hidden lg:inline-flex p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 transition"
+            >
+              {sidebarHidden ? (
+                <PanelLeftOpen className="w-4 h-4 text-[#0D945B]" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
             <div>
-              <h1 className="font-bold text-base sm:text-lg text-stone-900 leading-tight">
-                {activeNavMeta.title}
+              <h1 className="font-bold text-base sm:text-lg text-slate-900 leading-tight">
+                {activeTab === 'dasbor'
+                  ? `Selamat datang, ${activeActorName} 👋`
+                  : activeNavMeta.title}
               </h1>
-              <p className="text-xs text-stone-500 hidden sm:block">{activeNavMeta.subtitle}</p>
+              <p className="text-xs text-slate-500 hidden sm:block">
+                {activeTab === 'dasbor'
+                  ? 'Berikut ringkasan bisnis Dapoer Katendjo hari ini'
+                  : activeNavMeta.subtitle}
+              </p>
             </div>
           </div>
 

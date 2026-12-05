@@ -34,36 +34,36 @@ export function FinanceBarChart({
     <div className="space-y-3">
       <div className="flex gap-2 items-stretch">
         {/* Y-Axis labels */}
-        <div className="flex flex-col justify-between text-[10px] text-stone-400 py-4 pr-1 text-right tabular-nums select-none">
+        <div className="flex flex-col justify-between text-[10px] text-slate-400 py-4 pr-1 text-right tabular-nums select-none">
           <span>{formatShortRp(maxVal)}</span>
           <span>{formatShortRp(maxVal * 0.5)}</span>
           <span>0</span>
         </div>
-        <div className="flex-1 grid grid-cols-5 gap-3 items-end h-52 pt-4 px-2 border-b border-l border-stone-200 relative">
+        <div className="flex-1 grid grid-cols-5 gap-3 items-end h-56 pt-4 px-2 border-b border-l border-slate-200 relative">
           {series.map((item) => {
-            const incH = Math.max(4, Math.round((item.income / maxVal) * 168));
-            const cogsH = Math.max(4, Math.round((item.cogs / maxVal) * 168));
-            const opexH = Math.max(4, Math.round((item.opex / maxVal) * 168));
+            const incH = Math.max(6, Math.round((item.income / maxVal) * 180));
+            const cogsH = Math.max(6, Math.round((item.cogs / maxVal) * 180));
+            const opexH = Math.max(6, Math.round((item.opex / maxVal) * 180));
             return (
               <div key={item.label} className="flex flex-col items-center gap-1.5 h-full justify-end">
                 <div className="flex items-end gap-1.5 w-full justify-center">
                   <div
                     title={`Omzet: ${formatRupiah(item.income)}`}
-                    className="w-3.5 sm:w-5 bg-emerald-600 rounded-t-md transition-all duration-300"
+                    className="w-3.5 sm:w-5 bg-[#0D945B] rounded-t-lg transition-all duration-300"
                     style={{ height: `${incH}px` }}
                   />
                   <div
                     title={`HPP Gramasi: ${formatRupiah(item.cogs)}`}
-                    className="w-3.5 sm:w-5 bg-green-500 rounded-t-md transition-all duration-300"
+                    className="w-3.5 sm:w-5 bg-[#86EFAC] rounded-t-lg transition-all duration-300"
                     style={{ height: `${cogsH}px` }}
                   />
                   <div
                     title={`Beban OPEX: ${formatRupiah(item.opex)}`}
-                    className="w-3.5 sm:w-5 bg-stone-500 rounded-t-md transition-all duration-300"
+                    className="w-3.5 sm:w-5 bg-slate-400 rounded-t-lg transition-all duration-300"
                     style={{ height: `${opexH}px` }}
                   />
                 </div>
-                <span className="text-[10px] sm:text-[11px] font-medium text-stone-600 text-center">
+                <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 text-center">
                   {item.label}
                 </span>
               </div>
@@ -71,15 +71,15 @@ export function FinanceBarChart({
           })}
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-stone-600">
+      <div className="flex flex-wrap items-center justify-center gap-5 text-[11px] text-slate-600">
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-xs bg-emerald-600 inline-block" /> Omzet Bersih
+          <span className="w-2.5 h-2.5 rounded-full bg-[#0D945B] inline-block" /> Omzet Bersih
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-xs bg-green-500 inline-block" /> HPP Gramasi Bahan
+          <span className="w-2.5 h-2.5 rounded-full bg-[#86EFAC] inline-block" /> HPP Gramasi Bahan
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-xs bg-stone-500 inline-block" /> Beban Operasional
+          <span className="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block" /> Beban Operasional
         </span>
       </div>
     </div>
