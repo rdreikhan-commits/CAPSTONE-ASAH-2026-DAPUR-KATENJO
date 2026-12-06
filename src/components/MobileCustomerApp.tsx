@@ -299,16 +299,6 @@ export function MobileCustomerApp({
                   </span>
                 )}
               </button>
-              {onOpenAdmin && (
-                <button
-                  type="button"
-                  onClick={onOpenAdmin}
-                  title="Login Manajemen / Staf"
-                  className="w-9 h-9 rounded-full bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-600 transition"
-                >
-                  <Settings className="w-4 h-4" />
-                </button>
-              )}
             </div>
           </div>
         </header>

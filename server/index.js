@@ -16,7 +16,9 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
-const DATA_DIR = path.join(ROOT_DIR, 'data');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const SEED_DB_FILE = path.join(ROOT_DIR, 'data', 'db.json');
+const DATA_DIR = IS_VERCEL ? path.join('/tmp', 'dapoer-katendjo-data') : path.join(ROOT_DIR, 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
@@ -32,7 +34,17 @@ async function ensureDb() {
     if (!Array.isArray(parsed.aiHistory)) parsed.aiHistory = [];
     return parsed;
   } catch {
-    const initial = { ...createInitialState(), aiHistory: [] };
+    let initial = { ...createInitialState(), aiHistory: [] };
+    if (IS_VERCEL) {
+      try {
+        const seedRaw = await fs.readFile(SEED_DB_FILE, 'utf-8');
+        const seedParsed = JSON.parse(seedRaw);
+        if (!Array.isArray(seedParsed.aiHistory)) seedParsed.aiHistory = [];
+        initial = seedParsed;
+      } catch {
+        // fallback ke createInitialState()
+      }
+    }
     await fs.writeFile(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
     return initial;
   }
@@ -105,6 +117,9 @@ v1.post('/uploads/menu-image', validateBody(uploadImageSchema), async (req, res,
     const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
     if (!match) {
       return res.status(400).json({ ok: false, error: 'Format gambar tidak valid.' });
+    }
+    if (IS_VERCEL) {
+      return res.json({ ok: true, url: dataUrl });
     }
     const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
     const buffer = Buffer.from(match[2], 'base64');
@@ -231,7 +246,7 @@ app.use((err, _req, res, _next) => {
   });
 });
 
-if (!isDev) {
+if (!isDev && !IS_VERCEL) {
   app.use(express.static(DIST_DIR));
   app.get('*', async (_req, res, next) => {
     try {
@@ -244,15 +259,19 @@ if (!isDev) {
   });
 }
 
-app.listen(API_PORT, '0.0.0.0', () => {
-  console.log(`[Dapoer Katendjo API] running at http://localhost:${API_PORT}`);
-  if (isDev) {
-    const viteBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-    const child = spawn(viteBin, ['vite'], {
-      cwd: ROOT_DIR,
-      stdio: 'inherit',
-      shell: false,
-    });
-    child.on('exit', (code) => process.exit(code ?? 0));
-  }
-});
+if (!IS_VERCEL) {
+  app.listen(API_PORT, '0.0.0.0', () => {
+    console.log(`[Dapoer Katendjo API] running at http://localhost:${API_PORT}`);
+    if (isDev) {
+      const viteBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+      const child = spawn(viteBin, ['vite'], {
+        cwd: ROOT_DIR,
+        stdio: 'inherit',
+        shell: false,
+      });
+      child.on('exit', (code) => process.exit(code ?? 0));
+    }
+  });
+}
+
+export default app;
