@@ -2,286 +2,6 @@
   "keterangan": "Pemetaan menu aplikasi (id) <-> nama item Olsera yang dipakai model rekomendasi",
   "mapping": [
     {
-      "app_menu_id": "rst_001",
-      "app_menu_name": "Nasi Putih",
-      "olsera_items": [
-        "NASI PUTIH"
-      ]
-    },
-    {
-      "app_menu_id": "rst_002",
-      "app_menu_name": "Pepes Ayam",
-      "olsera_items": [
-        "PEPES AYAM"
-      ]
-    },
-    {
-      "app_menu_id": "rst_003",
-      "app_menu_name": "Pepes Ikan Mas/Nila",
-      "olsera_items": [
-        "PEPES IKAN MAS/NILA"
-      ]
-    },
-    {
-      "app_menu_id": "rst_004",
-      "app_menu_name": "Sate Maranggi Ayam (per tusuk)",
-      "olsera_items": [
-        "SATE MARANGGI AYAM"
-      ]
-    },
-    {
-      "app_menu_id": "rst_005",
-      "app_menu_name": "Gudeg Nangka (Rames)",
-      "olsera_items": [
-        "GUDEG NANGKA - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_006",
-      "app_menu_name": "Kerecek Dorokdok (Rames)",
-      "olsera_items": [
-        "KERECEK DOROKDOK - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_007",
-      "app_menu_name": "Jukut Goreng",
-      "olsera_items": [
-        "JUKUT GORENG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_008",
-      "app_menu_name": "Tumis Toge Tahu (Rames)",
-      "olsera_items": [
-        "TUMIS TOGE TAHU - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_009",
-      "app_menu_name": "Paria (Rames)",
-      "olsera_items": [
-        "PARIA - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_010",
-      "app_menu_name": "Terong Balado (Rames)",
-      "olsera_items": [
-        "TERONG BALADO - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_011",
-      "app_menu_name": "Gudeg Nangka (Porsi)",
-      "olsera_items": [
-        "GUDEG NANGKA - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_012",
-      "app_menu_name": "Kiciwis (Rames)",
-      "olsera_items": [
-        "KICIWIS - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_013",
-      "app_menu_name": "Sambal Goreng Kentang (Rames)",
-      "olsera_items": [
-        "SAMBAL GORENG KENTANG - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_014",
-      "app_menu_name": "Semur Jengkol (Rames)",
-      "olsera_items": [
-        "SEMUR JENGKOL - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_015",
-      "app_menu_name": "Tumis Waluh (Rames)",
-      "olsera_items": [
-        "TUMIS WALUH - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_016",
-      "app_menu_name": "Orek Tempe (Rames)",
-      "olsera_items": [
-        "OREK TEMPE - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_017",
-      "app_menu_name": "Kiciwis (Porsi)",
-      "olsera_items": [
-        "KICIWIS - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_018",
-      "app_menu_name": "Sambal Goreng Kentang (Porsi)",
-      "olsera_items": [
-        "SAMBAL GORENG KENTANG - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_019",
-      "app_menu_name": "Usus Ayam Bumbu Kuning (Rames)",
-      "olsera_items": [
-        "USUS AYAM BUMBU KUNING - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_020",
-      "app_menu_name": "Tumis Waluh (Porsi)",
-      "olsera_items": [
-        "TUMIS WALUH - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_021",
-      "app_menu_name": "Paria (Porsi)",
-      "olsera_items": [
-        "PARIA - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_022",
-      "app_menu_name": "Tumis Tahu Cabe (Rames)",
-      "olsera_items": [
-        "TUMIS TAHU CABE - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_023",
-      "app_menu_name": "Tumis Toge Tahu (Porsi)",
-      "olsera_items": [
-        "TUMIS TOGE TAHU - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_024",
-      "app_menu_name": "Usus Ayam Bumbu Kuning (Porsi)",
-      "olsera_items": [
-        "USUS AYAM BUMBU KUNING - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_025",
-      "app_menu_name": "Terong Balado (Porsi)",
-      "olsera_items": [
-        "TERONG BALADO - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_026",
-      "app_menu_name": "Semur Jengkol (Porsi)",
-      "olsera_items": [
-        "SEMUR JENGKOL - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_027",
-      "app_menu_name": "Gudeg Nangka (Lengkap)",
-      "olsera_items": [
-        "GUDEG NANGKA - LENGKAP"
-      ]
-    },
-    {
-      "app_menu_id": "rst_028",
-      "app_menu_name": "Kerecek Dorokdok (Porsi)",
-      "olsera_items": [
-        "KERECEK DOROKDOK - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_029",
-      "app_menu_name": "Kol Goreng",
-      "olsera_items": [
-        "KOL GORENG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_030",
-      "app_menu_name": "Orek Tempe (Porsi)",
-      "olsera_items": [
-        "OREK TEMPE - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_031",
-      "app_menu_name": "Karedok Leunca",
-      "olsera_items": [
-        "KAREDOK DAN PENCOK - KAREDOK LEUNCA"
-      ]
-    },
-    {
-      "app_menu_id": "rst_032",
-      "app_menu_name": "Tumis Tahu Cabe (Porsi)",
-      "olsera_items": [
-        "TUMIS TAHU CABE - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_033",
-      "app_menu_name": "Ayam Goreng (Pejantan)",
-      "olsera_items": [
-        "AYAM GORENG - PEJANTAN"
-      ]
-    },
-    {
-      "app_menu_id": "rst_034",
-      "app_menu_name": "Ayam Goreng (Boiler)",
-      "olsera_items": [
-        "AYAM GORENG - BOILER"
-      ]
-    },
-    {
-      "app_menu_id": "rst_035",
-      "app_menu_name": "Ayam Bakar (Boiler)",
-      "olsera_items": [
-        "AYAM BAKAR - BOILER"
-      ]
-    },
-    {
-      "app_menu_id": "rst_036",
-      "app_menu_name": "Ayam Bakar (Pejantan)",
-      "olsera_items": [
-        "AYAM BAKAR - PEJANTAN"
-      ]
-    },
-    {
-      "app_menu_id": "rst_037",
-      "app_menu_name": "Gepuk",
-      "olsera_items": [
-        "GEPUK"
-      ]
-    },
-    {
-      "app_menu_id": "rst_038",
-      "app_menu_name": "Babat Goreng",
-      "olsera_items": [
-        "BABAT GORENG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_039",
-      "app_menu_name": "Tambusu Goreng",
-      "olsera_items": [
-        "TAMBUSU GORENG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_040",
-      "app_menu_name": "Paru Goreng",
-      "olsera_items": [
-        "PARU GORENG"
-      ]
-    },
-    {
       "app_menu_id": "des_7",
       "app_menu_name": "Pisang Goreng Katenjo",
       "olsera_items": [
@@ -289,381 +9,10 @@
       ]
     },
     {
-      "app_menu_id": "rst_041",
-      "app_menu_name": "Cookies (Original)",
-      "olsera_items": [
-        "COOKIES - ORIGINAL"
-      ]
-    },
-    {
-      "app_menu_id": "rst_042",
-      "app_menu_name": "Mendoan",
-      "olsera_items": [
-        "MENDOAN"
-      ]
-    },
-    {
-      "app_menu_id": "rst_043",
-      "app_menu_name": "Perkedel Kentang",
-      "olsera_items": [
-        "PERKEDEL KENTANG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_044",
-      "app_menu_name": "Tahu Goreng",
-      "olsera_items": [
-        "TAHU GORENG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_045",
-      "app_menu_name": "Bakwan Jagung",
-      "olsera_items": [
-        "BAKWAN JAGUNG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_046",
-      "app_menu_name": "Tempe Goreng",
-      "olsera_items": [
-        "TEMPE GORENG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_047",
-      "app_menu_name": "Prekedel Jagung",
-      "olsera_items": [
-        "PREKEDEL JAGUNG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_048",
-      "app_menu_name": "Kerupuk Aci Jumbo (Satuan)",
-      "olsera_items": [
-        "KERUPUK ACI JUMBO - SATUAN"
-      ]
-    },
-    {
-      "app_menu_id": "rst_049",
-      "app_menu_name": "Kerupuk Rorombeheun (Kecil)",
-      "olsera_items": [
-        "KERUPUK ROROMBEHEUN - KECIL"
-      ]
-    },
-    {
-      "app_menu_id": "rst_050",
-      "app_menu_name": "Dorokdok",
-      "olsera_items": [
-        "DOROKDOK"
-      ]
-    },
-    {
-      "app_menu_id": "rst_051",
-      "app_menu_name": "Kerupuk Aci Jumbo (Bungkus)",
-      "olsera_items": [
-        "KERUPUK ACI JUMBO - BUNGKUS"
-      ]
-    },
-    {
-      "app_menu_id": "rst_052",
-      "app_menu_name": "Kerupuk Udang (Besar)",
-      "olsera_items": [
-        "KERUPUK UDANG - BESAR"
-      ]
-    },
-    {
-      "app_menu_id": "rst_053",
-      "app_menu_name": "Kerupuk Udang (Kecil)",
-      "olsera_items": [
-        "KERUPUK UDANG - KECIL"
-      ]
-    },
-    {
-      "app_menu_id": "rst_054",
-      "app_menu_name": "Kentang Goreng",
-      "olsera_items": [
-        "KENTANG GORENG"
-      ]
-    },
-    {
       "app_menu_id": "des_8",
       "app_menu_name": "Tahu Lada Garam",
       "olsera_items": [
         "TAHU LADA GARAM"
-      ]
-    },
-    {
-      "app_menu_id": "rst_055",
-      "app_menu_name": "Macam Cemilan Katenjo",
-      "olsera_items": [
-        "MACAM CEMILAN KATENJO"
-      ]
-    },
-    {
-      "app_menu_id": "rst_056",
-      "app_menu_name": "Siomay",
-      "olsera_items": [
-        "SIOMAY"
-      ]
-    },
-    {
-      "app_menu_id": "rst_057",
-      "app_menu_name": "Tahu Walik",
-      "olsera_items": [
-        "TAHU WALIK"
-      ]
-    },
-    {
-      "app_menu_id": "rst_058",
-      "app_menu_name": "Nasi Goreng Katendjo",
-      "olsera_items": [
-        "NASI GORENG KATENDJO"
-      ]
-    },
-    {
-      "app_menu_id": "rst_059",
-      "app_menu_name": "Nasi Goreng Seafood",
-      "olsera_items": [
-        "NASI GORENG SEAFOOD"
-      ]
-    },
-    {
-      "app_menu_id": "rst_060",
-      "app_menu_name": "Nasi Ayam (Sambal Matah)",
-      "olsera_items": [
-        "NASI AYAM - SAMBAL MATAH"
-      ]
-    },
-    {
-      "app_menu_id": "rst_061",
-      "app_menu_name": "Nasi Telur Hongkong",
-      "olsera_items": [
-        "NASI TELUR HONGKONG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_062",
-      "app_menu_name": "Nasi Goreng Hongkong",
-      "olsera_items": [
-        "NASI GORENG HONGKONG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_063",
-      "app_menu_name": "Nasi Goreng Katempo",
-      "olsera_items": [
-        "NASI GORENG KATEMPO"
-      ]
-    },
-    {
-      "app_menu_id": "rst_064",
-      "app_menu_name": "Mie Goreng Seafood",
-      "olsera_items": [
-        "MIE GORENG SEAFOOD"
-      ]
-    },
-    {
-      "app_menu_id": "rst_065",
-      "app_menu_name": "Mie Goreng Katendjo",
-      "olsera_items": [
-        "MIE GORENG KATENDJO"
-      ]
-    },
-    {
-      "app_menu_id": "rst_066",
-      "app_menu_name": "Nasi Ayam (Sambal Mangga)",
-      "olsera_items": [
-        "NASI AYAM - SAMBAL MANGGA"
-      ]
-    },
-    {
-      "app_menu_id": "rst_067",
-      "app_menu_name": "Nasi Ayam (Saus Tartar)",
-      "olsera_items": [
-        "NASI AYAM - SAUS TARTAR"
-      ]
-    },
-    {
-      "app_menu_id": "rst_068",
-      "app_menu_name": "Impun Goreng (Porsi)",
-      "olsera_items": [
-        "IMPUN GORENG - PORSI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_069",
-      "app_menu_name": "Ikan Bumbu Kuning",
-      "olsera_items": [
-        "IKAN BUMBU KUNING"
-      ]
-    },
-    {
-      "app_menu_id": "rst_070",
-      "app_menu_name": "Ikan Bakar Nila",
-      "olsera_items": [
-        "IKAN BAKAR NILA"
-      ]
-    },
-    {
-      "app_menu_id": "rst_071",
-      "app_menu_name": "Ikan Goreng (Nila)",
-      "olsera_items": [
-        "IKAN GORENG - NILA"
-      ]
-    },
-    {
-      "app_menu_id": "rst_072",
-      "app_menu_name": "Impun Goreng (Rames)",
-      "olsera_items": [
-        "IMPUN GORENG - RAMES"
-      ]
-    },
-    {
-      "app_menu_id": "rst_073",
-      "app_menu_name": "Semur Ikan",
-      "olsera_items": [
-        "SEMUR IKAN"
-      ]
-    },
-    {
-      "app_menu_id": "rst_074",
-      "app_menu_name": "Telur Gudeg",
-      "olsera_items": [
-        "TELUR GUDEG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_075",
-      "app_menu_name": "Telur Dadar Kriuk",
-      "olsera_items": [
-        "TELUR DADAR KRIUK"
-      ]
-    },
-    {
-      "app_menu_id": "rst_076",
-      "app_menu_name": "Balado Telur",
-      "olsera_items": [
-        "BALADO TELUR"
-      ]
-    },
-    {
-      "app_menu_id": "rst_077",
-      "app_menu_name": "Telur Mata Sapi",
-      "olsera_items": [
-        "TELUR MATA SAPI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_078",
-      "app_menu_name": "Paket Komplit Sate Ayam Maranggi",
-      "olsera_items": [
-        "PAKET KOMPLIT SATE AYAM MARANGGI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_079",
-      "app_menu_name": "Paket Komplit Ayam Boiler",
-      "olsera_items": [
-        "PAKET KOMPLIT AYAM BOILER"
-      ]
-    },
-    {
-      "app_menu_id": "rst_080",
-      "app_menu_name": "Paket Hemat Ayam Goreng",
-      "olsera_items": [
-        "PAKET HEMAT AYAM GORENG"
-      ]
-    },
-    {
-      "app_menu_id": "rst_081",
-      "app_menu_name": "Paket Hemat Telur Dadar Crispy",
-      "olsera_items": [
-        "PAKET HEMAT TELUR DADAR CRISPY"
-      ]
-    },
-    {
-      "app_menu_id": "rst_082",
-      "app_menu_name": "Paket Hemat Ayam Prekedel",
-      "olsera_items": [
-        "PAKET HEMAT AYAM PREKEDEL"
-      ]
-    },
-    {
-      "app_menu_id": "rst_083",
-      "app_menu_name": "Paket Komplit Ayam Pejantan",
-      "olsera_items": [
-        "PAKET KOMPLIT AYAM PEJANTAN"
-      ]
-    },
-    {
-      "app_menu_id": "rst_084",
-      "app_menu_name": "Paket Komplit Babat Tambusu",
-      "olsera_items": [
-        "PAKET KOMPLIT BABAT TAMBUSU"
-      ]
-    },
-    {
-      "app_menu_id": "rst_085",
-      "app_menu_name": "Paket Komplit Gepuk",
-      "olsera_items": [
-        "PAKET KOMPLIT GEPUK"
-      ]
-    },
-    {
-      "app_menu_id": "rst_086",
-      "app_menu_name": "Paket Hemat Usus Prekedel",
-      "olsera_items": [
-        "PAKET HEMAT USUS PREKEDEL"
-      ]
-    },
-    {
-      "app_menu_id": "rst_087",
-      "app_menu_name": "Paket Hemat Sate Cahtumis",
-      "olsera_items": [
-        "PAKET HEMAT SATE CAHTUMIS"
-      ]
-    },
-    {
-      "app_menu_id": "rst_088",
-      "app_menu_name": "Soto Sarapan (Ayam)",
-      "olsera_items": [
-        "SOTO SARAPAN - AYAM"
-      ]
-    },
-    {
-      "app_menu_id": "rst_089",
-      "app_menu_name": "Soto Sarapan (Sapi)",
-      "olsera_items": [
-        "SOTO SARAPAN - SAPI"
-      ]
-    },
-    {
-      "app_menu_id": "rst_090",
-      "app_menu_name": "Nasi Sarapan",
-      "olsera_items": [
-        "NASI SARAPAN"
-      ]
-    },
-    {
-      "app_menu_id": "rst_091",
-      "app_menu_name": "Sop Buntut",
-      "olsera_items": [
-        "SOP BUNTUT"
-      ]
-    },
-    {
-      "app_menu_id": "rst_092",
-      "app_menu_name": "Indomie Double Plus Telur",
-      "olsera_items": [
-        "INDOMIE DOUBLE PLUS TELUR"
-      ]
-    },
-    {
-      "app_menu_id": "rst_093",
-      "app_menu_name": "Indomie",
-      "olsera_items": [
-        "INDOMIE"
       ]
     },
     {
@@ -1014,6 +363,390 @@
       "app_menu_name": "Lemon Squash",
       "olsera_items": [
         "SQUASH"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_47",
+      "app_menu_name": "Nasi Putih",
+      "olsera_items": [
+        "NASI PUTIH"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_8",
+      "app_menu_name": "Pepes Ayam",
+      "olsera_items": [
+        "PEPES AYAM"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_11",
+      "app_menu_name": "Pepes Ikan",
+      "olsera_items": [
+        "PEPES IKAN MAS/NILA"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_5",
+      "app_menu_name": "Sate Ayam Maranggi",
+      "olsera_items": [
+        "SATE MARANGGI AYAM"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_36",
+      "app_menu_name": "Gudeg",
+      "olsera_items": [
+        "GUDEG NANGKA - RAMES",
+        "GUDEG NANGKA - PORSI",
+        "GUDEG NANGKA - LENGKAP"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_45",
+      "app_menu_name": "Jukut Goreng",
+      "olsera_items": [
+        "JUKUT GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_34",
+      "app_menu_name": "Tumis Toge Tahu",
+      "olsera_items": [
+        "TUMIS TOGE TAHU - RAMES",
+        "TUMIS TOGE TAHU - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_40",
+      "app_menu_name": "Tumis Paria",
+      "olsera_items": [
+        "PARIA - RAMES",
+        "PARIA - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_32",
+      "app_menu_name": "Terong Balado",
+      "olsera_items": [
+        "TERONG BALADO - RAMES",
+        "TERONG BALADO - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_33",
+      "app_menu_name": "Kiciwis",
+      "olsera_items": [
+        "KICIWIS - RAMES",
+        "KICIWIS - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_38",
+      "app_menu_name": "Sambel Goreng Kentang",
+      "olsera_items": [
+        "SAMBAL GORENG KENTANG - RAMES",
+        "SAMBAL GORENG KENTANG - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_31",
+      "app_menu_name": "Tumis Waluh",
+      "olsera_items": [
+        "TUMIS WALUH - RAMES",
+        "TUMIS WALUH - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_35",
+      "app_menu_name": "Usus Ayam Bumbu Kuning",
+      "olsera_items": [
+        "USUS AYAM BUMBU KUNING - RAMES",
+        "USUS AYAM BUMBU KUNING - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_46",
+      "app_menu_name": "Kol Goreng",
+      "olsera_items": [
+        "KOL GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_42",
+      "app_menu_name": "Karedok Leunca",
+      "olsera_items": [
+        "KAREDOK DAN PENCOK - KAREDOK LEUNCA"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_10",
+      "app_menu_name": "Ayam Pejantan Goreng",
+      "olsera_items": [
+        "AYAM GORENG - PEJANTAN"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_7",
+      "app_menu_name": "Ayam Boiler Goreng",
+      "olsera_items": [
+        "AYAM GORENG - BOILER"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_6",
+      "app_menu_name": "Ayam Boiler Bakar",
+      "olsera_items": [
+        "AYAM BAKAR - BOILER"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_9",
+      "app_menu_name": "Ayam Pejantan Bakar",
+      "olsera_items": [
+        "AYAM BAKAR - PEJANTAN"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_23",
+      "app_menu_name": "Gepuk",
+      "olsera_items": [
+        "GEPUK"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_24",
+      "app_menu_name": "Babat Goreng",
+      "olsera_items": [
+        "BABAT GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_25",
+      "app_menu_name": "Tambusu Goreng",
+      "olsera_items": [
+        "TAMBUSU GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_76",
+      "app_menu_name": "Paru Goreng",
+      "olsera_items": [
+        "PARU GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_26",
+      "app_menu_name": "Mendoan",
+      "olsera_items": [
+        "MENDOAN"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_28",
+      "app_menu_name": "Perkedel Jagung / Kentang",
+      "olsera_items": [
+        "PERKEDEL KENTANG",
+        "PREKEDEL JAGUNG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_27",
+      "app_menu_name": "Tahu / Tempe Goreng",
+      "olsera_items": [
+        "TAHU GORENG",
+        "TEMPE GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_79",
+      "app_menu_name": "Bakwan Jagung",
+      "olsera_items": [
+        "BAKWAN JAGUNG"
+      ]
+    },
+    {
+      "app_menu_id": "des_10",
+      "app_menu_name": "Kentang Goreng",
+      "olsera_items": [
+        "KENTANG GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "des_11",
+      "app_menu_name": "Cemilan Katenjo",
+      "olsera_items": [
+        "MACAM CEMILAN KATENJO"
+      ]
+    },
+    {
+      "app_menu_id": "des_13",
+      "app_menu_name": "Tahu Walik / Somay",
+      "olsera_items": [
+        "SIOMAY",
+        "TAHU WALIK"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_51",
+      "app_menu_name": "Nasi Goreng Katenjo",
+      "olsera_items": [
+        "NASI GORENG KATENDJO"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_50",
+      "app_menu_name": "Nasi Goreng Seafood",
+      "olsera_items": [
+        "NASI GORENG SEAFOOD"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_57",
+      "app_menu_name": "Nasi Ayam Sambal Matah",
+      "olsera_items": [
+        "NASI AYAM - SAMBAL MATAH"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_54",
+      "app_menu_name": "Nasi Telur Hongkong",
+      "olsera_items": [
+        "NASI TELUR HONGKONG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_53",
+      "app_menu_name": "Nasi Goreng Hongkong",
+      "olsera_items": [
+        "NASI GORENG HONGKONG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_52",
+      "app_menu_name": "Nasi Goreng Katempo",
+      "olsera_items": [
+        "NASI GORENG KATEMPO"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_48",
+      "app_menu_name": "Mie Goreng Seafood",
+      "olsera_items": [
+        "MIE GORENG SEAFOOD"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_49",
+      "app_menu_name": "Mie Goreng Katenjo",
+      "olsera_items": [
+        "MIE GORENG KATENDJO"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_55",
+      "app_menu_name": "Nasi Ayam Sambal Mangga",
+      "olsera_items": [
+        "NASI AYAM - SAMBAL MANGGA"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_56",
+      "app_menu_name": "Nasi Ayam Saus Tartar",
+      "olsera_items": [
+        "NASI AYAM - SAUS TARTAR"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_13",
+      "app_menu_name": "Impun Goreng",
+      "olsera_items": [
+        "IMPUN GORENG - PORSI",
+        "IMPUN GORENG - RAMES"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_15",
+      "app_menu_name": "Ikan Nila Bumbu Kuning",
+      "olsera_items": [
+        "IKAN BUMBU KUNING"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_14",
+      "app_menu_name": "Ikan Nila Bakar",
+      "olsera_items": [
+        "IKAN BAKAR NILA"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_12",
+      "app_menu_name": "Ikan Goreng Nila",
+      "olsera_items": [
+        "IKAN GORENG - NILA"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_16",
+      "app_menu_name": "Ikan Nila Semur",
+      "olsera_items": [
+        "SEMUR IKAN"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_37",
+      "app_menu_name": "Telur Gudeg",
+      "olsera_items": [
+        "TELUR GUDEG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_29",
+      "app_menu_name": "Telur Kriuk",
+      "olsera_items": [
+        "TELUR DADAR KRIUK"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_30",
+      "app_menu_name": "Telur Balado",
+      "olsera_items": [
+        "BALADO TELUR"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_19",
+      "app_menu_name": "Soto Ayam",
+      "olsera_items": [
+        "SOTO SARAPAN - AYAM"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_18",
+      "app_menu_name": "Soto Sapi",
+      "olsera_items": [
+        "SOTO SARAPAN - SAPI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_17",
+      "app_menu_name": "Sop Buntut",
+      "olsera_items": [
+        "SOP BUNTUT"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_86",
+      "app_menu_name": "Mie Indomie Double Telor",
+      "olsera_items": [
+        "INDOMIE DOUBLE PLUS TELUR"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_84",
+      "app_menu_name": "Mie Indomie Polos",
+      "olsera_items": [
+        "INDOMIE"
       ]
     }
   ]

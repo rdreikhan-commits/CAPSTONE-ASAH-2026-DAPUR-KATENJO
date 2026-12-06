@@ -3827,1306 +3827,2189 @@ export const createInitialState = () => ({
       "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_001",
-      "name": "Nasi Putih",
+      "id": "mkn_1",
+      "name": "Paket Ayam Bakar Katendjo",
       "category": "Makanan",
-      "price": 5000,
+      "price": 18000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Nasi putih hangat per porsi",
+      "badge": "Terlaris",
+      "desc": "Nasi hangat, ayam bakar bumbu rempah, sambal terasi segar & lalapan.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 42,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 160
+        },
+        {
+          "ingId": "ing_ayam",
+          "gram": 180
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 35
+        }
+      ],
+      "stockMode": "ETALASE_BATCH"
+    },
+    {
+      "id": "mkn_2",
+      "name": "Nasi Goreng Spesial Sate",
+      "category": "Makanan",
+      "price": 16000,
+      "cupCost": 0,
+      "badge": "Favorit Mahasiswa",
+      "desc": "Nasi goreng kampung, telur mata sapi, potongan ayam & bumbu rempah.",
       "image": "/images/nasi-goreng.svg",
       "available": true,
-      "soldCount": 0,
-      "recipe": [],
+      "soldCount": 38,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 180
+        },
+        {
+          "ingId": "ing_telur",
+          "gram": 60
+        },
+        {
+          "ingId": "ing_ayam",
+          "gram": 60
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 25
+        }
+      ],
       "stockMode": "ETALASE_BATCH"
     },
     {
-      "id": "rst_002",
-      "name": "Pepes Ayam",
-      "category": "Makanan",
-      "price": 13500,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Pepes ayam berbumbu rempah kuning dan kemangi yang dikukus dalam daun pisang",
-      "image": "/images/ayam-bakar.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_003",
-      "name": "Pepes Ikan Mas/Nila",
-      "category": "Makanan",
-      "price": 18500,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Pepes ikan berbumbu rempah khas Sunda dikukus dalam daun pisang",
-      "image": "/images/ayam-bakar.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_004",
-      "name": "Sate Maranggi Ayam (per tusuk)",
-      "category": "Makanan",
-      "price": 3000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Sate ayam maranggi khas Dapoer Katendjo disajikan dengan bumbu kecap dan jeruk limau (harga per tusuk)",
-      "image": "/images/ayam-bakar.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_005",
-      "name": "Gudeg Nangka (Rames)",
-      "category": "Makanan",
-      "price": 4000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Gudeg nangka muda manis gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_006",
-      "name": "Kerecek Dorokdok (Rames)",
-      "category": "Makanan",
-      "price": 4000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_007",
-      "name": "Jukut Goreng",
-      "category": "Makanan",
-      "price": 5000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Selada air (jukut) goreng renyah gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_008",
-      "name": "Tumis Toge Tahu (Rames)",
-      "category": "Makanan",
-      "price": 3000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tumis tauge segar dengan potongan tahu kuning",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_009",
-      "name": "Paria (Rames)",
-      "category": "Makanan",
-      "price": 3000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tumis pare (paria) cabai rawit gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_010",
-      "name": "Terong Balado (Rames)",
-      "category": "Makanan",
-      "price": 3000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Terong ungu goreng dengan sambal balado",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_011",
-      "name": "Gudeg Nangka (Porsi)",
-      "category": "Makanan",
-      "price": 8000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Gudeg nangka muda manis gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_012",
-      "name": "Kiciwis (Rames)",
-      "category": "Makanan",
-      "price": 3000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tumis sayur kiciwis (cuciwis) segar khas Sunda",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_013",
-      "name": "Sambal Goreng Kentang (Rames)",
-      "category": "Makanan",
-      "price": 4000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Potongan kentang goreng masak bumbu sambal balado",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_014",
-      "name": "Semur Jengkol (Rames)",
-      "category": "Makanan",
-      "price": 5000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_015",
-      "name": "Tumis Waluh (Rames)",
-      "category": "Makanan",
-      "price": 3000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tumis labu siam (waluh) bumbu gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_016",
-      "name": "Orek Tempe (Rames)",
-      "category": "Makanan",
-      "price": 3000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_017",
-      "name": "Kiciwis (Porsi)",
-      "category": "Makanan",
-      "price": 6000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tumis sayur kiciwis (cuciwis) segar khas Sunda",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_018",
-      "name": "Sambal Goreng Kentang (Porsi)",
-      "category": "Makanan",
-      "price": 8000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Potongan kentang goreng masak bumbu sambal balado",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_019",
-      "name": "Usus Ayam Bumbu Kuning (Rames)",
-      "category": "Makanan",
-      "price": 5000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tumis usus ayam masak bumbu kuning pedas gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_020",
-      "name": "Tumis Waluh (Porsi)",
-      "category": "Makanan",
-      "price": 6000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tumis labu siam (waluh) bumbu gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_021",
-      "name": "Paria (Porsi)",
-      "category": "Makanan",
-      "price": 6000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tumis pare (paria) cabai rawit gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_022",
-      "name": "Tumis Tahu Cabe (Rames)",
-      "category": "Makanan",
-      "price": 3000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_023",
-      "name": "Tumis Toge Tahu (Porsi)",
-      "category": "Makanan",
-      "price": 6000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tumis tauge segar dengan potongan tahu kuning",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_024",
-      "name": "Usus Ayam Bumbu Kuning (Porsi)",
-      "category": "Makanan",
-      "price": 10000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tumis usus ayam masak bumbu kuning pedas gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_025",
-      "name": "Terong Balado (Porsi)",
-      "category": "Makanan",
-      "price": 6000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Terong ungu goreng dengan sambal balado",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_026",
-      "name": "Semur Jengkol (Porsi)",
-      "category": "Makanan",
-      "price": 11000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_027",
-      "name": "Gudeg Nangka (Lengkap)",
-      "category": "Makanan",
-      "price": 13000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Gudeg nangka muda manis gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_028",
-      "name": "Kerecek Dorokdok (Porsi)",
-      "category": "Makanan",
-      "price": 7500,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_029",
-      "name": "Kol Goreng",
-      "category": "Makanan",
-      "price": 5000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Irisan kol goreng gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_030",
-      "name": "Orek Tempe (Porsi)",
-      "category": "Makanan",
-      "price": 6000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_031",
-      "name": "Karedok Leunca",
-      "category": "Makanan",
-      "price": 15000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Karedok leunca segar ulek bumbu kacang kencur",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_032",
-      "name": "Tumis Tahu Cabe (Porsi)",
-      "category": "Makanan",
-      "price": 6000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_033",
-      "name": "Ayam Goreng (Pejantan)",
-      "category": "Makanan",
-      "price": 22000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Ayam pejantan goreng gurih lengkap dengan lalapan dan sambal",
-      "image": "/images/ayam-bakar.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_034",
-      "name": "Ayam Goreng (Boiler)",
-      "category": "Makanan",
-      "price": 12000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Ayam boiler goreng gurih renyah lengkap dengan lalapan dan sambal",
-      "image": "/images/ayam-bakar.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_035",
-      "name": "Ayam Bakar (Boiler)",
+      "id": "mkn_3",
+      "name": "Mie Tek-Tek Goreng Katendjo",
       "category": "Makanan",
       "price": 14000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Ayam boiler bakar bumbu manis gurih khas Sunda lengkap dengan lalapan dan sambal",
-      "image": "/images/ayam-bakar.svg",
+      "badge": "Porsi Kenyang",
+      "desc": "Mie telur kenyal, telur orak-arik & bumbu rempah pedas manis.",
+      "image": "/images/mie-tektek.svg",
       "available": true,
-      "soldCount": 0,
-      "recipe": [],
+      "soldCount": 24,
+      "recipe": [
+        {
+          "ingId": "ing_mie",
+          "gram": 120
+        },
+        {
+          "ingId": "ing_telur",
+          "gram": 55
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 25
+        }
+      ],
       "stockMode": "ETALASE_BATCH"
     },
     {
-      "id": "rst_036",
-      "name": "Ayam Bakar (Pejantan)",
-      "category": "Makanan",
-      "price": 24000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Ayam pejantan bakar bumbu khas Sunda lengkap dengan lalapan dan sambal",
-      "image": "/images/ayam-bakar.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_037",
-      "name": "Gepuk",
-      "category": "Makanan",
-      "price": 25000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Daging sapi gepuk empuk bumbu manis gurih khas Sunda",
-      "image": "/images/ayam-bakar.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_038",
-      "name": "Babat Goreng",
+      "id": "mkn_4",
+      "name": "Mix Platter Mahasiswa",
       "category": "Makanan",
       "price": 15000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Babat sapi goreng bumbu ungkep gurih",
-      "image": "/images/ayam-bakar.svg",
+      "badge": "Snack Ramean",
+      "desc": "Kentang goreng crispy, sosis bakar, nugget, dan saus sambal.",
+      "image": "/images/mix-platter.svg",
       "available": true,
-      "soldCount": 0,
-      "recipe": [],
+      "soldCount": 29,
+      "recipe": [
+        {
+          "ingId": "ing_snack",
+          "gram": 180
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 20
+        }
+      ],
       "stockMode": "ETALASE_BATCH"
     },
     {
-      "id": "rst_039",
-      "name": "Tambusu Goreng",
+      "id": "mkn_5",
+      "name": "Sate Ayam Maranggi",
       "category": "Makanan",
-      "price": 15000,
+      "price": 2500,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tambusu (usus sapi) masak bumbu rempah gurih",
+      "badge": "Sundaan",
+      "desc": "Sate ayam maranggi bumbu ketumbar gula merah (harga per tusuk).",
       "image": "/images/ayam-bakar.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 25
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 10
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_040",
-      "name": "Paru Goreng",
+      "id": "mkn_6",
+      "name": "Ayam Boiler Bakar",
       "category": "Makanan",
-      "price": 15000,
+      "price": 12000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
+      "badge": "Sundaan",
+      "desc": "Ayam broiler bakar bumbu rempah kecap khas Dapoer Katendjo.",
       "image": "/images/ayam-bakar.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 125
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 35
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_041",
-      "name": "Cookies (Original)",
+      "id": "mkn_7",
+      "name": "Ayam Boiler Goreng",
       "category": "Makanan",
       "price": 10000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
+      "badge": "Sundaan",
+      "desc": "Ayam broiler goreng ungkep bumbu kuning gurih renyah.",
+      "image": "/images/ayam-bakar.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 125
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 25
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_042",
+      "id": "mkn_8",
+      "name": "Pepes Ayam",
+      "category": "Makanan",
+      "price": 12500,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Pepes ayam kukus daun pisang dengan kemangi dan bumbu rempah.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 125
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        },
+        {
+          "ingId": "sy069",
+          "gram": 20
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_9",
+      "name": "Ayam Pejantan Bakar",
+      "category": "Makanan",
+      "price": 22000,
+      "cupCost": 0,
+      "badge": "Favorit Sunda",
+      "desc": "Ayam pejantan bakar bumbu bakar manis gurih khas Sunda.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 175
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 45
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_10",
+      "name": "Ayam Pejantan Goreng",
+      "category": "Makanan",
+      "price": 20000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Ayam pejantan goreng gurih empuk dengan bumbu rempah tradisional.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 175
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 35
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_11",
+      "name": "Pepes Ikan",
+      "category": "Makanan",
+      "price": 17500,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Pepes ikan mas/nila bumbu kuning, kemangi, sereh, dan daun salam.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 160
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 50
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_12",
+      "name": "Ikan Goreng Nila",
+      "category": "Makanan",
+      "price": 15000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Ikan nila goreng garing dengan sambal dan lalapan.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 30
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_13",
+      "name": "Impun Goreng",
+      "category": "Makanan",
+      "price": 15000,
+      "cupCost": 0,
+      "badge": "Khas Garut",
+      "desc": "Impun goreng crispy gurih khas Garut.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 130
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 30
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_14",
+      "name": "Ikan Nila Bakar",
+      "category": "Makanan",
+      "price": 20000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Ikan nila bakar kecap mentega dengan perasan jeruk nipis.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 160
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 45
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_15",
+      "name": "Ikan Nila Bumbu Kuning",
+      "category": "Makanan",
+      "price": 16000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Ikan nila kuah bumbu kuning kunyit, serai, dan daun salam.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_16",
+      "name": "Ikan Nila Semur",
+      "category": "Makanan",
+      "price": 16000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Ikan nila masak semur kecap manis rempah.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_17",
+      "name": "Sop Buntut",
+      "category": "Makanan",
+      "price": 30000,
+      "cupCost": 0,
+      "badge": "Spesial",
+      "desc": "Sop buntut sapi kuah bening rempah dengan wortel dan daun bawang.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 220
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 60
+        },
+        {
+          "ingId": "sy069",
+          "gram": 50
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_18",
+      "name": "Soto Sapi",
+      "category": "Makanan",
+      "price": 17000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Soto daging sapi kuah gurih dengan kentang, tomat, dan emping.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 140
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 50
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_19",
+      "name": "Soto Ayam",
+      "category": "Makanan",
+      "price": 12000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Soto ayam suwir dengan bihun, tomat, dan kuah rempah hangat.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 35
+        },
+        {
+          "ingId": "ing_mie",
+          "gram": 30
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_20",
+      "name": "Empal Gentong",
+      "category": "Makanan",
+      "price": 20000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Empal gentong daging sapi kuah santan rempah khas Cirebon-Sunda.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 170
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 50
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_21",
+      "name": "Sayur Sop Ayam",
+      "category": "Makanan",
+      "price": 10000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Sayur sop ayam segar dengan wortel, kentang, kol, dan seledri.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 80
+        },
+        {
+          "ingId": "sy069",
+          "gram": 80
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 25
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_22",
+      "name": "Sayur Lodeh",
+      "category": "Makanan",
+      "price": 8000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Sayur lodeh santan labu siam, kacang panjang, jagung, dan tempe.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 120
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_23",
+      "name": "Gepuk",
+      "category": "Makanan",
+      "price": 23000,
+      "cupCost": 0,
+      "badge": "Favorit Sunda",
+      "desc": "Empal gepuk daging sapi empuk manis gurih dengan serundeng.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 180
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 55
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_24",
+      "name": "Babat Goreng",
+      "category": "Makanan",
+      "price": 13000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Babat sapi ungkep rempah goreng gurih.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 120
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 35
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_25",
+      "name": "Tambusu Goreng",
+      "category": "Makanan",
+      "price": 13000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Tambusu sapi ungkep rempah gula merah goreng.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 120
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 35
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_26",
       "name": "Mendoan",
       "category": "Makanan",
       "price": 3000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tempe mendoan goreng tepung daun bawang",
-      "image": "/images/mix-platter.svg",
+      "badge": "Gorengan",
+      "desc": "Tempe mendoan hangat dibalut adonan tepung daun bawang.",
+      "image": "/images/tahu-lada-garam.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ds_tahu_mix",
+          "gram": 25
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 10
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_043",
-      "name": "Perkedel Kentang",
-      "category": "Makanan",
-      "price": 3000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Perkedel kentang lembut goreng gurih",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_044",
-      "name": "Tahu Goreng",
+      "id": "mkn_27",
+      "name": "Tahu / Tempe Goreng",
       "category": "Makanan",
       "price": 2000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tahu kuning goreng gurih",
-      "image": "/images/mix-platter.svg",
+      "badge": "Gorengan",
+      "desc": "Tahu atau tempe goreng gurih pelengkap lauk Sundaan.",
+      "image": "/images/tahu-lada-garam.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ds_tahu_mix",
+          "gram": 20
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_045",
-      "name": "Bakwan Jagung",
+      "id": "mkn_28",
+      "name": "Perkedel Jagung / Kentang",
       "category": "Makanan",
       "price": 3000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
+      "badge": "Gorengan",
+      "desc": "Perkedel kentang atau bakwan jagung goreng hangat.",
+      "image": "/images/tahu-lada-garam.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ing_snack",
+          "gram": 25
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 15
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_046",
-      "name": "Tempe Goreng",
+      "id": "mkn_29",
+      "name": "Telur Kriuk",
       "category": "Makanan",
-      "price": 2000,
+      "price": 6000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tempe bacem/bumbu goreng gurih",
-      "image": "/images/mix-platter.svg",
+      "badge": "Sundaan",
+      "desc": "Telur dadar crispy renyah dengan irisan daun bawang & cabai.",
+      "image": "/images/nasi-goreng.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ing_telur",
+          "gram": 70
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 15
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_047",
-      "name": "Prekedel Jagung",
+      "id": "mkn_30",
+      "name": "Telur Balado",
       "category": "Makanan",
-      "price": 3000,
+      "price": 6000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Bakwan/perkedel jagung manis goreng renyah",
-      "image": "/images/mix-platter.svg",
+      "badge": "Sundaan",
+      "desc": "Telur rebus goreng dengan bumbu sambal balado merah.",
+      "image": "/images/nasi-goreng.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ing_telur",
+          "gram": 70
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 20
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_048",
-      "name": "Kerupuk Aci Jumbo (Satuan)",
+      "id": "mkn_31",
+      "name": "Tumis Waluh",
       "category": "Makanan",
-      "price": 1000,
+      "price": 6000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
+      "badge": "Cahtumis",
+      "desc": "Tumis labu siam segar bumbu bawang merah putih.",
+      "image": "/images/ayam-bakar.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 30
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_049",
-      "name": "Kerupuk Rorombeheun (Kecil)",
+      "id": "mkn_32",
+      "name": "Terong Balado",
       "category": "Makanan",
-      "price": 2500,
+      "price": 6000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
+      "badge": "Cahtumis",
+      "desc": "Terong ungu goreng dengan sambal balado pedas gurih.",
+      "image": "/images/ayam-bakar.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 35
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_050",
-      "name": "Dorokdok",
+      "id": "mkn_33",
+      "name": "Kiciwis",
       "category": "Makanan",
-      "price": 2000,
+      "price": 6000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
+      "badge": "Cahtumis",
+      "desc": "Tumis kiciwis khas Sunda dengan kencur dan terasi.",
+      "image": "/images/ayam-bakar.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 25
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_051",
-      "name": "Kerupuk Aci Jumbo (Bungkus)",
+      "id": "mkn_34",
+      "name": "Tumis Toge Tahu",
+      "category": "Makanan",
+      "price": 6000,
+      "cupCost": 0,
+      "badge": "Cahtumis",
+      "desc": "Tumis toge segar dan tahu putih bumbu saus tiram.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 80
+        },
+        {
+          "ingId": "ds_tahu_mix",
+          "gram": 35
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_35",
+      "name": "Usus Ayam Bumbu Kuning",
       "category": "Makanan",
       "price": 10000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_052",
-      "name": "Kerupuk Udang (Besar)",
-      "category": "Makanan",
-      "price": 5000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_053",
-      "name": "Kerupuk Udang (Kecil)",
-      "category": "Makanan",
-      "price": 1000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_054",
-      "name": "Kentang Goreng",
-      "category": "Makanan",
-      "price": 15000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Kentang yang diiris panjang dan digoreng disajikan dengan saus",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_055",
-      "name": "Macam Cemilan Katenjo",
-      "category": "Makanan",
-      "price": 23000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Berbagai macam camilan terdiri dari kentang goreng, sosis, dan chicken popcorn disajikan dengan taburan oregano serta saus dan mayonaise",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_056",
-      "name": "Siomay",
-      "category": "Makanan",
-      "price": 15000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_057",
-      "name": "Tahu Walik",
-      "category": "Makanan",
-      "price": 15000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Tahu walik goreng krispi dan siomay disajikan dengan saus sambal",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_058",
-      "name": "Nasi Goreng Katendjo",
-      "category": "Makanan",
-      "price": 23000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Nasi goreng oriental pedas yang dimasak dengan telur, sosis, bakso dan potongan ayam",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_059",
-      "name": "Nasi Goreng Seafood",
-      "category": "Makanan",
-      "price": 27000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Nasi goreng yang disajikan dengan topping seafood dan bumbu khas Dapoer Katendjo",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_060",
-      "name": "Nasi Ayam (Sambal Matah)",
-      "category": "Makanan",
-      "price": 25000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Nasi dengan ayam yang disajikan dengan sambal matah ala Bali, dilengkapi dengan jukut goreng",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_061",
-      "name": "Nasi Telur Hongkong",
-      "category": "Makanan",
-      "price": 25000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Nasi dengan telur yang disajikan dengan topping udang dan bumbu khas Dapoer Katendjo",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_062",
-      "name": "Nasi Goreng Hongkong",
-      "category": "Makanan",
-      "price": 23000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Nasi goreng yang disajikan ala Hongkong dengan bumbu khas Dapoer Katendjo",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_063",
-      "name": "Nasi Goreng Katempo",
-      "category": "Makanan",
-      "price": 27000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Nasi goreng yang disajikan dengan topping telur mata sapi dan bumbu creamy khas Dapoer Katendjo",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_064",
-      "name": "Mie Goreng Seafood",
-      "category": "Makanan",
-      "price": 27000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Mie goreng yang dimasak dengan racikan bumbu khas Dapoer Katendjo, dilengkapi potongan cumi dan udang",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_065",
-      "name": "Mie Goreng Katendjo",
-      "category": "Makanan",
-      "price": 23000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Mie goreng yang disajikan dengan bumbu khas Dapur Katendjo",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_066",
-      "name": "Nasi Ayam (Sambal Mangga)",
-      "category": "Makanan",
-      "price": 25000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Nasi dengan ayam yang disajikan dengan saus mangga ala Thailand, dilengkapi dengan jukut goreng",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_067",
-      "name": "Nasi Ayam (Saus Tartar)",
-      "category": "Makanan",
-      "price": 25000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Nasi dengan ayam yang disajikan dengan saus tartar yang creamy, dilengkapi dengan jukut goreng",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_068",
-      "name": "Impun Goreng (Porsi)",
-      "category": "Makanan",
-      "price": 16000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Ikan impun goreng kering renyah khas Garut",
+      "badge": "Sundaan",
+      "desc": "Usus ayam masak bumbu kuning kemangi gurih.",
       "image": "/images/ayam-bakar.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 90
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 35
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_069",
-      "name": "Ikan Bumbu Kuning",
-      "category": "Makanan",
-      "price": 17000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Ikan nila masak kuah bumbu kuning rempah segar",
-      "image": "/images/ayam-bakar.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_070",
-      "name": "Ikan Bakar Nila",
-      "category": "Makanan",
-      "price": 21000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Ikan nila bakar bumbu khas lengkap dengan jeruk limau dan sambal",
-      "image": "/images/ayam-bakar.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_071",
-      "name": "Ikan Goreng (Nila)",
-      "category": "Makanan",
-      "price": 16000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Ikan nila goreng gurih disajikan dengan sambal kecap",
-      "image": "/images/ayam-bakar.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_072",
-      "name": "Impun Goreng (Rames)",
+      "id": "mkn_36",
+      "name": "Gudeg",
       "category": "Makanan",
       "price": 8000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Ikan impun goreng kering renyah khas Garut",
+      "badge": "Cahtumis",
+      "desc": "Gudeg nangka muda manis gurih dengan santan dan gula merah.",
       "image": "/images/ayam-bakar.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 120
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_073",
-      "name": "Semur Ikan",
-      "category": "Makanan",
-      "price": 17000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Ikan nila masak kuah semur kecap manis gurih",
-      "image": "/images/ayam-bakar.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_074",
+      "id": "mkn_37",
       "name": "Telur Gudeg",
       "category": "Makanan",
       "price": 6000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Telur pindang coklat masak bumbu gudeg",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_075",
-      "name": "Telur Dadar Kriuk",
-      "category": "Makanan",
-      "price": 7000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Telur dadar goreng krispi keriting",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_076",
-      "name": "Balado Telur",
-      "category": "Makanan",
-      "price": 6000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Telur bulat masak bumbu sambal balado merah",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_077",
-      "name": "Telur Mata Sapi",
-      "category": "Makanan",
-      "price": 6000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mix-platter.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_078",
-      "name": "Paket Komplit Sate Ayam Maranggi",
-      "category": "Makanan",
-      "price": 25000,
-      "cupCost": 0,
-      "badge": "Paket",
-      "desc": "Nasi putih, sate ayam maranggi, gorengan, cah tumis sayur, lalapan, dan sambal",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_079",
-      "name": "Paket Komplit Ayam Boiler",
-      "category": "Makanan",
-      "price": 22000,
-      "cupCost": 0,
-      "badge": "Paket",
-      "desc": "Nasi putih, ayam boiler, gorengan, cah tumis sayur, lalapan, dan sambal",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_080",
-      "name": "Paket Hemat Ayam Goreng",
-      "category": "Makanan",
-      "price": 17000,
-      "cupCost": 0,
-      "badge": "Paket",
-      "desc": "Nasi putih, ayam goreng boiler, lalapan, dan sambal",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_081",
-      "name": "Paket Hemat Telur Dadar Crispy",
-      "category": "Makanan",
-      "price": 12000,
-      "cupCost": 0,
-      "badge": "Paket",
-      "desc": "Nasi putih, telur dadar crispy, lalapan, dan sambal",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_082",
-      "name": "Paket Hemat Ayam Prekedel",
-      "category": "Makanan",
-      "price": 20000,
-      "cupCost": 0,
-      "badge": "Paket",
-      "desc": "Nasi putih, ayam goreng, prekedel, lalapan, dan sambal",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_083",
-      "name": "Paket Komplit Ayam Pejantan",
-      "category": "Makanan",
-      "price": 32000,
-      "cupCost": 0,
-      "badge": "Paket",
-      "desc": "Nasi putih, ayam pejantan, gorengan, cah tumis sayur, lalapan, dan sambal",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_084",
-      "name": "Paket Komplit Babat Tambusu",
-      "category": "Makanan",
-      "price": 25000,
-      "cupCost": 0,
-      "badge": "Paket",
-      "desc": "Nasi putih, babat/tambusu, gorengan, cah tumis sayur, lalapan, dan sambal",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_085",
-      "name": "Paket Komplit Gepuk",
-      "category": "Makanan",
-      "price": 35000,
-      "cupCost": 0,
-      "badge": "Paket",
-      "desc": "Nasi putih, gepuk, gorengan, cah tumis sayur, lalapan, dan sambal",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_086",
-      "name": "Paket Hemat Usus Prekedel",
-      "category": "Makanan",
-      "price": 13000,
-      "cupCost": 0,
-      "badge": "Paket",
-      "desc": "Nasi putih, usus ayam, prekedel, lalapan, dan sambal",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_087",
-      "name": "Paket Hemat Sate Cahtumis",
-      "category": "Makanan",
-      "price": 20000,
-      "cupCost": 0,
-      "badge": "Paket",
-      "desc": "Nasi putih, sate ayam maranggi, cah tumis, lalapan, dan sambal",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_088",
-      "name": "Soto Sarapan (Ayam)",
-      "category": "Makanan",
-      "price": 15000,
-      "cupCost": 0,
-      "badge": "Sarapan",
-      "desc": "Soto ayam kuah kuning gurih disajikan dengan bawang goreng dan jeruk limau",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_089",
-      "name": "Soto Sarapan (Sapi)",
-      "category": "Makanan",
-      "price": 18000,
-      "cupCost": 0,
-      "badge": "Sarapan",
-      "desc": "Soto daging sapi kuah rempah khas",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_090",
-      "name": "Nasi Sarapan",
-      "category": "Makanan",
-      "price": 3000,
-      "cupCost": 0,
-      "badge": "Sarapan",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/nasi-goreng.svg",
-      "available": true,
-      "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
-    },
-    {
-      "id": "rst_091",
-      "name": "Sop Buntut",
-      "category": "Makanan",
-      "price": 35000,
-      "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Sop buntut sapi kuah bening gurih dengan potongan wortel, tomat, dan taburan bawang goreng",
+      "badge": "Sundaan",
+      "desc": "Telur pindang gudeg manis gurih.",
       "image": "/images/ayam-bakar.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ing_telur",
+          "gram": 65
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 25
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_092",
-      "name": "Indomie Double Plus Telur",
+      "id": "mkn_38",
+      "name": "Sambel Goreng Kentang",
+      "category": "Makanan",
+      "price": 8000,
+      "cupCost": 0,
+      "badge": "Cahtumis",
+      "desc": "Kentang dadu sambal goreng balado gurih pedas.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_snack",
+          "gram": 80
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 30
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_39",
+      "name": "Sambel Goreng Tempe",
+      "category": "Makanan",
+      "price": 6000,
+      "cupCost": 0,
+      "badge": "Cahtumis",
+      "desc": "Tempe orek sambal goreng manis pedas dengan kacang.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ds_tahu_mix",
+          "gram": 45
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 25
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_40",
+      "name": "Tumis Paria",
+      "category": "Makanan",
+      "price": 6000,
+      "cupCost": 0,
+      "badge": "Cahtumis",
+      "desc": "Tumis paria bumbu bawang dan kunyit sedap.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 25
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_41",
+      "name": "Karedok Campur",
+      "category": "Makanan",
+      "price": 14000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Karedok sayuran segar siram bumbu kacang kencur.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "sy088",
+          "gram": 120
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 60
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_42",
+      "name": "Karedok Leunca",
+      "category": "Makanan",
+      "price": 14000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Karedok leunca segar ulek bumbu kacang kencur terasi.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 60
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_43",
+      "name": "Pencok Kacang Panjang",
+      "category": "Makanan",
+      "price": 14000,
+      "cupCost": 0,
+      "badge": "Sundaan",
+      "desc": "Pencok kacang panjang mentah ulek kencur kemangi.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 55
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_44",
+      "name": "Cah Kangkung",
+      "category": "Makanan",
+      "price": 14000,
+      "cupCost": 0,
+      "badge": "Cahtumis",
+      "desc": "Cah kangkung bawang putih saus tiram.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_45",
+      "name": "Jukut Goreng",
+      "category": "Makanan",
+      "price": 5000,
+      "cupCost": 0,
+      "badge": "Pelengkap",
+      "desc": "Selada air goreng crispy gurih tabur oregano.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 80
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 20
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_46",
+      "name": "Kol Goreng",
+      "category": "Makanan",
+      "price": 5000,
+      "cupCost": 0,
+      "badge": "Pelengkap",
+      "desc": "Kol goreng manis gurih pelengkap ayam dan ikan.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 80
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 15
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_47",
+      "name": "Nasi Putih",
+      "category": "Makanan",
+      "price": 5000,
+      "cupCost": 0,
+      "badge": "Pokok",
+      "desc": "Nasi putih hangat pulen beras pandan wangi.",
+      "image": "/images/nasi-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 150
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "des_10",
+      "name": "Kentang Goreng",
+      "category": "Dessert",
+      "price": 15000,
+      "cupCost": 0,
+      "badge": "Light Meals",
+      "desc": "Kentang yang diiris panjang dan digoreng disajikan dengan saus.",
+      "image": "/images/mix-platter.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_snack",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 25
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "des_11",
+      "name": "Cemilan Katenjo",
+      "category": "Dessert",
+      "price": 23000,
+      "cupCost": 0,
+      "badge": "Sharing",
+      "desc": "Kentang goreng, sosis, dan chicken popcorn dengan taburan oregano, saus & mayonaise.",
+      "image": "/images/mix-platter.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_snack",
+          "gram": 180
+        },
+        {
+          "ingId": "ing_ayam",
+          "gram": 60
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 30
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "des_12",
+      "name": "Risoles",
+      "category": "Dessert",
+      "price": 12000,
+      "cupCost": 0,
+      "badge": "Light Meals",
+      "desc": "Risoles isi gurih renyah disajikan hangat dengan cabai rawit.",
+      "image": "/images/tahu-lada-garam.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_snack",
+          "gram": 120
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 20
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "des_13",
+      "name": "Tahu Walik / Somay",
+      "category": "Dessert",
+      "price": 15000,
+      "cupCost": 0,
+      "badge": "Light Meals",
+      "desc": "Tahu walik crispy dan siomay ayam gurih dengan saus cocol.",
+      "image": "/images/tahu-lada-garam.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ds_tahu_mix",
+          "gram": 90
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 25
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_48",
+      "name": "Mie Goreng Seafood",
+      "category": "Makanan",
+      "price": 25000,
+      "cupCost": 0,
+      "badge": "A La Carte",
+      "desc": "Mie goreng bumbu khas Dapoer Katendjo dilengkapi potongan cumi dan udang.",
+      "image": "/images/mie-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_mie",
+          "gram": 120
+        },
+        {
+          "ingId": "ing_ayam",
+          "gram": 80
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 45
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_49",
+      "name": "Mie Goreng Katenjo",
+      "category": "Makanan",
+      "price": 21000,
+      "cupCost": 0,
+      "badge": "A La Carte",
+      "desc": "Mie goreng spesial disajikan dengan bumbu khas Dapoer Katendjo, telur, bakso & sosis.",
+      "image": "/images/mie-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_mie",
+          "gram": 120
+        },
+        {
+          "ingId": "ing_telur",
+          "gram": 65
+        },
+        {
+          "ingId": "ing_snack",
+          "gram": 45
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 35
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_50",
+      "name": "Nasi Goreng Seafood",
+      "category": "Makanan",
+      "price": 25000,
+      "cupCost": 0,
+      "badge": "A La Carte",
+      "desc": "Nasi goreng dengan topping seafood cumi udang dan bumbu khas Dapoer Katendjo.",
+      "image": "/images/nasi-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_ayam",
+          "gram": 80
+        },
+        {
+          "ingId": "ing_telur",
+          "gram": 65
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_51",
+      "name": "Nasi Goreng Katenjo",
+      "category": "Makanan",
+      "price": 21000,
+      "cupCost": 0,
+      "badge": "Best Seller",
+      "desc": "Nasi goreng oriental pedas dengan telur, sosis, bakso, dan potongan ayam.",
+      "image": "/images/nasi-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_telur",
+          "gram": 65
+        },
+        {
+          "ingId": "ing_snack",
+          "gram": 45
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_52",
+      "name": "Nasi Goreng Katempo",
+      "category": "Makanan",
+      "price": 25000,
+      "cupCost": 0,
+      "badge": "A La Carte",
+      "desc": "Nasi goreng dengan topping telur mata sapi dan bumbu creamy khas Dapoer Katendjo.",
+      "image": "/images/nasi-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_telur",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 45
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_53",
+      "name": "Nasi Goreng Hongkong",
+      "category": "Makanan",
+      "price": 21000,
+      "cupCost": 0,
+      "badge": "A La Carte",
+      "desc": "Nasi goreng ala Hongkong dengan bumbu gurih khas Dapoer Katendjo.",
+      "image": "/images/nasi-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_telur",
+          "gram": 65
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_54",
+      "name": "Nasi Telur Hongkong",
+      "category": "Makanan",
+      "price": 25000,
+      "cupCost": 0,
+      "badge": "A La Carte",
+      "desc": "Nasi hangat dengan telur lembut, topping udang, dan bumbu khas Dapoer Katendjo.",
+      "image": "/images/nasi-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_telur",
+          "gram": 130
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_55",
+      "name": "Nasi Ayam Sambal Mangga",
+      "category": "Makanan",
+      "price": 23000,
+      "cupCost": 0,
+      "badge": "Favorit Nugas",
+      "desc": "Nasi dengan ayam popcorn, saus mangga ala Thailand, dan jukut goreng.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_ayam",
+          "gram": 110
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_56",
+      "name": "Nasi Ayam Saus Tartar",
+      "category": "Makanan",
+      "price": 23000,
+      "cupCost": 0,
+      "badge": "A La Carte",
+      "desc": "Nasi dengan ayam crispy, saus tartar creamy, dan jukut goreng.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_ayam",
+          "gram": 110
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_57",
+      "name": "Nasi Ayam Sambal Matah",
+      "category": "Makanan",
+      "price": 21000,
+      "cupCost": 0,
+      "badge": "A La Carte",
+      "desc": "Nasi dengan ayam crispy, sambal matah ala Bali, dan jukut goreng.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 150
+        },
+        {
+          "ingId": "ing_ayam",
+          "gram": 110
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 35
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_58",
+      "name": "Rice Bowl Chicken Katsu",
+      "category": "Makanan",
+      "price": 18000,
+      "cupCost": 0,
+      "badge": "Rice Bowl",
+      "desc": "Rice bowl ayam katsu renyah dengan nasi hangat dan saus pilihan.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 140
+        },
+        {
+          "ingId": "ing_ayam",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 30
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_59",
+      "name": "Rice Bowl Chicken Teriyaki",
+      "category": "Makanan",
+      "price": 18000,
+      "cupCost": 0,
+      "badge": "Rice Bowl",
+      "desc": "Rice bowl ayam panggang saus teriyaki manis gurih.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 140
+        },
+        {
+          "ingId": "ing_ayam",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 30
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_60",
+      "name": "Rice Bowl Tempura",
+      "category": "Makanan",
+      "price": 20000,
+      "cupCost": 0,
+      "badge": "Rice Bowl",
+      "desc": "Rice bowl tempura renyah dengan nasi hangat dan saus gurih.",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 140
+        },
+        {
+          "ingId": "ing_snack",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 30
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_61",
+      "name": "Sambal Terasi Ulek",
       "category": "Makanan",
       "price": 15000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mie-tektek.svg",
+      "badge": "Aneka Sambal",
+      "desc": "Sambal terasi ulek dadakan gula merah & tomat segar (HPP Rp 4.870).",
+      "image": "/images/ayam-bakar.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ing_bumbu",
+          "gram": 120
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     },
     {
-      "id": "rst_093",
-      "name": "Indomie",
+      "id": "mkn_62",
+      "name": "Sambal Goreng",
+      "category": "Makanan",
+      "price": 11000,
+      "cupCost": 0,
+      "badge": "Aneka Sambal",
+      "desc": "Sambal goreng sereh daun jeruk khas Sunda (HPP Rp 5.560).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_bumbu",
+          "gram": 135
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_63",
+      "name": "Sambal Hejo",
+      "category": "Makanan",
+      "price": 14000,
+      "cupCost": 0,
+      "badge": "Aneka Sambal",
+      "desc": "Sambal cabai hijau kemangi & tomat hijau segar (HPP Rp 2.980).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_bumbu",
+          "gram": 75
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_64",
+      "name": "Sambal Oncom",
+      "category": "Makanan",
+      "price": 8000,
+      "cupCost": 0,
+      "badge": "Aneka Sambal",
+      "desc": "Sambal oncom kencur kemangi khas Sunda (HPP Rp 3.920).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_bumbu",
+          "gram": 95
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_65",
+      "name": "Nasi Kuning",
       "category": "Makanan",
       "price": 7000,
       "cupCost": 0,
-      "badge": "Resto",
-      "desc": "Menu resto Dapoer Katendjo.",
-      "image": "/images/mie-tektek.svg",
+      "badge": "Aneka Nasi",
+      "desc": "Nasi kuning gurih santan rempah daun salam & sereh (HPP Rp 1.871).",
+      "image": "/images/nasi-goreng.svg",
       "available": true,
       "soldCount": 0,
-      "recipe": [],
-      "stockMode": "ETALASE_BATCH"
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 12
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_66",
+      "name": "Nasi Liwet",
+      "category": "Makanan",
+      "price": 7000,
+      "cupCost": 0,
+      "badge": "Aneka Nasi",
+      "desc": "Nasi liwet teri Medan, cabai bendot, salam & sereh (HPP Rp 1.884).",
+      "image": "/images/nasi-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 12
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_67",
+      "name": "Nasi Uduk",
+      "category": "Makanan",
+      "price": 7000,
+      "cupCost": 0,
+      "badge": "Aneka Nasi",
+      "desc": "Nasi uduk gurih santan kelapa parut & rempah (HPP Rp 1.818).",
+      "image": "/images/nasi-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_beras",
+          "gram": 100
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 10
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_68",
+      "name": "Pepes Tahu",
+      "category": "Makanan",
+      "price": 2000,
+      "cupCost": 0,
+      "badge": "Aneka Pepes",
+      "desc": "Pepes tahu kemangi kukus daun pisang (HPP Rp 937).",
+      "image": "/images/tahu-lada-garam.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ds_tahu_mix",
+          "gram": 20
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_69",
+      "name": "Lele Pecel",
+      "category": "Makanan",
+      "price": 12000,
+      "cupCost": 0,
+      "badge": "Olahan Ikan",
+      "desc": "Lele goreng garing dengan sambal pecel jeruk nipis (HPP Rp 7.093).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 130
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_70",
+      "name": "Belut Goreng",
+      "category": "Makanan",
+      "price": 18000,
+      "cupCost": 0,
+      "badge": "Olahan Ikan",
+      "desc": "Belut goreng bumbu kunyit gurih renyah (HPP Rp 10.364).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 180
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 50
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_71",
+      "name": "Cumi Balakutak",
+      "category": "Makanan",
+      "price": 12000,
+      "cupCost": 0,
+      "badge": "Olahan Ikan",
+      "desc": "Cumi balakutak bumbu hitam pedas gurih (HPP Rp 6.850).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 125
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 45
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_72",
+      "name": "Udang Asam Manis",
+      "category": "Makanan",
+      "price": 14000,
+      "cupCost": 0,
+      "badge": "Olahan Ikan",
+      "desc": "Udang windu masak saus asam manis bawang bombay (HPP Rp 7.181).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 140
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 45
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_73",
+      "name": "Pindang Ikan Tsunami",
+      "category": "Makanan",
+      "price": 13000,
+      "cupCost": 0,
+      "badge": "Olahan Ikan",
+      "desc": "Ikan tongkol pedas dengan pete & cabai rawit (HPP Rp 6.473).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 125
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_74",
+      "name": "Rendang Sapi",
+      "category": "Makanan",
+      "price": 25000,
+      "cupCost": 0,
+      "badge": "Olahan Daging",
+      "desc": "Rendang daging sapi gandik empuk bumbu rempah komplit (HPP Rp 14.714).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 240
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 80
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_75",
+      "name": "Sambal Goreng Daging",
+      "category": "Makanan",
+      "price": 24000,
+      "cupCost": 0,
+      "badge": "Olahan Daging",
+      "desc": "Daging sapi masak sambal goreng kelapa parut & cabai merah (HPP Rp 14.272).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 230
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 75
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_76",
+      "name": "Paru Goreng",
+      "category": "Makanan",
+      "price": 15000,
+      "cupCost": 0,
+      "badge": "Olahan Daging",
+      "desc": "Paru sapi ungkep ketumbar asam jawa goreng gurih (HPP Rp 7.225).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 140
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 45
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_77",
+      "name": "Sop Iga",
+      "category": "Makanan",
+      "price": 33000,
+      "cupCost": 0,
+      "badge": "Aneka Sop",
+      "desc": "Sop iga sapi kuah kapulaga, bunga lawang & jeruk purut (HPP Rp 15.785).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 250
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 80
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_78",
+      "name": "Sayur Asem",
+      "category": "Makanan",
+      "price": 5000,
+      "cupCost": 0,
+      "badge": "Aneka Sop",
+      "desc": "Sayur asem segar jagung manis & labu siam khas Sunda (HPP Rp 1.286).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 80
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 16
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_79",
+      "name": "Bakwan Jagung",
+      "category": "Makanan",
+      "price": 3000,
+      "cupCost": 0,
+      "badge": "Gorengan",
+      "desc": "Bakwan jagung manis renyah daun bawang (HPP Rp 1.381).",
+      "image": "/images/tahu-lada-garam.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_snack",
+          "gram": 25
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 10
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_80",
+      "name": "Bakwan Sayur (Bala-Bala)",
+      "category": "Makanan",
+      "price": 3000,
+      "cupCost": 0,
+      "badge": "Gorengan",
+      "desc": "Bala-bala sayuran wortel & kol goreng hangat (HPP Rp 979).",
+      "image": "/images/tahu-lada-garam.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "sy069",
+          "gram": 60
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 12
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_81",
+      "name": "Sate Maranggi Sapi",
+      "category": "Makanan",
+      "price": 3800,
+      "cupCost": 0,
+      "badge": "Sate",
+      "desc": "Sate daging sapi khas maranggi bumbu ketumbar gula merah (HPP Rp 1.523).",
+      "image": "/images/ayam-bakar.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_ayam",
+          "gram": 30
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 10
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_82",
+      "name": "Spaghetti Carbonara",
+      "category": "Makanan",
+      "price": 23000,
+      "cupCost": 0,
+      "badge": "Pasta",
+      "desc": "Spaghetti creamy dengan smoked beef, susu UHT & bawang bombay (HPP Rp 8.804).",
+      "image": "/images/mie-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_mie",
+          "gram": 120
+        },
+        {
+          "ingId": "ing_snack",
+          "gram": 80
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 40
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_83",
+      "name": "Spaghetti Aglio e Olio",
+      "category": "Makanan",
+      "price": 23000,
+      "cupCost": 0,
+      "badge": "Pasta",
+      "desc": "Spaghetti olive oil bawang putih, sosis & taburan keju cheddar (HPP Rp 8.748).",
+      "image": "/images/mie-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_mie",
+          "gram": 120
+        },
+        {
+          "ingId": "ing_snack",
+          "gram": 70
+        },
+        {
+          "ingId": "dr004",
+          "gram": 20
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_84",
+      "name": "Mie Indomie Polos",
+      "category": "Makanan",
+      "price": 9000,
+      "cupCost": 0,
+      "badge": "Warmindo",
+      "desc": "Indomie rebus/goreng hangat dengan sawi hijau segar (HPP Rp 4.250).",
+      "image": "/images/mie-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_mie",
+          "gram": 90
+        },
+        {
+          "ingId": "sy069",
+          "gram": 50
+        },
+        {
+          "ingId": "ing_bumbu",
+          "gram": 25
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_85",
+      "name": "Mie Indomie Telor",
+      "category": "Makanan",
+      "price": 13000,
+      "cupCost": 0,
+      "badge": "Warmindo",
+      "desc": "Indomie rebus/goreng dengan telur ayam & sawi hijau (HPP Rp 6.230).",
+      "image": "/images/mie-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_mie",
+          "gram": 90
+        },
+        {
+          "ingId": "ing_telur",
+          "gram": 66
+        },
+        {
+          "ingId": "sy069",
+          "gram": 50
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "mkn_86",
+      "name": "Mie Indomie Double Telor",
+      "category": "Makanan",
+      "price": 19000,
+      "cupCost": 0,
+      "badge": "Warmindo",
+      "desc": "Indomie porsi double dengan telur ayam & sawi hijau (HPP Rp 9.730).",
+      "image": "/images/mie-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "ing_mie",
+          "gram": 180
+        },
+        {
+          "ingId": "ing_telur",
+          "gram": 66
+        },
+        {
+          "ingId": "sy069",
+          "gram": 50
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
+    },
+    {
+      "id": "des_14",
+      "name": "Panna Cotta Strawberry",
+      "category": "Dessert",
+      "price": 14000,
+      "cupCost": 0,
+      "badge": "Dessert",
+      "desc": "Panna cotta susu vanilla lembut dengan selai strawberry & crumble (HPP Rp 4.320).",
+      "image": "/images/pisang-goreng.svg",
+      "available": true,
+      "soldCount": 0,
+      "recipe": [
+        {
+          "ingId": "dr010",
+          "gram": 100
+        },
+        {
+          "ingId": "ba014",
+          "gram": 25
+        }
+      ],
+      "stockMode": "DIRECT_BOM"
     }
   ],
   "etalase": [
@@ -5157,1213 +6040,56 @@ export const createInitialState = () => ({
       "lastCookedAt": "Hari ini, 09:00"
     },
     {
-      "menuId": "rst_001",
-      "menuName": "Nasi Putih",
+      "menuId": "mkn_1",
+      "menuName": "Paket Ayam Bakar Katendjo",
       "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_002",
-      "menuName": "Pepes Ayam",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_003",
-      "menuName": "Pepes Ikan Mas/Nila",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_004",
-      "menuName": "Sate Maranggi Ayam (per tusuk)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_005",
-      "menuName": "Gudeg Nangka (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_006",
-      "menuName": "Kerecek Dorokdok (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_007",
-      "menuName": "Jukut Goreng",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_008",
-      "menuName": "Tumis Toge Tahu (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_009",
-      "menuName": "Paria (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_010",
-      "menuName": "Terong Balado (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_011",
-      "menuName": "Gudeg Nangka (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_012",
-      "menuName": "Kiciwis (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_013",
-      "menuName": "Sambal Goreng Kentang (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_014",
-      "menuName": "Semur Jengkol (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_015",
-      "menuName": "Tumis Waluh (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_016",
-      "menuName": "Orek Tempe (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_017",
-      "menuName": "Kiciwis (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_018",
-      "menuName": "Sambal Goreng Kentang (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_019",
-      "menuName": "Usus Ayam Bumbu Kuning (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_020",
-      "menuName": "Tumis Waluh (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_021",
-      "menuName": "Paria (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_022",
-      "menuName": "Tumis Tahu Cabe (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_023",
-      "menuName": "Tumis Toge Tahu (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_024",
-      "menuName": "Usus Ayam Bumbu Kuning (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_025",
-      "menuName": "Terong Balado (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_026",
-      "menuName": "Semur Jengkol (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_027",
-      "menuName": "Gudeg Nangka (Lengkap)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_028",
-      "menuName": "Kerecek Dorokdok (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_029",
-      "menuName": "Kol Goreng",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_030",
-      "menuName": "Orek Tempe (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_031",
-      "menuName": "Karedok Leunca",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_032",
-      "menuName": "Tumis Tahu Cabe (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_033",
-      "menuName": "Ayam Goreng (Pejantan)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_034",
-      "menuName": "Ayam Goreng (Boiler)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_035",
-      "menuName": "Ayam Bakar (Boiler)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_036",
-      "menuName": "Ayam Bakar (Pejantan)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_037",
-      "menuName": "Gepuk",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_038",
-      "menuName": "Babat Goreng",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_039",
-      "menuName": "Tambusu Goreng",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_040",
-      "menuName": "Paru Goreng",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_041",
-      "menuName": "Cookies (Original)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_042",
-      "menuName": "Mendoan",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_043",
-      "menuName": "Perkedel Kentang",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_044",
-      "menuName": "Tahu Goreng",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_045",
-      "menuName": "Bakwan Jagung",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_046",
-      "menuName": "Tempe Goreng",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_047",
-      "menuName": "Prekedel Jagung",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_048",
-      "menuName": "Kerupuk Aci Jumbo (Satuan)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_049",
-      "menuName": "Kerupuk Rorombeheun (Kecil)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_050",
-      "menuName": "Dorokdok",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_051",
-      "menuName": "Kerupuk Aci Jumbo (Bungkus)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_052",
-      "menuName": "Kerupuk Udang (Besar)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_053",
-      "menuName": "Kerupuk Udang (Kecil)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_054",
-      "menuName": "Kentang Goreng",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
+      "cookedQty": 25,
+      "soldQty": 17,
       "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_055",
-      "menuName": "Macam Cemilan Katenjo",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_056",
-      "menuName": "Siomay",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_057",
-      "menuName": "Tahu Walik",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_058",
-      "menuName": "Nasi Goreng Katendjo",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_059",
-      "menuName": "Nasi Goreng Seafood",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_060",
-      "menuName": "Nasi Ayam (Sambal Matah)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_061",
-      "menuName": "Nasi Telur Hongkong",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_062",
-      "menuName": "Nasi Goreng Hongkong",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_063",
-      "menuName": "Nasi Goreng Katempo",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_064",
-      "menuName": "Mie Goreng Seafood",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_065",
-      "menuName": "Mie Goreng Katendjo",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_066",
-      "menuName": "Nasi Ayam (Sambal Mangga)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_067",
-      "menuName": "Nasi Ayam (Saus Tartar)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_068",
-      "menuName": "Impun Goreng (Porsi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_069",
-      "menuName": "Ikan Bumbu Kuning",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_070",
-      "menuName": "Ikan Bakar Nila",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_071",
-      "menuName": "Ikan Goreng (Nila)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_072",
-      "menuName": "Impun Goreng (Rames)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_073",
-      "menuName": "Semur Ikan",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_074",
-      "menuName": "Telur Gudeg",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_075",
-      "menuName": "Telur Dadar Kriuk",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_076",
-      "menuName": "Balado Telur",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_077",
-      "menuName": "Telur Mata Sapi",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_078",
-      "menuName": "Paket Komplit Sate Ayam Maranggi",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_079",
-      "menuName": "Paket Komplit Ayam Boiler",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_080",
-      "menuName": "Paket Hemat Ayam Goreng",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_081",
-      "menuName": "Paket Hemat Telur Dadar Crispy",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_082",
-      "menuName": "Paket Hemat Ayam Prekedel",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_083",
-      "menuName": "Paket Komplit Ayam Pejantan",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_084",
-      "menuName": "Paket Komplit Babat Tambusu",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_085",
-      "menuName": "Paket Komplit Gepuk",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_086",
-      "menuName": "Paket Hemat Usus Prekedel",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_087",
-      "menuName": "Paket Hemat Sate Cahtumis",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_088",
-      "menuName": "Soto Sarapan (Ayam)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_089",
-      "menuName": "Soto Sarapan (Sapi)",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
-    },
-    {
-      "menuId": "rst_090",
-      "menuName": "Nasi Sarapan",
-      "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
-      "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
+      "unitCostHPP": 10480,
+      "totalCookedCost": 262000,
+      "totalSoldCost": 178160,
       "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
+      "lastCookedAt": "Hari ini, 09:00"
     },
     {
-      "menuId": "rst_091",
-      "menuName": "Sop Buntut",
+      "menuId": "mkn_2",
+      "menuName": "Nasi Goreng Spesial Sate",
       "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
+      "cookedQty": 21,
+      "soldQty": 15,
       "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
+      "unitCostHPP": 7480,
+      "totalCookedCost": 157080,
+      "totalSoldCost": 112200,
       "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
+      "lastCookedAt": "Hari ini, 09:00"
     },
     {
-      "menuId": "rst_092",
-      "menuName": "Indomie Double Plus Telur",
+      "menuId": "mkn_3",
+      "menuName": "Mie Tek-Tek Goreng Katendjo",
       "category": "Makanan",
-      "cookedQty": 0,
-      "soldQty": 0,
+      "cookedQty": 15,
+      "soldQty": 10,
       "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
-      "totalSoldCost": 0,
+      "unitCostHPP": 6140,
+      "totalCookedCost": 92100,
+      "totalSoldCost": 61400,
       "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
+      "lastCookedAt": "Hari ini, 09:00"
     },
     {
-      "menuId": "rst_093",
-      "menuName": "Indomie",
+      "menuId": "mkn_4",
+      "menuName": "Mix Platter Mahasiswa",
       "category": "Makanan",
-      "cookedQty": 0,
+      "cookedQty": 6,
       "soldQty": 0,
       "wasteQty": 0,
-      "unitCostHPP": 0,
-      "totalCookedCost": 0,
+      "unitCostHPP": 8000,
+      "totalCookedCost": 48000,
       "totalSoldCost": 0,
       "totalWasteCost": 0,
-      "lastCookedAt": "Belum dimasak"
+      "lastCookedAt": "Hari ini, 09:00"
     }
   ],
   "promos": [
