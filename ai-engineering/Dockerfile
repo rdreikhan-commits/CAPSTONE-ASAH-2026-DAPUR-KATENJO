@@ -1,0 +1,12 @@
+# Alternatif deploy (mis. Hugging Face Spaces / Railway). Render cukup pakai render.yaml.
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements-api.txt .
+RUN pip install --no-cache-dir -r requirements-api.txt
+COPY src ./src
+COPY api ./api
+COPY models ./models
+COPY config ./config
+ENV PORT=7860
+EXPOSE 7860
+CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT}"]

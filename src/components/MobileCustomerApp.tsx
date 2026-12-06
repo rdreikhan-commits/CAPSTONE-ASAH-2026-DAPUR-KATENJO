@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { formatRupiah } from '../lib/accounting';
 import { DEFAULT_TABLES } from '../lib/tables';
+import { MenuRecommendations } from './MenuRecommendations';
 import type { AppState, Customer, MenuItem } from '../types';
 
 interface MobileCustomerAppProps {
@@ -299,16 +300,6 @@ export function MobileCustomerApp({
                   </span>
                 )}
               </button>
-              {onOpenAdmin && (
-                <button
-                  type="button"
-                  onClick={onOpenAdmin}
-                  title="Login Manajemen / Staf"
-                  className="w-9 h-9 rounded-full bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-600 transition"
-                >
-                  <Settings className="w-4 h-4" />
-                </button>
-              )}
             </div>
           </div>
         </header>
@@ -721,6 +712,16 @@ export function MobileCustomerApp({
                     ))}
                   </div>
                 )}
+
+                <MenuRecommendations
+                  cart={cart}
+                  menus={state.menus}
+                  onAdd={addItem}
+                  onSwap={(fromId, toId) => {
+                    decItem(fromId);
+                    addItem(toId);
+                  }}
+                />
 
                 <div className="pt-2 border-t border-stone-200 space-y-2.5">
                   {loggedInCustomer ? (

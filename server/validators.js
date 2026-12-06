@@ -64,6 +64,14 @@ export const dsPredictionSchema = Joi.object({
     .optional(),
 });
 
+export const menuRecommendationSchema = Joi.object({
+  menuIds: Joi.array().items(Joi.string().trim().max(64)).min(1).max(50).required().messages({
+    'array.min': 'Keranjang minimal berisi 1 menu.',
+    'any.required': 'menuIds wajib diisi.',
+  }),
+  limit: Joi.number().integer().min(1).max(6).default(3),
+});
+
 export function validateBody(schema) {
   return (req, res, next) => {
     const { error, value } = schema.validate(req.body, {

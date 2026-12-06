@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { createRequire } from 'node:module';
 
 function buildOperationalContext(state) {
   const topMenus = [...(state.menus || [])]
@@ -115,4 +116,90 @@ export function computeDataSciencePredictions(state) {
     demandForecast,
     restockAlerts,
   };
+}
+
+// ================= Rekomendasi Menu (model tim AI Engineering) =================
+// Model dilatih dari nama item Olsera, sedangkan aplikasi memakai id menu sendiri.
+// ai-engineering/config/menu_mapping.json menghubungkan keduanya.
+const requireJson = createRequire(import.meta.url);
+let menuMapping = null;
+
+function getMenuMapping() {
+  if (menuMapping) return menuMapping;
+  const { mapping } = requireJson('../ai-engineering/config/menu_mapping.json');
+  const appToOlsera = new Map();
+  const olseraToApp = new Map();
+  for (const row of mapping) {
+    appToOlsera.set(row.app_menu_id, row.olsera_items);
+    for (const name of row.olsera_items) {
+      if (!olseraToApp.has(name)) olseraToApp.set(name, row.app_menu_id);
+    }
+  }
+  menuMapping = { appToOlsera, olseraToApp };
+  return menuMapping;
+}
+
+// Ganti nama item Olsera di kalimat alasan (mis. "AYAM GORENG - BOILER") dengan nama menu di aplikasi
+function toAppNames(text, olseraToApp, menuById) {
+  let out = String(text || '');
+  const names = [...olseraToApp.keys()].filter((n) => out.includes(n)).sort((a, b) => b.length - a.length);
+  for (const n of names) {
+    const menu = menuById.get(olseraToApp.get(n));
+    if (menu) out = out.split(n).join(menu.name);
+  }
+  return out;
+}
+
+/**
+ * Ambil saran menu untuk isi keranjang.
+ * Tidak pernah melempar error: bila layanan AI mati/lambat, kembalikan daftar kosong
+ * supaya proses checkout pelanggan tidak terganggu.
+ */
+export async function getMenuRecommendations({ menuIds, limit = 3, menus }) {
+  const empty = (source) => ({ items: [], upgrades: [], source });
+  const baseUrl = (process.env.AI_RECOMMENDER_URL || '').replace(/\/+$/, '');
+  if (!baseUrl) return empty('disabled');
+
+  const { appToOlsera, olseraToApp } = getMenuMapping();
+  const cartIds = [...new Set(menuIds)];
+  const cartOlsera = cartIds.map((id) => appToOlsera.get(id)?.[0]).filter(Boolean);
+  if (cartOlsera.length === 0) return empty('no_mapping');
+
+  const menuById = new Map(menus.map((m) => [m.id, m]));
+  const usable = (id) => id && !cartIds.includes(id) && menuById.get(id)?.available;
+
+  try {
+    const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
+    const { data } = await axios.post(
+      `${baseUrl}/api/v1/recommendations`,
+      { cart_items: cartOlsera, limit: Math.min(10, limit + 5) },
+      { headers, timeout: Number(process.env.AI_RECOMMENDER_TIMEOUT_MS || 4000) }
+    );
+
+    const items = [];
+    for (const rec of data.recommendations || []) {
+      const id = olseraToApp.get(rec.product_name);
+      if (!usable(id) || items.some((x) => x.menuId === id)) continue;
+      items.push({
+        menuId: id,
+        name: menuById.get(id).name,
+        reason: toAppNames(rec.reason, olseraToApp, menuById),
+        type: rec.recommendation_type,
+      });
+      if (items.length >= limit) break;
+    }
+
+    const upgrades = (data.upgrades || [])
+      .map((u) => ({
+        fromMenuId: olseraToApp.get(u.from_item),
+        toMenuId: olseraToApp.get(u.to_item),
+        reason: u.reason,
+      }))
+      .filter((u) => cartIds.includes(u.fromMenuId) && usable(u.toMenuId));
+
+    return { items, upgrades, source: data.model_version || 'ai-recommender' };
+  } catch (err) {
+    console.warn('[menu-recommendations] layanan AI tidak tersedia:', err.message);
+    return empty('unavailable');
+  }
 }
