@@ -34,7 +34,7 @@ test('Double Declining Balance schedule stops at residual value', () => {
 test('Seed state has synchronized company datasets, valid recipes, and balanced ledger', () => {
   const state = createInitialState();
   assert.equal(state.ingredients.length, 92);
-  assert.equal(state.menus.length, 76);
+  assert.equal(state.menus.length, 163);
   assert.equal(state.promos.length, 2);
   assert.equal(state.fixedAssets.length, 5);
   assert.equal(state.employees.length, 6);
