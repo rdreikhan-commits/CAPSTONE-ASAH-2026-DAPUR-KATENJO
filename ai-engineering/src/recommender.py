@@ -19,6 +19,20 @@ import numpy as np
 from scipy import sparse
 
 STAPLES = {"NASI PUTIH"}  # pelengkap wajib; tidak direkomendasikan karena hampir selalu dipesan
+NON_MENU = {"ES", "ES BATU", "CIKI"}  # tambahan/barang titipan, bukan menu yang layak disarankan
+NON_MENU_PREFIX = ("ADDITIONAL",)     # mis. "ADDITIONAL JUS", "ADDITIONAL JUS MANGGA"
+
+
+def is_recommendable(item: str) -> bool:
+    return item not in STAPLES and item not in NON_MENU and not item.startswith(NON_MENU_PREFIX)
+
+
+def active_items(baskets_with_time, end, days=60):
+    """Menu yang terjual dalam `days` hari sebelum `end` (menu musiman/berhenti dijual otomatis keluar)."""
+    import pandas as pd
+    end = pd.Timestamp(end)
+    start = end - pd.Timedelta(days=days)
+    return {i for t, items in baskets_with_time if start <= t < end for i in items}
 
 
 @dataclass
@@ -33,6 +47,7 @@ class Rec:
 class _Base:
     min_item_count: int = 5          # item harus muncul >= n order di data latih agar jadi kandidat
     exclude: set = field(default_factory=lambda: set(STAPLES))
+    allowed: set | None = None        # bila di-set, hanya menu di sini yang boleh disarankan (menu aktif)
     ignore_staple_context: bool = True  # NASI PUTIH di keranjang tidak dipakai sebagai pemicu
 
     def _ctx(self, context):
@@ -44,7 +59,8 @@ class _Base:
         self.n_orders_ = len(baskets)
         self.item_count_ = Counter(i for b in baskets for i in set(b))
         self.candidates_ = {i for i, c in self.item_count_.items()
-                            if c >= self.min_item_count and i not in self.exclude}
+                            if c >= self.min_item_count and i not in self.exclude and is_recommendable(i)
+                            and (self.allowed is None or i in self.allowed)}
         self.popular_ = [i for i, _ in self.item_count_.most_common() if i in self.candidates_]
 
     def _fill_popular(self, recs, context, k):

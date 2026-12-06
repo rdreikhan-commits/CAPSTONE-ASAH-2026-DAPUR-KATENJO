@@ -1,0 +1,753 @@
+{
+  "keterangan": "Pemetaan menu aplikasi (id) <-> nama item Olsera yang dipakai model rekomendasi",
+  "mapping": [
+    {
+      "app_menu_id": "des_7",
+      "app_menu_name": "Pisang Goreng Katenjo",
+      "olsera_items": [
+        "PISANG GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "des_8",
+      "app_menu_name": "Tahu Lada Garam",
+      "olsera_items": [
+        "TAHU LADA GARAM"
+      ]
+    },
+    {
+      "app_menu_id": "cof_1",
+      "app_menu_name": "V.60 Lokal",
+      "olsera_items": [
+        "V60"
+      ]
+    },
+    {
+      "app_menu_id": "cof_3",
+      "app_menu_name": "Vietnam Drip",
+      "olsera_items": [
+        "VIETNAM DRIP - HOT",
+        "VIETNAM DRIP - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "cof_4",
+      "app_menu_name": "Espresso",
+      "olsera_items": [
+        "ESPRESSO"
+      ]
+    },
+    {
+      "app_menu_id": "cof_5",
+      "app_menu_name": "Kopi Susu Classic",
+      "olsera_items": [
+        "KOPI SUSU CLASSIC - HOT",
+        "KOPI SUSU CLASSIC - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "cof_6",
+      "app_menu_name": "Americano",
+      "olsera_items": [
+        "AMERICANO - HOT"
+      ]
+    },
+    {
+      "app_menu_id": "cof_8",
+      "app_menu_name": "Kopi Susu Gula Aren",
+      "olsera_items": [
+        "KOPI SUSU GULA AREN - HOT",
+        "KOPI SUSU GULA AREN - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "cof_11",
+      "app_menu_name": "Kopsus Vanilla",
+      "olsera_items": [
+        "KOPI SUSU VANILLA - HOT",
+        "KOPI SUSU VANILLA - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "cof_12",
+      "app_menu_name": "Kopi Susu Hazelnut",
+      "olsera_items": [
+        "KOPI SUSU HAZELNUT - HOT",
+        "KOPI SUSU HAZELNUT - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "cof_14",
+      "app_menu_name": "Moccacino",
+      "olsera_items": [
+        "MOCHACCINO - HOT",
+        "MOCHACCINO - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "cof_15",
+      "app_menu_name": "Cappuccino",
+      "olsera_items": [
+        "CAPPUCINO - HOT",
+        "CAPPUCINO - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_1",
+      "app_menu_name": "Matcha Latte",
+      "olsera_items": [
+        "MATCHA"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_2",
+      "app_menu_name": "Red Velvet Milk",
+      "olsera_items": [
+        "RED VELVET - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_4",
+      "app_menu_name": "Chocolate Hazelnut",
+      "olsera_items": [
+        "CHOCOHAZELNUT - HOT",
+        "CHOCOHAZELNUT - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_5",
+      "app_menu_name": "Chocoberry",
+      "olsera_items": [
+        "CHOCOBERRY - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_6",
+      "app_menu_name": "Choco Banana",
+      "olsera_items": [
+        "CHOCO BANANA - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "jui_1",
+      "app_menu_name": "Mangga Juice",
+      "olsera_items": [
+        "JUS MANGGA"
+      ]
+    },
+    {
+      "app_menu_id": "jui_2",
+      "app_menu_name": "Strawberry Juice Fresh",
+      "olsera_items": [
+        "JUS STRAWBERRY"
+      ]
+    },
+    {
+      "app_menu_id": "jui_3",
+      "app_menu_name": "Es Jeruk Peras",
+      "olsera_items": [
+        "MINUMAN JERUK - DINGIN"
+      ]
+    },
+    {
+      "app_menu_id": "tea_1",
+      "app_menu_name": "Es Teh Manis",
+      "olsera_items": [
+        "TEH MANIS - HOT",
+        "TEH MANIS - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "tea_2",
+      "app_menu_name": "Ice Lemon Tea",
+      "olsera_items": [
+        "LEMON TEA - HOT",
+        "LEMON TEA - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "tea_3",
+      "app_menu_name": "Lychee Tea",
+      "olsera_items": [
+        "LYCHEE TEA - HOT",
+        "LYCHEE TEA - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "tea_4",
+      "app_menu_name": "Strawberry Tea",
+      "olsera_items": [
+        "STRAWBERRY TEA - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "tea_5",
+      "app_menu_name": "Peach Tea",
+      "olsera_items": [
+        "PEACH TEA - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "mck_1",
+      "app_menu_name": "Redpresso",
+      "olsera_items": [
+        "REDPRESSO"
+      ]
+    },
+    {
+      "app_menu_id": "mck_2",
+      "app_menu_name": "Mazagran",
+      "olsera_items": [
+        "MAZAGRAN"
+      ]
+    },
+    {
+      "app_menu_id": "mck_3",
+      "app_menu_name": "Peach Punch",
+      "olsera_items": [
+        "PEACH PUNCH"
+      ]
+    },
+    {
+      "app_menu_id": "mck_4",
+      "app_menu_name": "Blue Ocean",
+      "olsera_items": [
+        "BLUE OCEAN"
+      ]
+    },
+    {
+      "app_menu_id": "mck_5",
+      "app_menu_name": "Starry Night",
+      "olsera_items": [
+        "STARRY NIGHT"
+      ]
+    },
+    {
+      "app_menu_id": "mck_6",
+      "app_menu_name": "Licia Rosa",
+      "olsera_items": [
+        "LICIA ROSA"
+      ]
+    },
+    {
+      "app_menu_id": "mck_7",
+      "app_menu_name": "Mangoon",
+      "olsera_items": [
+        "MANGOON"
+      ]
+    },
+    {
+      "app_menu_id": "cof_2",
+      "app_menu_name": "Kopi Tubruk",
+      "olsera_items": [
+        "TUBRUK"
+      ]
+    },
+    {
+      "app_menu_id": "cof_7",
+      "app_menu_name": "Ice Americano",
+      "olsera_items": [
+        "AMERICANO - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "cof_10",
+      "app_menu_name": "Kopsus Karamel",
+      "olsera_items": [
+        "KOPI SUSU SALTED CARAMEL - ICE",
+        "KOPI SUSU SALTED CARAMEL - HOT"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_3",
+      "app_menu_name": "Chocolate Milk",
+      "olsera_items": [
+        "CHOCOLATE - ICE",
+        "CHOCOLATE - HOT"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_7",
+      "app_menu_name": "Milky Strawberry",
+      "olsera_items": [
+        "STRAWBERRY MILKY - ICE"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_9",
+      "app_menu_name": "Taro Latte",
+      "olsera_items": [
+        "TARO - ICE",
+        "TARO - HOT"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_10",
+      "app_menu_name": "Thaitea Creamy",
+      "olsera_items": [
+        "THAITEA"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_11",
+      "app_menu_name": "Greentea Creamy",
+      "olsera_items": [
+        "GREENTEA"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_12",
+      "app_menu_name": "Mango Yakult",
+      "olsera_items": [
+        "MILKY YAKULT - MANGO"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_13",
+      "app_menu_name": "Strawberry Yakult",
+      "olsera_items": [
+        "MILKY YAKULT - STRAWBERRY"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_14",
+      "app_menu_name": "Lychee Yakult",
+      "olsera_items": [
+        "MILKY YAKULT - LYCHEE"
+      ]
+    },
+    {
+      "app_menu_id": "mlk_15",
+      "app_menu_name": "Lemon Yakult",
+      "olsera_items": [
+        "MILKY YAKULT - LEMON"
+      ]
+    },
+    {
+      "app_menu_id": "jui_4",
+      "app_menu_name": "Guava Juice",
+      "olsera_items": [
+        "JUS JAMBU"
+      ]
+    },
+    {
+      "app_menu_id": "jui_5",
+      "app_menu_name": "Melon Juice",
+      "olsera_items": [
+        "JUS MELON"
+      ]
+    },
+    {
+      "app_menu_id": "jui_6",
+      "app_menu_name": "Sirsak Juice",
+      "olsera_items": [
+        "JUS SIRSAK"
+      ]
+    },
+    {
+      "app_menu_id": "jui_7",
+      "app_menu_name": "Dragon Fruits Juice",
+      "olsera_items": [
+        "JUS BUAH NAGA"
+      ]
+    },
+    {
+      "app_menu_id": "jui_8",
+      "app_menu_name": "Alpukat Juice",
+      "olsera_items": [
+        "JUS ALPUKAT"
+      ]
+    },
+    {
+      "app_menu_id": "mck_8",
+      "app_menu_name": "Lemon Squash",
+      "olsera_items": [
+        "SQUASH"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_47",
+      "app_menu_name": "Nasi Putih",
+      "olsera_items": [
+        "NASI PUTIH"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_8",
+      "app_menu_name": "Pepes Ayam",
+      "olsera_items": [
+        "PEPES AYAM"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_11",
+      "app_menu_name": "Pepes Ikan",
+      "olsera_items": [
+        "PEPES IKAN MAS/NILA"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_5",
+      "app_menu_name": "Sate Ayam Maranggi",
+      "olsera_items": [
+        "SATE MARANGGI AYAM"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_36",
+      "app_menu_name": "Gudeg",
+      "olsera_items": [
+        "GUDEG NANGKA - RAMES",
+        "GUDEG NANGKA - PORSI",
+        "GUDEG NANGKA - LENGKAP"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_45",
+      "app_menu_name": "Jukut Goreng",
+      "olsera_items": [
+        "JUKUT GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_34",
+      "app_menu_name": "Tumis Toge Tahu",
+      "olsera_items": [
+        "TUMIS TOGE TAHU - RAMES",
+        "TUMIS TOGE TAHU - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_40",
+      "app_menu_name": "Tumis Paria",
+      "olsera_items": [
+        "PARIA - RAMES",
+        "PARIA - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_32",
+      "app_menu_name": "Terong Balado",
+      "olsera_items": [
+        "TERONG BALADO - RAMES",
+        "TERONG BALADO - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_33",
+      "app_menu_name": "Kiciwis",
+      "olsera_items": [
+        "KICIWIS - RAMES",
+        "KICIWIS - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_38",
+      "app_menu_name": "Sambel Goreng Kentang",
+      "olsera_items": [
+        "SAMBAL GORENG KENTANG - RAMES",
+        "SAMBAL GORENG KENTANG - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_31",
+      "app_menu_name": "Tumis Waluh",
+      "olsera_items": [
+        "TUMIS WALUH - RAMES",
+        "TUMIS WALUH - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_35",
+      "app_menu_name": "Usus Ayam Bumbu Kuning",
+      "olsera_items": [
+        "USUS AYAM BUMBU KUNING - RAMES",
+        "USUS AYAM BUMBU KUNING - PORSI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_46",
+      "app_menu_name": "Kol Goreng",
+      "olsera_items": [
+        "KOL GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_42",
+      "app_menu_name": "Karedok Leunca",
+      "olsera_items": [
+        "KAREDOK DAN PENCOK - KAREDOK LEUNCA"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_10",
+      "app_menu_name": "Ayam Pejantan Goreng",
+      "olsera_items": [
+        "AYAM GORENG - PEJANTAN"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_7",
+      "app_menu_name": "Ayam Boiler Goreng",
+      "olsera_items": [
+        "AYAM GORENG - BOILER"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_6",
+      "app_menu_name": "Ayam Boiler Bakar",
+      "olsera_items": [
+        "AYAM BAKAR - BOILER"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_9",
+      "app_menu_name": "Ayam Pejantan Bakar",
+      "olsera_items": [
+        "AYAM BAKAR - PEJANTAN"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_23",
+      "app_menu_name": "Gepuk",
+      "olsera_items": [
+        "GEPUK"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_24",
+      "app_menu_name": "Babat Goreng",
+      "olsera_items": [
+        "BABAT GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_25",
+      "app_menu_name": "Tambusu Goreng",
+      "olsera_items": [
+        "TAMBUSU GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_76",
+      "app_menu_name": "Paru Goreng",
+      "olsera_items": [
+        "PARU GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_26",
+      "app_menu_name": "Mendoan",
+      "olsera_items": [
+        "MENDOAN"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_28",
+      "app_menu_name": "Perkedel Jagung / Kentang",
+      "olsera_items": [
+        "PERKEDEL KENTANG",
+        "PREKEDEL JAGUNG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_27",
+      "app_menu_name": "Tahu / Tempe Goreng",
+      "olsera_items": [
+        "TAHU GORENG",
+        "TEMPE GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_79",
+      "app_menu_name": "Bakwan Jagung",
+      "olsera_items": [
+        "BAKWAN JAGUNG"
+      ]
+    },
+    {
+      "app_menu_id": "des_10",
+      "app_menu_name": "Kentang Goreng",
+      "olsera_items": [
+        "KENTANG GORENG"
+      ]
+    },
+    {
+      "app_menu_id": "des_11",
+      "app_menu_name": "Cemilan Katenjo",
+      "olsera_items": [
+        "MACAM CEMILAN KATENJO"
+      ]
+    },
+    {
+      "app_menu_id": "des_13",
+      "app_menu_name": "Tahu Walik / Somay",
+      "olsera_items": [
+        "SIOMAY",
+        "TAHU WALIK"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_51",
+      "app_menu_name": "Nasi Goreng Katenjo",
+      "olsera_items": [
+        "NASI GORENG KATENDJO"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_50",
+      "app_menu_name": "Nasi Goreng Seafood",
+      "olsera_items": [
+        "NASI GORENG SEAFOOD"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_57",
+      "app_menu_name": "Nasi Ayam Sambal Matah",
+      "olsera_items": [
+        "NASI AYAM - SAMBAL MATAH"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_54",
+      "app_menu_name": "Nasi Telur Hongkong",
+      "olsera_items": [
+        "NASI TELUR HONGKONG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_53",
+      "app_menu_name": "Nasi Goreng Hongkong",
+      "olsera_items": [
+        "NASI GORENG HONGKONG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_52",
+      "app_menu_name": "Nasi Goreng Katempo",
+      "olsera_items": [
+        "NASI GORENG KATEMPO"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_48",
+      "app_menu_name": "Mie Goreng Seafood",
+      "olsera_items": [
+        "MIE GORENG SEAFOOD"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_49",
+      "app_menu_name": "Mie Goreng Katenjo",
+      "olsera_items": [
+        "MIE GORENG KATENDJO"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_55",
+      "app_menu_name": "Nasi Ayam Sambal Mangga",
+      "olsera_items": [
+        "NASI AYAM - SAMBAL MANGGA"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_56",
+      "app_menu_name": "Nasi Ayam Saus Tartar",
+      "olsera_items": [
+        "NASI AYAM - SAUS TARTAR"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_13",
+      "app_menu_name": "Impun Goreng",
+      "olsera_items": [
+        "IMPUN GORENG - PORSI",
+        "IMPUN GORENG - RAMES"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_15",
+      "app_menu_name": "Ikan Nila Bumbu Kuning",
+      "olsera_items": [
+        "IKAN BUMBU KUNING"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_14",
+      "app_menu_name": "Ikan Nila Bakar",
+      "olsera_items": [
+        "IKAN BAKAR NILA"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_12",
+      "app_menu_name": "Ikan Goreng Nila",
+      "olsera_items": [
+        "IKAN GORENG - NILA"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_16",
+      "app_menu_name": "Ikan Nila Semur",
+      "olsera_items": [
+        "SEMUR IKAN"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_37",
+      "app_menu_name": "Telur Gudeg",
+      "olsera_items": [
+        "TELUR GUDEG"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_29",
+      "app_menu_name": "Telur Kriuk",
+      "olsera_items": [
+        "TELUR DADAR KRIUK"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_30",
+      "app_menu_name": "Telur Balado",
+      "olsera_items": [
+        "BALADO TELUR"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_19",
+      "app_menu_name": "Soto Ayam",
+      "olsera_items": [
+        "SOTO SARAPAN - AYAM"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_18",
+      "app_menu_name": "Soto Sapi",
+      "olsera_items": [
+        "SOTO SARAPAN - SAPI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_17",
+      "app_menu_name": "Sop Buntut",
+      "olsera_items": [
+        "SOP BUNTUT"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_86",
+      "app_menu_name": "Mie Indomie Double Telor",
+      "olsera_items": [
+        "INDOMIE DOUBLE PLUS TELUR"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_84",
+      "app_menu_name": "Mie Indomie Polos",
+      "olsera_items": [
+        "INDOMIE"
+      ]
+    }
+  ]
+}

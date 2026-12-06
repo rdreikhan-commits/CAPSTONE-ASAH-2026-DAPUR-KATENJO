@@ -5,10 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { createInitialState } from './defaultState.js';
-import { computeDataSciencePredictions, generateGenAiInsight } from './aiService.js';
+import { computeDataSciencePredictions, generateGenAiInsight, getMenuRecommendations } from './aiService.js';
 import {
   aiPromptSchema,
   dsPredictionSchema,
+  menuRecommendationSchema,
   stateSchema,
   uploadImageSchema,
   validateBody,
@@ -150,6 +151,21 @@ v1.post('/ai/recommendations', validateBody(aiPromptSchema), async (req, res, ne
     const nextHistory = [entry, ...(state.aiHistory || [])].slice(0, 30);
     await saveDb({ ...state, aiHistory: nextHistory });
     res.json({ ok: true, item: entry, history: nextHistory });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Rekomendasi menu "sering dipesan bersama" + upgrade varian (model tim AI Engineering, layanan Python terpisah)
+v1.post('/ai/menu-recommendations', validateBody(menuRecommendationSchema), async (req, res, next) => {
+  try {
+    const state = await ensureDb();
+    const result = await getMenuRecommendations({
+      menuIds: req.body.menuIds,
+      limit: req.body.limit,
+      menus: state.menus || [],
+    });
+    res.json({ ok: true, ...result });
   } catch (err) {
     next(err);
   }

@@ -82,3 +82,11 @@ def test_api_key_required_when_configured(monkeypatch):
     ok = client.post(URL, json={"cart_items": ["X"]}, headers={"X-API-Key": "rahasia-uji"})
     assert ok.status_code == 200
     assert client.get("/health").status_code == 200   # health tetap publik
+
+
+def test_no_inactive_or_non_menu_items_recommended():
+    # Paket Ramadhan tidak dijual >60 hari; ES BATU / ADDITIONAL JUS bukan menu
+    for cart in (["PAKET RAMADHAN 1"], ["JUS MANGGA"], ["AYAM GORENG - PEJANTAN", "NASI PUTIH"]):
+        names = [x["product_name"] for x in post(cart, 10).json()["recommendations"]]
+        assert not any(n.startswith("PAKET RAMADHAN") or n.startswith("ADDITIONAL") or n in {"ES", "ES BATU"}
+                       for n in names), names

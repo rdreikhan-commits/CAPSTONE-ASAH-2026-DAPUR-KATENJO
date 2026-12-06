@@ -48,21 +48,27 @@ Konfigurasi terbaik lalu dilatih ulang di Jan–Okt dan diuji **sekali** di Nov�
 
 ## 5. Evaluasi
 **Protokol leave-one-out:** untuk setiap order uji, satu menu disembunyikan, sisa keranjang jadi konteks,
-model memberi top-K. *Hit* bila menu tersembunyi muncul di top-K. Total 2.334 kasus uji.
+model memberi top-K. *Hit* bila menu tersembunyi muncul di top-K. Total 2.324 kasus uji.
 
 | Model (test Nov–Des 2026) | Konfigurasi | HitRate@3 | HitRate@5 | HitRate@10 | Precision@5 | MRR@10 | Coverage@5 |
 |---|---|---|---|---|---|---|---|
-| **Item-kNN** | neighbors=all, shrink=10 | **0,173** | **0,238** | **0,347** | **0,048** | **0,159** | **0,71** |
-| Co-occurrence | conf×lift, min_pair=10 | 0,168 | 0,228 | 0,333 | 0,046 | 0,150 | 0,42 |
-| Popularitas | – | 0,072 | 0,125 | 0,238 | 0,025 | 0,074 | 0,04 |
+| **Item-kNN** | neighbors=all, shrink=10 | **0,174** | **0,239** | **0,349** | **0,048** | **0,160** | **0,80** |
+| Co-occurrence | conf×lift, min_pair=10 | 0,169 | 0,229 | 0,335 | 0,046 | 0,151 | 0,51 |
+| Popularitas | – | 0,073 | 0,126 | 0,241 | 0,025 | 0,074 | 0,05 |
 
 Bootstrap berpasangan (2.000×) selisih HitRate@5 di test:
-- Item-kNN − Popularitas: **+0,113** (CI95 +0,094 s.d. +0,132)
-- Co-occurrence − Popularitas: **+0,102** (CI95 +0,084 s.d. +0,121)
-- Item-kNN − Co-occurrence: **+0,011** (CI95 +0,000 s.d. +0,021), unggul tipis
+- Item-kNN − Popularitas: **+0,114** (CI95 +0,095 s.d. +0,133)
+- Co-occurrence − Popularitas: **+0,103** (CI95 +0,085 s.d. +0,121)
+- Item-kNN − Co-occurrence: **+0,011** (CI95 +0,001 s.d. +0,021), unggul tipis
+
+**Filter menu aktif (v1.1):** hanya menu yang terjual dalam **60 hari terakhir** yang boleh disarankan,
+sehingga menu musiman atau yang berhenti dijual (mis. Paket Ramadhan) otomatis keluar dan masuk lagi bila dijual kembali.
+Item non-menu (ES, ES BATU, CIKI, ADDITIONAL …) juga dikecualikan. Saat evaluasi, menu aktif dihitung dari 60 hari
+*sebelum* periode uji (tanpa mengintip data uji). Dampak: kandidat 236 → 194 menu; order Nov–Des yang mendapat saran
+menu tidak aktif turun dari 3,3% menjadi 0%; HitRate@5 tetap (0,238 → 0,239).
 
 **Model terpilih: Item-kNN.** Akurasinya setara atau sedikit lebih baik dari co-occurrence, dan menyarankan
-menu yang jauh lebih beragam (71% vs 42% menu kandidat pernah muncul di top-5). Ini penting supaya
+menu yang jauh lebih beragam (80% vs 51% menu kandidat pernah muncul di top-5). Ini penting supaya
 rekomendasi tidak selalu menyodorkan menu yang sama. Kedua model hampir dua kali lebih baik dari baseline popularitas.
 
 Cara membaca: pada ±24% kasus, menu yang benar-benar dipesan pelanggan ada di 5 saran teratas, dibanding ±13%
@@ -87,7 +93,7 @@ POST /api/v1/recommendations
 → { "recommendations": [{"product_name": "PERKEDEL KENTANG", "score": 0.18,
       "reason": "Sering muncul bersama AYAM GORENG - PEJANTAN (86 order)",
       "recommendation_type": "cross_sell"}, ...],
-    "unknown_items": [], "fallback_used": false, "model_version": "itemknn-v1-20261206" }
+    "unknown_items": [], "fallback_used": false, "model_version": "itemknn-v1.1-20261206" }
 GET  /health
 ```
 - Menu tak dikenal → dilaporkan di `unknown_items`, saran diisi menu populer (`fallback_used: true`).
@@ -132,7 +138,7 @@ python scripts/04_export_model.py work results models
 python scripts/05_upgrade_candidates.py raw work config     # lalu isi kolom approved
 python scripts/07_upgrade_evidence.py work config
 python scripts/06_build_upgrade_rules.py config "Nama Penyetuju"
-pytest -q                                                    # 12 tes API & aturan upgrade
+pytest -q                                                    # 14 tes API, aturan upgrade & filter menu aktif
 # serving
 uvicorn api.main:app --reload    # http://localhost:8000/docs
 ```

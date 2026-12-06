@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from recommender import PopularityRecommender, CooccurrenceRecommender, ItemKNNRecommender  # noqa: E402
+from recommender import PopularityRecommender, CooccurrenceRecommender, ItemKNNRecommender, active_items  # noqa: E402
 
 WORK, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
@@ -22,6 +22,11 @@ KS = (3, 5, 10)
 b = pd.read_csv(WORK / "baskets.csv", parse_dates=["t"])
 b = b[~b.is_bulk]
 B = {s: [x.split("|") for x in b.loc[b.split == s, "items"]] for s in ("train", "val", "test")}
+BT = list(zip(b["t"], b["items"].str.split("|")))
+ACTIVE_DAYS = 60
+# Menu aktif = terjual dalam 60 hari sebelum periode yang dinilai (tanpa mengintip periode itu sendiri)
+ACTIVE_VAL = active_items(BT, "2026-10-01", ACTIVE_DAYS)
+ACTIVE_TEST = active_items(BT, "2026-11-01", ACTIVE_DAYS)
 
 
 def evaluate(model, baskets, ks=KS):
@@ -48,19 +53,19 @@ def evaluate(model, baskets, ks=KS):
 
 # 1) Tuning di validasi
 grid = []
-pop = PopularityRecommender().fit(B["train"])
+pop = PopularityRecommender(allowed=ACTIVE_VAL).fit(B["train"])
 grid.append({"model": "popularity", "config": "-", **evaluate(pop, B["val"])})
 for metric, mpc in itertools.product(["confidence", "lift", "conf_x_lift"], [2, 5, 10, 20]):
-    m = CooccurrenceRecommender(metric=metric, min_pair_count=mpc).fit(B["train"])
+    m = CooccurrenceRecommender(metric=metric, min_pair_count=mpc, allowed=ACTIVE_VAL).fit(B["train"])
     grid.append({"model": "cooccurrence", "config": f"metric={metric}, min_pair={mpc}", **evaluate(m, B["val"])})
 for nn, sh in itertools.product([10, 20, 50, 0], [0, 10, 50]):
-    m = ItemKNNRecommender(n_neighbors=nn, shrink=sh).fit(B["train"])
+    m = ItemKNNRecommender(n_neighbors=nn, shrink=sh, allowed=ACTIVE_VAL).fit(B["train"])
     grid.append({"model": "item_knn", "config": f"neighbors={nn or 'all'}, shrink={sh}", **evaluate(m, B["val"])})
 # ablation: apakah NASI PUTIH sebaiknya ikut jadi konteks?
 for cls, kw in ((CooccurrenceRecommender, dict(metric="conf_x_lift", min_pair_count=10)),
                 (ItemKNNRecommender, dict(n_neighbors=50, shrink=10))):
     for ign in (True, False):
-        m = cls(ignore_staple_context=ign, **kw).fit(B["train"])
+        m = cls(ignore_staple_context=ign, allowed=ACTIVE_VAL, **kw).fit(B["train"])
         grid.append({"model": f"ablation_{m.name}", "config": f"ignore_nasi_ctx={ign}", **evaluate(m, B["val"])})
 grid = pd.DataFrame(grid)
 grid.to_csv(OUT / "tuning_val.csv", index=False)
@@ -71,14 +76,14 @@ print("Konfigurasi terbaik per model (validasi Okt 2026):")
 print(best[["config", "HitRate@5", "HitRate@10", "MRR@10", "Coverage@5"]].round(4).to_string())
 
 
-def build(model, cfg):
+def build(model, cfg, allowed=None):
     if model == "popularity":
-        return PopularityRecommender()
+        return PopularityRecommender(allowed=allowed)
     kv = dict(p.split("=") for p in cfg.split(", "))
     if model == "cooccurrence":
-        return CooccurrenceRecommender(metric=kv["metric"], min_pair_count=int(kv["min_pair"]))
+        return CooccurrenceRecommender(metric=kv["metric"], min_pair_count=int(kv["min_pair"]), allowed=allowed)
     return ItemKNNRecommender(n_neighbors=0 if kv["neighbors"] == "all" else int(kv["neighbors"]),
-                              shrink=float(kv["shrink"]))
+                              shrink=float(kv["shrink"]), allowed=allowed)
 
 
 # 2) Uji akhir: latih ulang di train+val, uji di Nov-Des
@@ -86,7 +91,7 @@ train_full = B["train"] + B["val"]
 final = []
 models = {}
 for name, row in best.iterrows():
-    m = build(name, row["config"]).fit(train_full)
+    m = build(name, row["config"], ACTIVE_TEST).fit(train_full)
     models[name] = m
     final.append({"model": name, "config": row["config"], **evaluate(m, B["test"])})
 final = pd.DataFrame(final).sort_values("HitRate@5", ascending=False)

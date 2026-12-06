@@ -68,6 +68,25 @@ export async function fetchGenAiHistory(): Promise<AiInsightRecord[]> {
   return res.data.data || [];
 }
 
+export interface MenuRecommendationResult {
+  items: Array<{ menuId: string; name: string; reason: string; type: 'cross_sell' | 'popular' }>;
+  upgrades: Array<{ fromMenuId: string; toMenuId: string; reason: string }>;
+  source: string;
+}
+
+// Rekomendasi menu "sering dipesan bersama" (model tim AI, dipanggil lewat backend)
+export async function fetchMenuRecommendations(
+  menuIds: string[],
+  limit = 3
+): Promise<MenuRecommendationResult> {
+  const res = await apiClient.post<{ ok: boolean } & MenuRecommendationResult>(
+    '/api/v1/ai/menu-recommendations',
+    { menuIds, limit },
+    { timeout: 8000 }
+  );
+  return { items: res.data.items || [], upgrades: res.data.upgrades || [], source: res.data.source };
+}
+
 export async function fetchDataSciencePredictions(): Promise<DataSciencePredictions> {
   const res = await apiClient.get<{ ok: boolean; data: DataSciencePredictions }>(
     '/api/v1/analytics/predictions'
