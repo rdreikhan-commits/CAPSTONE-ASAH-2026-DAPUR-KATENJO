@@ -1,0 +1,6 @@
+# Dependensi minimum untuk menjalankan API (deploy). Untuk melatih ulang model pakai requirements.txt
+numpy>=1.26,<3
+scipy>=1.11
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
