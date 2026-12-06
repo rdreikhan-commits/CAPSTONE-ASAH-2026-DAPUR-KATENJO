@@ -5175,5 +5175,82 @@
       "tasksDone": 3,
       "tasksTotal": 3
     }
-  ]
+  ],
+  "aiHistory": [
+    {
+      "id": "ai_1796522559530",
+      "createdAt": "2026-12-06T02:02:39.530Z",
+      "focus": "promo",
+      "prompt": "Rekomendasi promo minggu ini",
+      "provider": "Dapoer Katendjo Backend AI Service",
+      "answer": "Strategi promo untuk \"Rekomendasi promo minggu ini\": kombinasikan diskon member baru 20% dengan penukaran poin loyalitas pada menu margin tinggi (Mangga Juice (56 terjual, Rp 15000)) agar pelanggan kembali memesan."
+    }
+  ],
+  "dsInsights": {
+    "modelVersion": "katendjo-ds-ols-v1.1",
+    "generatedAt": "2026-12-06T03:14:54.866643+00:00",
+    "demandForecast": [
+      {
+        "menuId": "jui_1",
+        "menuName": "Mangga Juice",
+        "predictedQtyNext7d": 30,
+        "confidence": 0.94,
+        "trend": "naik"
+      },
+      {
+        "menuId": "jui_2",
+        "menuName": "Strawberry Juice Fresh",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      },
+      {
+        "menuId": "mkn_1",
+        "menuName": "Paket Ayam Bakar Katendjo",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      },
+      {
+        "menuId": "jui_3",
+        "menuName": "Es Jeruk Peras",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      },
+      {
+        "menuId": "tea_1",
+        "menuName": "Es Teh Manis",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      }
+    ],
+    "restockAlerts": [
+      {
+        "ingId": "bh024",
+        "ingName": "Buah Mangga Harum Manis",
+        "daysUntilEmpty": 1.7,
+        "recommendedRestockGram": 3000
+      },
+      {
+        "ingId": "bh039",
+        "ingName": "Strawberry Segar",
+        "daysUntilEmpty": 1.7,
+        "recommendedRestockGram": 2400
+      },
+      {
+        "ingId": "ds_bundcake",
+        "ingName": "Bund Cake Red Velvet / Brownies",
+        "daysUntilEmpty": 1.9,
+        "recommendedRestockGram": 500
+      },
+      {
+        "ingId": "ds_croissant",
+        "ingName": "Croissant Butter Pastry",
+        "daysUntilEmpty": 2,
+        "recommendedRestockGram": 500
+      }
+    ]
+  }
 }

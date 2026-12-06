@@ -278,6 +278,42 @@ export interface OutletSettings {
   };
 }
 
+export interface AiInsightRecord {
+  id: string;
+  createdAt: string;
+  focus: 'sales' | 'stock' | 'promo' | 'finance';
+  prompt: string;
+  provider: string;
+  answer: string;
+}
+
+export interface DataSciencePredictions {
+  modelVersion: string;
+  generatedAt: string;
+  demandForecast: Array<{
+    menuId: string;
+    menuName: string;
+    predictedQtyNext7d: number;
+    confidence: number;
+    trend: 'naik' | 'stabil' | 'turun';
+  }>;
+  restockAlerts?: Array<{
+    ingId: string;
+    ingName: string;
+    daysUntilEmpty: number;
+    recommendedRestockGram: number;
+  }>;
+}
+
+export interface DiningTable {
+  id: string;
+  code: string;
+  name: string;
+  zone: 'Lantai 1 (Indoor)' | 'Lantai 2 (Area Nugas)' | 'Semi-Outdoor' | 'Layanan Cepat';
+  capacity: number;
+  desc: string;
+}
+
 export interface AppState {
   ingredients: Ingredient[];
   menus: MenuItem[];
@@ -299,4 +335,7 @@ export interface AppState {
   otherTaxExpense: number;
   baseInitialCash: number;
   baseOwnerCapitalOffset: number;
+  aiHistory?: AiInsightRecord[];
+  dsInsights?: DataSciencePredictions;
+  tables?: DiningTable[];
 }

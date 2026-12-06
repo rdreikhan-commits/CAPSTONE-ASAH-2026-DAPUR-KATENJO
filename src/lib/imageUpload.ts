@@ -1,6 +1,8 @@
+import { uploadMenuImageApi } from './apiClient';
+
 /**
  * Resize & compress an uploaded product photo on canvas (max 640px JPEG),
- * then upload it to /api/upload-image (falling back to compressed dataUrl if offline).
+ * then upload it via Axios to /api/v1/uploads/menu-image (falling back to dataUrl if offline).
  */
 export async function processAndUploadMenuImage(file: File, menuId: string): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -38,15 +40,8 @@ export async function processAndUploadMenuImage(file: File, menuId: string): Pro
   });
 
   try {
-    const res = await fetch('/api/upload-image', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ menuId, dataUrl }),
-    });
-    if (res.ok) {
-      const json = (await res.json()) as { ok?: boolean; url?: string };
-      if (json.url) return json.url;
-    }
+    const url = await uploadMenuImageApi(menuId, dataUrl);
+    if (url) return url;
   } catch {
     // Fallback to compressed base64 dataUrl when API server is unavailable
   }

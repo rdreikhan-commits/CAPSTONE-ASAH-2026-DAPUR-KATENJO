@@ -1,9 +1,18 @@
 import express from 'express';
+import cors from 'cors';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { createInitialState } from './defaultState.js';
+import { computeDataSciencePredictions, generateGenAiInsight } from './aiService.js';
+import {
+  aiPromptSchema,
+  dsPredictionSchema,
+  stateSchema,
+  uploadImageSchema,
+  validateBody,
+} from './validators.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -19,9 +28,11 @@ async function ensureDb() {
   await fs.mkdir(DATA_DIR, { recursive: true });
   try {
     const raw = await fs.readFile(DB_FILE, 'utf-8');
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed.aiHistory)) parsed.aiHistory = [];
+    return parsed;
   } catch {
-    const initial = createInitialState();
+    const initial = { ...createInitialState(), aiHistory: [] };
     await fs.writeFile(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
     return initial;
   }
@@ -33,18 +44,67 @@ async function saveDb(state) {
 }
 
 const app = express();
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
+  : true;
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: '6mb' }));
 app.use('/uploads', express.static(UPLOADS_DIR));
 
-app.post('/api/upload-image', async (req, res) => {
+// ================= API v1 ROUTER (Konvensi RESTful /api/v1/resource) =================
+const v1 = express.Router();
+
+v1.get('/health', (_req, res) => {
+  res.json({
+    ok: true,
+    version: 'v1',
+    service: 'dapoer-katendjo-api',
+    features: ['joi-validation', 'genai-backend', 'data-science-analytics'],
+  });
+});
+
+v1.get('/state', async (_req, res, next) => {
   try {
-    const { menuId, dataUrl } = req.body || {};
-    if (typeof dataUrl !== 'string') {
-      return res.status(400).json({ error: 'Data gambar tidak valid' });
-    }
+    const state = await ensureDb();
+    res.json(state);
+  } catch (err) {
+    next(err);
+  }
+});
+
+v1.put('/state', validateBody(stateSchema), async (req, res, next) => {
+  try {
+    await saveDb(req.body);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+v1.get('/menus', async (_req, res, next) => {
+  try {
+    const state = await ensureDb();
+    res.json({ ok: true, count: state.menus.length, data: state.menus });
+  } catch (err) {
+    next(err);
+  }
+});
+
+v1.get('/orders', async (_req, res, next) => {
+  try {
+    const state = await ensureDb();
+    res.json({ ok: true, count: state.orders.length, data: state.orders });
+  } catch (err) {
+    next(err);
+  }
+});
+
+v1.post('/uploads/menu-image', validateBody(uploadImageSchema), async (req, res, next) => {
+  try {
+    const { menuId, dataUrl } = req.body;
     const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
     if (!match) {
-      return res.status(400).json({ error: 'Format gambar harus PNG, JPG, atau WebP' });
+      return res.status(400).json({ ok: false, error: 'Format gambar tidak valid.' });
     }
     const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
     const buffer = Buffer.from(match[2], 'base64');
@@ -54,43 +114,121 @@ app.post('/api/upload-image', async (req, res) => {
     await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
     res.json({ ok: true, url: `/uploads/${filename}` });
   } catch (err) {
-    res.status(500).json({ error: 'Gagal menyimpan foto menu', detail: String(err) });
+    next(err);
   }
 });
 
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'dapoer-katendjo-erp' });
-});
-
-app.get('/api/state', async (_req, res) => {
+// Layanan Gen AI (Hanya diakses lewat Backend, hasil tersimpan di DB)
+v1.post('/ai/recommendations', validateBody(aiPromptSchema), async (req, res, next) => {
   try {
     const state = await ensureDb();
-    res.json(state);
+    const { prompt, focus, simulateError } = req.body;
+    const result = await generateGenAiInsight({ prompt, focus, state, simulateError });
+    const entry = {
+      id: `ai_${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      focus,
+      prompt,
+      provider: result.provider,
+      answer: result.answer,
+    };
+    const nextHistory = [entry, ...(state.aiHistory || [])].slice(0, 30);
+    await saveDb({ ...state, aiHistory: nextHistory });
+    res.json({ ok: true, item: entry, history: nextHistory });
   } catch (err) {
-    res.status(500).json({ error: 'Gagal membaca database', detail: String(err) });
+    next(err);
   }
 });
 
-app.put('/api/state', async (req, res) => {
+v1.get('/ai/history', async (_req, res, next) => {
   try {
-    if (!req.body || typeof req.body !== 'object' || !Array.isArray(req.body.menus)) {
-      return res.status(400).json({ error: 'Payload state tidak valid' });
-    }
-    await saveDb(req.body);
-    res.json({ ok: true });
+    const state = await ensureDb();
+    res.json({ ok: true, data: state.aiHistory || [] });
   } catch (err) {
-    res.status(500).json({ error: 'Gagal menyimpan state', detail: String(err) });
+    next(err);
   }
 });
 
-app.post('/api/reset', async (_req, res) => {
+// Integrasi Hasil Tim Data Science
+v1.get('/analytics/predictions', async (_req, res, next) => {
   try {
-    const fresh = createInitialState();
+    const state = await ensureDb();
+    const predictions = computeDataSciencePredictions(state);
+    res.json({ ok: true, data: predictions });
+  } catch (err) {
+    next(err);
+  }
+});
+
+v1.post('/analytics/predictions', validateBody(dsPredictionSchema), async (req, res, next) => {
+  try {
+    const state = await ensureDb();
+    const dsInsights = {
+      ...req.body,
+      generatedAt: req.body.generatedAt || new Date().toISOString(),
+    };
+    await saveDb({ ...state, dsInsights });
+    res.json({ ok: true, data: dsInsights });
+  } catch (err) {
+    next(err);
+  }
+});
+
+v1.post('/reset', async (_req, res, next) => {
+  try {
+    const fresh = { ...createInitialState(), aiHistory: [] };
     await saveDb(fresh);
     res.json(fresh);
   } catch (err) {
-    res.status(500).json({ error: 'Gagal mereset database', detail: String(err) });
+    next(err);
   }
+});
+
+app.use('/api/v1', v1);
+
+// Legacy aliases untuk kompatibilitas mundur
+app.get('/api/health', (req, res) => res.redirect(307, '/api/v1/health'));
+app.get('/api/state', (req, res) => res.redirect(307, '/api/v1/state'));
+app.put('/api/state', validateBody(stateSchema), async (req, res, next) => {
+  try {
+    await saveDb(req.body);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+app.post('/api/upload-image', validateBody(uploadImageSchema), async (req, res, next) => {
+  try {
+    const { menuId, dataUrl } = req.body;
+    const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
+    const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+    const buffer = Buffer.from(match[2], 'base64');
+    const safeId = String(menuId || 'menu').replace(/[^a-zA-Z0-9_-]/g, '');
+    const filename = `menu-${safeId}-${Date.now()}.${ext}`;
+    await fs.mkdir(UPLOADS_DIR, { recursive: true });
+    await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
+    res.json({ ok: true, url: `/uploads/${filename}` });
+  } catch (err) {
+    next(err);
+  }
+});
+app.post('/api/reset', async (_req, res, next) => {
+  try {
+    const fresh = { ...createInitialState(), aiHistory: [] };
+    await saveDb(fresh);
+    res.json(fresh);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Global Error Handler (Keandalan pesan error API & Gen AI)
+app.use((err, _req, res, _next) => {
+  const status = err.statusCode || 500;
+  res.status(status).json({
+    ok: false,
+    error: err.message || 'Terjadi kesalahan pada server.',
+  });
 });
 
 if (!isDev) {
@@ -113,7 +251,7 @@ app.listen(API_PORT, '0.0.0.0', () => {
     const child = spawn(viteBin, ['vite'], {
       cwd: ROOT_DIR,
       stdio: 'inherit',
-      shell: true,
+      shell: false,
     });
     child.on('exit', (code) => process.exit(code ?? 0));
   }

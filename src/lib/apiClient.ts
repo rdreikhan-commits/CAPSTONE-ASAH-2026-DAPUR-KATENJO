@@ -1,0 +1,76 @@
+/// <reference types="vite/client" />
+import axios from 'axios';
+import type { AiInsightRecord, AppState, DataSciencePredictions } from '../types';
+
+const baseURL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+
+export const apiClient = axios.create({
+  baseURL,
+  timeout: 15000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+export function extractApiError(err: unknown, fallback = 'Terjadi kesalahan jaringan.'): string {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data as
+      | { error?: string; details?: string[] }
+      | undefined;
+    if (data?.details && data.details.length > 0) {
+      return `${data.error || 'Validasi gagal'}: ${data.details.join('; ')}`;
+    }
+    if (data?.error) return data.error;
+    if (err.code === 'ECONNABORTED') return 'Waktu tunggu server habis (timeout).';
+    if (!err.response) return 'Server backend tidak dapat dihubungi.';
+  }
+  if (err instanceof Error) return err.message;
+  return fallback;
+}
+
+export async function fetchAppState(): Promise<AppState> {
+  const res = await apiClient.get<AppState>('/api/v1/state');
+  return res.data;
+}
+
+export async function saveAppState(nextState: AppState): Promise<void> {
+  await apiClient.put('/api/v1/state', nextState);
+}
+
+export async function resetAppState(): Promise<AppState> {
+  const res = await apiClient.post<AppState>('/api/v1/reset');
+  return res.data;
+}
+
+export async function uploadMenuImageApi(menuId: string, dataUrl: string): Promise<string> {
+  const res = await apiClient.post<{ ok: boolean; url: string }>('/api/v1/uploads/menu-image', {
+    menuId,
+    dataUrl,
+  });
+  return res.data.url;
+}
+
+export async function requestGenAiRecommendation(params: {
+  prompt: string;
+  focus: 'sales' | 'stock' | 'promo' | 'finance';
+  simulateError?: boolean;
+}): Promise<{ item: AiInsightRecord; history: AiInsightRecord[] }> {
+  const res = await apiClient.post<{
+    ok: boolean;
+    item: AiInsightRecord;
+    history: AiInsightRecord[];
+  }>('/api/v1/ai/recommendations', params);
+  return { item: res.data.item, history: res.data.history };
+}
+
+export async function fetchGenAiHistory(): Promise<AiInsightRecord[]> {
+  const res = await apiClient.get<{ ok: boolean; data: AiInsightRecord[] }>('/api/v1/ai/history');
+  return res.data.data || [];
+}
+
+export async function fetchDataSciencePredictions(): Promise<DataSciencePredictions> {
+  const res = await apiClient.get<{ ok: boolean; data: DataSciencePredictions }>(
+    '/api/v1/analytics/predictions'
+  );
+  return res.data.data;
+}

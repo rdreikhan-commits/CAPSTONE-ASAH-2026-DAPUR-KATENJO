@@ -1,0 +1,51 @@
+import json
+import pandas as pd
+import requests
+import streamlit as st
+
+st.set_page_config(page_title="Dapoer Katendjo — Data Science Dashboard", layout="wide")
+st.title("Dapoer Katendjo — Dasbor Analitik & Forecasting Bisnis")
+
+API_URL = st.sidebar.text_input("URL Backend API", "http://localhost:3500")
+uploaded_file = st.sidebar.file_uploader("Atau unggah file CSV ekspor", type=["csv"])
+
+state_data = None
+if uploaded_file is not None:
+    df_upload = pd.read_csv(uploaded_file)
+    st.subheader("Data dari Unggahan File CSV")
+    st.dataframe(df_upload, use_container_width=True)
+else:
+    try:
+        resp = requests.get(f"{API_URL}/api/v1/state", timeout=5)
+        resp.raise_for_status()
+        state_data = resp.json()
+    except Exception as e:
+        st.error(f"Gagal terhubung ke Backend API ({API_URL}): {e}")
+
+if state_data:
+    menus_df = pd.DataFrame(state_data.get("menus", []))
+    orders_df = pd.DataFrame(state_data.get("orders", []))
+    ings_df = pd.DataFrame(state_data.get("ingredients", []))
+
+    cats = ["Semua"] + sorted(menus_df["category"].unique().tolist())
+    sel_cat = st.sidebar.selectbox("Filter Kategori Menu", cats)
+    if sel_cat != "Semua":
+        menus_df = menus_df[menus_df["category"] == sel_cat]
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Total Menu Ditampilkan", len(menus_df))
+    c2.metric("Total Transaksi", len(orders_df))
+    c3.metric("Total Omzet", f"Rp {int(orders_df['total'].sum()):,}".replace(",", "."))
+
+    st.subheader("Penjualan Menu Terlaris")
+    top_menus = menus_df.sort_values("soldCount", ascending=False).head(10)
+    st.bar_chart(top_menus.set_index("name")["soldCount"])
+
+    st.subheader("Prediksi Data Science (Terintegrasi ke Web)")
+    try:
+        pred_resp = requests.get(f"{API_URL}/api/v1/analytics/predictions", timeout=5).json()
+        pred_data = pred_resp.get("data", {})
+        st.caption(f"Model: {pred_data.get('modelVersion')} · Generated: {pred_data.get('generatedAt')}")
+        st.dataframe(pd.DataFrame(pred_data.get("demandForecast", [])), use_container_width=True)
+    except Exception as e:
+        st.warning(f"Belum ada prediksi tersimpan: {e}")

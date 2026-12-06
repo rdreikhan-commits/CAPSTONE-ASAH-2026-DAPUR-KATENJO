@@ -144,6 +144,25 @@ function useIsMobileViewport() {
   return isMobile;
 }
 
+const STAFF_SESSION_KEY = 'dapoer_katendjo_staff_session_v1';
+
+function loadStaffSession(): {
+  authenticated: boolean;
+  role: UserRole;
+  employeeId: string;
+  activeTab: AdminModuleKey;
+} | null {
+  try {
+    const raw = localStorage.getItem(STAFF_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.authenticated) return parsed;
+  } catch {
+    // ignore invalid storage
+  }
+  return null;
+}
+
 export function App() {
   const store = useKatendjoStore();
   const { state, apiConnected, syncing, toast } = store;
@@ -158,7 +177,9 @@ export function App() {
     return 'order';
   });
 
-  const [isStaffAuthenticated, setIsStaffAuthenticated] = useState(false);
+  const [isStaffAuthenticated, setIsStaffAuthenticated] = useState<boolean>(
+    () => Boolean(loadStaffSession()?.authenticated)
+  );
 
   const navigateSurface = (surface: 'order' | 'login' | 'admin') => {
     setForcedSurface(surface);
@@ -186,11 +207,37 @@ export function App() {
     return new URLSearchParams(window.location.search).get('table') || 'Meja Lt. 2 (Area Nugas)';
   });
 
-  const [activeRole, setActiveRole] = useState<UserRole>('PEMILIK');
-  const [activeEmployeeId, setActiveEmployeeId] = useState<string>('emp_1');
-  const [activeTab, setActiveTab] = useState<AdminModuleKey>('dasbor');
+  const [activeRole, setActiveRole] = useState<UserRole>(
+    () => loadStaffSession()?.role || 'PEMILIK'
+  );
+  const [activeEmployeeId, setActiveEmployeeId] = useState<string>(
+    () => loadStaffSession()?.employeeId || 'emp_1'
+  );
+  const [activeTab, setActiveTab] = useState<AdminModuleKey>(
+    () => loadStaffSession()?.activeTab || 'dasbor'
+  );
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [sidebarHidden, setSidebarHidden] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (isStaffAuthenticated) {
+        localStorage.setItem(
+          STAFF_SESSION_KEY,
+          JSON.stringify({
+            authenticated: true,
+            role: activeRole,
+            employeeId: activeEmployeeId,
+            activeTab,
+          })
+        );
+      } else {
+        localStorage.removeItem(STAFF_SESSION_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [isStaffAuthenticated, activeRole, activeEmployeeId, activeTab]);
 
   const activeActorName = useMemo(() => {
     const byId = state.employees.find((e) => e.id === activeEmployeeId);
@@ -481,6 +528,7 @@ export function App() {
             <button
               type="button"
               onClick={() => {
+                localStorage.removeItem(STAFF_SESSION_KEY);
                 setIsStaffAuthenticated(false);
                 navigateSurface('login');
               }}
@@ -556,6 +604,9 @@ export function App() {
               }
               onSubmitPosOrder={store.submitOrder}
               onAddShiftReconciliation={store.addShiftReconciliation}
+              onAddCashExpense={(e) =>
+                store.addLedgerEntry(e, activeActorName, activeRole)
+              }
             />
           )}
 
@@ -575,9 +626,11 @@ export function App() {
           {activeTab === 'penjualan_online' && (
             <ModulePenjualanOnline
               state={state}
+              onAddTable={store.addTable}
+              onRemoveTable={store.removeTable}
               onSelectTableAndOpenMobile={(tableLabel) => {
                 setMobileTablePreset(tableLabel);
-                setForcedSurface('order');
+                navigateSurface('order');
                 store.showToast(`Etalase pemesanan dibuka untuk "${tableLabel}"`);
               }}
             />

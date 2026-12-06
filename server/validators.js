@@ -1,0 +1,83 @@
+import Joi from 'joi';
+
+export const stateSchema = Joi.object({
+  menus: Joi.array().min(1).required(),
+  ingredients: Joi.array().required(),
+  orders: Joi.array().required(),
+  ledger: Joi.array().required(),
+  fixedAssets: Joi.array().required(),
+  customers: Joi.array().required(),
+  suppliers: Joi.array().required(),
+  employees: Joi.array().required(),
+  settings: Joi.object({
+    name: Joi.string().required(),
+  })
+    .unknown(true)
+    .required(),
+}).unknown(true);
+
+export const uploadImageSchema = Joi.object({
+  menuId: Joi.string().max(64).optional(),
+  dataUrl: Joi.string()
+    .pattern(/^data:image\/(png|jpeg|jpg|webp);base64,/i)
+    .required()
+    .messages({
+      'string.pattern.base': 'Format gambar harus PNG, JPG, atau WebP (base64 data URL).',
+      'any.required': 'Data gambar wajib disertakan.',
+    }),
+});
+
+export const aiPromptSchema = Joi.object({
+  prompt: Joi.string().trim().min(3).max(500).required().messages({
+    'string.min': 'Pertanyaan atau instruksi AI minimal 3 karakter.',
+    'string.max': 'Pertanyaan AI maksimal 500 karakter.',
+    'any.required': 'Prompt AI wajib diisi.',
+  }),
+  focus: Joi.string().valid('sales', 'stock', 'promo', 'finance').default('sales'),
+  simulateError: Joi.boolean().optional(),
+});
+
+export const dsPredictionSchema = Joi.object({
+  modelVersion: Joi.string().trim().required(),
+  generatedAt: Joi.string().optional(),
+  demandForecast: Joi.array()
+    .items(
+      Joi.object({
+        menuId: Joi.string().required(),
+        menuName: Joi.string().required(),
+        predictedQtyNext7d: Joi.number().min(0).required(),
+        confidence: Joi.number().min(0).max(1).required(),
+        trend: Joi.string().valid('naik', 'stabil', 'turun').required(),
+      })
+    )
+    .min(1)
+    .required(),
+  restockAlerts: Joi.array()
+    .items(
+      Joi.object({
+        ingId: Joi.string().required(),
+        ingName: Joi.string().required(),
+        daysUntilEmpty: Joi.number().min(0).required(),
+        recommendedRestockGram: Joi.number().min(0).required(),
+      })
+    )
+    .optional(),
+});
+
+export function validateBody(schema) {
+  return (req, res, next) => {
+    const { error, value } = schema.validate(req.body, {
+      abortEarly: false,
+      stripUnknown: false,
+    });
+    if (error) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Validasi data gagal',
+        details: error.details.map((d) => d.message),
+      });
+    }
+    req.body = value;
+    next();
+  };
+}

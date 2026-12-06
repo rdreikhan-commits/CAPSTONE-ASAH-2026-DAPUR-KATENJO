@@ -1,0 +1,182 @@
+{
+  "source": "API /api/v1/state",
+  "generatedAt": "2026-12-06T03:14:54.866643+00:00",
+  "limitations": [
+    "Histori harian 30 hari dibentuk dari soldCount primer (is_synthetic=true untuk t<27).",
+    "Belum memasukkan variabel cuaca dan hari libur nasional."
+  ],
+  "modelEvaluations": [
+    {
+      "menuName": "Mangga Juice",
+      "trainSize": 21,
+      "testSize": 6,
+      "movingAverage": {
+        "mae": 0.833,
+        "rmse": 0.972
+      },
+      "linearRegressionOLS": {
+        "mae": 0.499,
+        "rmse": 0.705
+      },
+      "selectedModel": "OLS_Linear_Regression",
+      "weights": [
+        3.9504,
+        0.0,
+        1.0019,
+        -0.0002,
+        0.0115
+      ]
+    },
+    {
+      "menuName": "Strawberry Juice Fresh",
+      "trainSize": 21,
+      "testSize": 6,
+      "movingAverage": {
+        "mae": 0.444,
+        "rmse": 0.577
+      },
+      "linearRegressionOLS": {
+        "mae": 0.001,
+        "rmse": 0.002
+      },
+      "selectedModel": "OLS_Linear_Regression",
+      "weights": [
+        2.9778,
+        0.0,
+        1.001,
+        -0.0002,
+        0.0066
+      ]
+    },
+    {
+      "menuName": "Paket Ayam Bakar Katendjo",
+      "trainSize": 21,
+      "testSize": 6,
+      "movingAverage": {
+        "mae": 0.444,
+        "rmse": 0.577
+      },
+      "linearRegressionOLS": {
+        "mae": 0.001,
+        "rmse": 0.002
+      },
+      "selectedModel": "OLS_Linear_Regression",
+      "weights": [
+        2.9778,
+        0.0,
+        1.001,
+        -0.0002,
+        0.0066
+      ]
+    },
+    {
+      "menuName": "Es Jeruk Peras",
+      "trainSize": 21,
+      "testSize": 6,
+      "movingAverage": {
+        "mae": 0.444,
+        "rmse": 0.577
+      },
+      "linearRegressionOLS": {
+        "mae": 0.001,
+        "rmse": 0.002
+      },
+      "selectedModel": "OLS_Linear_Regression",
+      "weights": [
+        2.9778,
+        0.0,
+        1.001,
+        -0.0002,
+        0.0066
+      ]
+    },
+    {
+      "menuName": "Es Teh Manis",
+      "trainSize": 21,
+      "testSize": 6,
+      "movingAverage": {
+        "mae": 0.444,
+        "rmse": 0.577
+      },
+      "linearRegressionOLS": {
+        "mae": 0.002,
+        "rmse": 0.002
+      },
+      "selectedModel": "OLS_Linear_Regression",
+      "weights": [
+        2.979,
+        -0.0,
+        1.0008,
+        -0.0004,
+        0.0069
+      ]
+    }
+  ],
+  "payloadSent": {
+    "modelVersion": "katendjo-ds-ols-v1.1",
+    "generatedAt": "2026-12-06T03:14:54.866643+00:00",
+    "demandForecast": [
+      {
+        "menuId": "jui_1",
+        "menuName": "Mangga Juice",
+        "predictedQtyNext7d": 30,
+        "confidence": 0.94,
+        "trend": "naik"
+      },
+      {
+        "menuId": "jui_2",
+        "menuName": "Strawberry Juice Fresh",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      },
+      {
+        "menuId": "mkn_1",
+        "menuName": "Paket Ayam Bakar Katendjo",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      },
+      {
+        "menuId": "jui_3",
+        "menuName": "Es Jeruk Peras",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      },
+      {
+        "menuId": "tea_1",
+        "menuName": "Es Teh Manis",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      }
+    ],
+    "restockAlerts": [
+      {
+        "ingId": "bh024",
+        "ingName": "Buah Mangga Harum Manis",
+        "daysUntilEmpty": 1.7,
+        "recommendedRestockGram": 3000
+      },
+      {
+        "ingId": "bh039",
+        "ingName": "Strawberry Segar",
+        "daysUntilEmpty": 1.7,
+        "recommendedRestockGram": 2400
+      },
+      {
+        "ingId": "ds_bundcake",
+        "ingName": "Bund Cake Red Velvet / Brownies",
+        "daysUntilEmpty": 1.9,
+        "recommendedRestockGram": 500
+      },
+      {
+        "ingId": "ds_croissant",
+        "ingName": "Croissant Butter Pastry",
+        "daysUntilEmpty": 2.0,
+        "recommendedRestockGram": 500
+      }
+    ]
+  }
+}

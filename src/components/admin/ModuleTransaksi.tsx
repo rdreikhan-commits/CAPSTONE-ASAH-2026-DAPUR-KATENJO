@@ -1,7 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { ClipboardList, CreditCard, Monitor, Printer, Scale, Search } from 'lucide-react';
+import { ClipboardList, CreditCard, Monitor, Plus, Printer, Scale, Search, Wallet } from 'lucide-react';
 import { computeMenuGramAndHPP, computeOrderGramAndHPP, formatRupiah } from '../../lib/accounting';
-import type { AppState, MenuCategory, Order, OrderStatus, UserRole } from '../../types';
+import { DEFAULT_TABLES } from '../../lib/tables';
+import type {
+  AppState,
+  CashFlowCategory,
+  MenuCategory,
+  Order,
+  OrderStatus,
+  UserRole,
+} from '../../types';
 
 interface ModuleTransaksiProps {
   state: AppState;
@@ -28,6 +36,14 @@ interface ModuleTransaksiProps {
     actualQris: number;
     note: string;
   }) => void;
+  onAddCashExpense: (entry: {
+    category: string;
+    flowGroup: CashFlowCategory;
+    desc: string;
+    method: string;
+    type: 'INCOME' | 'EXPENSE';
+    amount: number;
+  }) => void;
 }
 
 export function ModuleTransaksi({
@@ -37,8 +53,13 @@ export function ModuleTransaksi({
   onUpdateOrderStatus,
   onSubmitPosOrder,
   onAddShiftReconciliation,
+  onAddCashExpense,
 }: ModuleTransaksiProps) {
-  const [subTab, setSubTab] = useState<'antrean' | 'pos' | 'shift'>('antrean');
+  const [subTab, setSubTab] = useState<'antrean' | 'pos' | 'pengeluaran' | 'shift'>('antrean');
+  const [expCategory, setExpCategory] = useState<string>('Operasional & Utilitas');
+  const [expDesc, setExpDesc] = useState('');
+  const [expAmount, setExpAmount] = useState(25000);
+  const [expMethod, setExpMethod] = useState('Tunai / Kas');
   const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
 
@@ -123,7 +144,7 @@ export function ModuleTransaksi({
             <ClipboardList className="w-3.5 h-3.5" />
             Antrean Dapur ({state.orders.filter((o) => o.status !== 'Selesai').length})
           </button>
-          {role !== 'DAPUR' && (
+          {(role === 'PEMILIK' || role === 'KASIR') && (
             <>
               <button
                 type="button"
@@ -134,6 +155,16 @@ export function ModuleTransaksi({
               >
                 <Monitor className="w-3.5 h-3.5" />
                 Kasir POS
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubTab('pengeluaran')}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
+                  subTab === 'pengeluaran' ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'
+                }`}
+              >
+                <Wallet className="w-3.5 h-3.5" />
+                Pengeluaran Kasir
               </button>
               <button
                 type="button"
@@ -398,10 +429,13 @@ export function ModuleTransaksi({
                 onChange={(e) => setPosTable(e.target.value)}
                 className="px-2.5 py-2 border border-stone-300 rounded-xl bg-white"
               >
-                <option value="Meja Lt. 1 (Indoor)">Meja Lt. 1 (Indoor)</option>
-                <option value="Meja Lt. 2 (Area Nugas)">Meja Lt. 2 (Area Nugas)</option>
-                <option value="Area Semi-Outdoor">Area Semi-Outdoor</option>
-                <option value="Takeaway / Bungkus">Takeaway / Bungkus</option>
+                {(state.tables && state.tables.length > 0 ? state.tables : DEFAULT_TABLES).map(
+                  (t) => (
+                    <option key={t.id} value={t.name}>
+                      {t.name}
+                    </option>
+                  )
+                )}
               </select>
               <select
                 value={posPayment}
@@ -455,6 +489,152 @@ export function ModuleTransaksi({
             >
               Proses Transaksi
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Pengeluaran Kasir (Petty Cash / Operasional Harian) */}
+      {subTab === 'pengeluaran' && (role === 'PEMILIK' || role === 'KASIR') && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-stone-200/90 space-y-4">
+            <div>
+              <h3 className="font-bold text-sm text-stone-900 flex items-center gap-2">
+                <Wallet className="w-4 h-4 text-emerald-700" />
+                Catat Pengeluaran Operasional Kasir
+              </h3>
+              <p className="text-[11px] text-stone-500 mt-0.5">
+                Untuk pengeluaran harian yang memakai uang laci kasir (es batu, gas, kemasan, ongkir). Otomatis mengurangi saldo kas &amp; masuk ke Laba Rugi.
+              </p>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!expDesc.trim() || expAmount <= 0) return;
+                onAddCashExpense({
+                  category: expCategory,
+                  flowGroup: 'OPERASIONAL',
+                  desc: `[Kasir: ${actorName}] ${expDesc.trim()}`,
+                  method: expMethod,
+                  type: 'EXPENSE',
+                  amount: expAmount,
+                });
+                setExpDesc('');
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div>
+                <label className="block font-semibold text-stone-700 mb-1">
+                  Contoh Cepat Pengeluaran Harian
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    'Beli es batu kristal',
+                    'Isi ulang gas LPG / galon',
+                    'Plastik & kemasan tambahan',
+                    'Bayar kurir / ongkir mendadak',
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setExpDesc(preset)}
+                      className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-emerald-50 text-stone-700 hover:text-emerald-800 text-[11px] font-medium border border-stone-200 transition"
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-stone-700 mb-1">
+                  Keperluan / Keterangan
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={expDesc}
+                  onChange={(e) => setExpDesc(e.target.value)}
+                  placeholder="Contoh: Beli es batu 2 karung"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Kategori</label>
+                  <select
+                    value={expCategory}
+                    onChange={(e) => setExpCategory(e.target.value)}
+                    className="w-full px-2.5 py-2 border border-stone-300 rounded-xl bg-white"
+                  >
+                    <option value="Operasional & Utilitas">Operasional &amp; Utilitas</option>
+                    <option value="Kemasan & Perlengkapan">Kemasan &amp; Perlengkapan</option>
+                    <option value="Belanja Stok Bahan Baku">Belanja Bahan Mendadak</option>
+                    <option value="Gaji & Upah Staf">Uang Makan / Harian Staf</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Sumber Dana</label>
+                  <select
+                    value={expMethod}
+                    onChange={(e) => setExpMethod(e.target.value)}
+                    className="w-full px-2.5 py-2 border border-stone-300 rounded-xl bg-white"
+                  >
+                    <option value="Tunai / Kas">Tunai / Kas Laci Kasir</option>
+                    <option value="QRIS">QRIS / E-Wallet</option>
+                    <option value="Transfer Bank">Transfer Bank</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-stone-700 mb-1">Nominal (Rp)</label>
+                <input
+                  type="number"
+                  required
+                  min={1000}
+                  step={1000}
+                  value={expAmount}
+                  onChange={(e) => setExpAmount(Number(e.target.value))}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl font-bold"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold inline-flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" /> Simpan Pengeluaran Kasir
+              </button>
+            </form>
+          </div>
+
+          <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-stone-200/90 space-y-3">
+            <h4 className="font-bold text-sm text-stone-900">
+              Riwayat Pengeluaran Operasional Harian
+            </h4>
+            <div className="space-y-2 max-h-96 overflow-y-auto">
+              {state.ledger
+                .filter((l) => l.type === 'EXPENSE' && l.flowGroup === 'OPERASIONAL')
+                .slice(0, 12)
+                .map((l) => (
+                  <div
+                    key={l.id}
+                    className="p-3 rounded-xl bg-stone-50 border border-stone-200/80 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div>
+                      <div className="font-semibold text-stone-900">{l.desc}</div>
+                      <div className="text-[11px] text-stone-500">
+                        {l.category} · {l.method} · {l.time}
+                      </div>
+                    </div>
+                    <span className="font-bold text-red-700 tabular-nums shrink-0">
+                      - {formatRupiah(l.amount)}
+                    </span>
+                  </div>
+                ))}
+            </div>
           </div>
         </div>
       )}

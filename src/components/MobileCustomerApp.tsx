@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatRupiah } from '../lib/accounting';
+import { DEFAULT_TABLES } from '../lib/tables';
 import type { AppState, Customer, MenuItem } from '../types';
 
 interface MobileCustomerAppProps {
@@ -67,7 +68,24 @@ export function MobileCustomerApp({
   const [showPromoPopup, setShowPromoPopup] = useState(true);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
-  const [loggedInCustomerId, setLoggedInCustomerId] = useState<string | null>(null);
+  const [loggedInCustomerId, setLoggedInCustomerId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('dapoer_katendjo_customer_session_v1');
+    } catch {
+      return null;
+    }
+  });
+  React.useEffect(() => {
+    try {
+      if (loggedInCustomerId) {
+        localStorage.setItem('dapoer_katendjo_customer_session_v1', loggedInCustomerId);
+      } else {
+        localStorage.removeItem('dapoer_katendjo_customer_session_v1');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [loggedInCustomerId]);
   const [sessionOrderIds, setSessionOrderIds] = useState<string[]>([]);
   const [authName, setAuthName] = useState('');
   const [authPhone, setAuthPhone] = useState('');
@@ -78,8 +96,12 @@ export function MobileCustomerApp({
   const [useWelcomeDiscount, setUseWelcomeDiscount] = useState(true);
   const [pointsToRedeem, setPointsToRedeem] = useState(0);
 
+  const availableTables =
+    state.tables && state.tables.length > 0 ? state.tables : DEFAULT_TABLES;
   const [customerName, setCustomerName] = useState('');
-  const [tableLoc, setTableLoc] = useState(selectedTablePreset || 'Meja Lt. 2 (Area Nugas)');
+  const [tableLoc, setTableLoc] = useState(
+    selectedTablePreset || availableTables[0]?.name || 'Meja 01 (Lt. 1 Indoor)'
+  );
   const [paymentMethod, setPaymentMethod] = useState('QRIS (Di Kasir)');
   const [promoCode, setPromoCode] = useState('NONE');
   const [notes, setNotes] = useState('');
@@ -815,10 +837,11 @@ export function MobileCustomerApp({
                         onChange={(e) => setTableLoc(e.target.value)}
                         className="w-full px-2.5 py-2 border border-stone-300 rounded-xl text-xs bg-white"
                       >
-                        <option value="Meja Lt. 1 (Indoor)">Meja Lt. 1 (Indoor)</option>
-                        <option value="Meja Lt. 2 (Area Nugas)">Meja Lt. 2 (Area Nugas)</option>
-                        <option value="Area Semi-Outdoor">Area Semi-Outdoor</option>
-                        <option value="Takeaway / Bungkus">Takeaway / Bungkus</option>
+                        {availableTables.map((t) => (
+                          <option key={t.id} value={t.name}>
+                            {t.name}
+                          </option>
+                        ))}
                       </select>
                     </div>
                     <div>

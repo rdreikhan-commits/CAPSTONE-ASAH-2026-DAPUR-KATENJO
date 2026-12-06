@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createInitialState } from '../data/seed';
+import { DEFAULT_TABLES } from '../lib/tables';
+import {
+  extractApiError,
+  fetchAppState,
+  resetAppState,
+  saveAppState,
+} from '../lib/apiClient';
 import {
   checkRecipeCapacity,
   computeMenuGramAndHPP,
@@ -14,6 +21,7 @@ import type {
   CashFlowCategory,
   Customer,
   DepreciationMethod,
+  DiningTable,
   Employee,
   MenuItem,
   OrderStatus,
@@ -47,20 +55,17 @@ export function useKatendjoStore() {
     toastTimer.current = window.setTimeout(() => setToast(null), 3600);
   }, []);
 
-  // Load initial state & keep Admin <-> Customer tabs synchronized via /api/state
+  // Load initial state & keep Admin <-> Customer tabs synchronized via Axios /api/v1/state
   useEffect(() => {
     let active = true;
     const pullFromServer = async () => {
       if (isWriting.current) return;
       try {
-        const res = await fetch('/api/state');
-        if (res.ok) {
-          const serverState = (await res.json()) as AppState;
-          if (active && !isWriting.current && serverState && Array.isArray(serverState.menus)) {
-            setState(serverState);
-            setApiConnected(true);
-            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(serverState));
-          }
+        const serverState = await fetchAppState();
+        if (active && !isWriting.current && serverState && Array.isArray(serverState.menus)) {
+          setState(serverState);
+          setApiConnected(true);
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(serverState));
         }
       } catch {
         if (active) setApiConnected(false);
@@ -90,19 +95,16 @@ export function useKatendjoStore() {
     isWriting.current = true;
     setSyncing(true);
     try {
-      const res = await fetch('/api/state', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nextState),
-      });
-      setApiConnected(res.ok);
-    } catch {
+      await saveAppState(nextState);
+      setApiConnected(true);
+    } catch (err) {
       setApiConnected(false);
+      showToast(extractApiError(err, 'Gagal menyimpan perubahan ke server.'), '⚠️');
     } finally {
       isWriting.current = false;
       setSyncing(false);
     }
-  }, []);
+  }, [showToast]);
 
   const commit = useCallback(
     (updater: (prev: AppState) => AppState) => {
@@ -1373,16 +1375,47 @@ export function useKatendjoStore() {
     [commit, showToast, state.customers]
   );
 
+  const addTable = useCallback(
+    (table: Omit<DiningTable, 'id'>) => {
+      commit((prev) => {
+        const base = prev.tables && prev.tables.length > 0 ? prev.tables : DEFAULT_TABLES;
+        return {
+          ...prev,
+          tables: [
+            ...base,
+            {
+              ...table,
+              id: `tbl_${Date.now()}`,
+            },
+          ],
+        };
+      });
+      showToast(`Meja "${table.name}" (${table.code}) berhasil ditambahkan!`);
+    },
+    [commit, showToast]
+  );
+
+  const removeTable = useCallback(
+    (tableId: string) => {
+      commit((prev) => {
+        const base = prev.tables && prev.tables.length > 0 ? prev.tables : DEFAULT_TABLES;
+        return {
+          ...prev,
+          tables: base.filter((t) => t.id !== tableId),
+        };
+      });
+      showToast('Meja dihapus dari daftar QR.');
+    },
+    [commit, showToast]
+  );
+
   const resetData = useCallback(async () => {
     try {
-      const res = await fetch('/api/reset', { method: 'POST' });
-      if (res.ok) {
-        const fresh = (await res.json()) as AppState;
-        setState(fresh);
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(fresh));
-        showToast('Database & simulasi Dapoer Katendjo di-reset ke kondisi awal.', '🔄');
-        return;
-      }
+      const fresh = await resetAppState();
+      setState(fresh);
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(fresh));
+      showToast('Database & simulasi Dapoer Katendjo di-reset ke kondisi awal.', '🔄');
+      return;
     } catch {
       // fallback local
     }
@@ -1422,6 +1455,8 @@ export function useKatendjoStore() {
     clockOutEmployee,
     updateAttendanceTasks,
     registerCustomerAccount,
+    addTable,
+    removeTable,
     updateSettings,
     resetData,
   };

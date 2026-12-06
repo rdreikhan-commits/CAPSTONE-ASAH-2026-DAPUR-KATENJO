@@ -1,12 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
+  Bot,
   ChefHat,
   CircleDollarSign,
+  Cpu,
   Receipt,
   Scale,
+  Send,
   ShoppingBag,
   Sparkles,
   TrendingUp,
@@ -19,10 +22,18 @@ import {
   formatRupiah,
   getRemainingGram,
 } from '../../lib/accounting';
+import {
+  extractApiError,
+  fetchDataSciencePredictions,
+  fetchGenAiHistory,
+  requestGenAiRecommendation,
+} from '../../lib/apiClient';
 import { FinanceBarChart } from '../Charts';
 import type {
   AdminModuleKey,
+  AiInsightRecord,
   AppState,
+  DataSciencePredictions,
   MenuCategory,
   OrderStatus,
   PeriodFilter,
@@ -62,6 +73,56 @@ export function ModuleDasbor({
   const [recentChannel, setRecentChannel] = useState<'ALL' | 'Mobile Self-Order' | 'POS Walk-in'>(
     'ALL'
   );
+
+  // Integrasi Data Science & Gen AI Backend
+  const [dsData, setDsData] = useState<DataSciencePredictions | null>(state.dsInsights || null);
+  const [dsError, setDsError] = useState('');
+  const [aiHistory, setAiHistory] = useState<AiInsightRecord[]>(state.aiHistory || []);
+  const [aiPrompt, setAiPrompt] = useState('Menu apa yang paling potensial untuk promo minggu ini?');
+  const [aiFocus, setAiFocus] = useState<'sales' | 'stock' | 'promo' | 'finance'>('sales');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [pred, hist] = await Promise.all([
+          fetchDataSciencePredictions(),
+          fetchGenAiHistory(),
+        ]);
+        if (active) {
+          setDsData(pred);
+          setAiHistory(hist);
+          setDsError('');
+        }
+      } catch (err) {
+        if (active) setDsError(extractApiError(err, 'Gagal memuat prediksi Data Science.'));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAskGenAi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!aiPrompt.trim()) return;
+    setAiLoading(true);
+    setAiError('');
+    try {
+      const res = await requestGenAiRecommendation({
+        prompt: aiPrompt.trim(),
+        focus: aiFocus,
+      });
+      setAiHistory(res.history);
+      setAiPrompt('');
+    } catch (err) {
+      setAiError(extractApiError(err, 'Layanan Gen AI gagal merespons.'));
+    } finally {
+      setAiLoading(false);
+    }
+  };
   const fin = computeFinancialStatements(state, period);
   const canViewFinance = role === 'PEMILIK';
 
@@ -457,6 +518,139 @@ export function ModuleDasbor({
               >
                 Buka Antrean Transaksi <ArrowRight className="w-3.5 h-3.5" />
               </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Integrasi Data Science & Gen AI (Akses via Backend Express + Riwayat DB) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Panel Hasil Tim Data Science */}
+        <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200/75 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+              <span className="w-7 h-7 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                <Cpu className="w-4 h-4" />
+              </span>
+              Prediksi Data Science (7 Hari)
+            </h3>
+            {dsData && (
+              <span className="text-[10px] font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                {dsData.modelVersion}
+              </span>
+            )}
+          </div>
+
+          {dsError ? (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
+              {dsError}
+            </div>
+          ) : !dsData ? (
+            <div className="text-xs text-slate-400 py-4">Memuat prediksi model Data Science...</div>
+          ) : (
+            <div className="space-y-3 text-xs">
+              <div className="space-y-1.5">
+                {dsData.demandForecast.slice(0, 4).map((f) => (
+                  <div
+                    key={f.menuId}
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/70"
+                  >
+                    <div>
+                      <div className="font-semibold text-slate-900">{f.menuName}</div>
+                      <div className="text-[10px] text-slate-500">
+                        Confidence {Math.round(f.confidence * 100)}% · Tren: {f.trend}
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold tabular-nums">
+                      ~{f.predictedQtyNext7d} porsi
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {dsData.restockAlerts && dsData.restockAlerts.length > 0 && (
+                <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] text-amber-900">
+                  <strong>Rekomendasi Restock DS:</strong>{' '}
+                  {dsData.restockAlerts
+                    .slice(0, 2)
+                    .map((r) => `${r.ingName} (±${r.daysUntilEmpty} hari lagi)`)
+                    .join(', ')}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Panel Asisten Gen AI (Via Backend /api/v1/ai/recommendations) */}
+        <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200/75 shadow-2xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+              <span className="w-7 h-7 rounded-xl bg-emerald-50 text-[#0D945B] flex items-center justify-center">
+                <Bot className="w-4 h-4" />
+              </span>
+              Asisten Bisnis Gen AI (Backend + Riwayat DB)
+            </h3>
+            <span className="text-[10px] text-slate-500">
+              {aiHistory.length} riwayat tersimpan
+            </span>
+          </div>
+
+          <form onSubmit={handleAskGenAi} className="flex flex-wrap gap-2 text-xs">
+            <select
+              value={aiFocus}
+              onChange={(e) =>
+                setAiFocus(e.target.value as 'sales' | 'stock' | 'promo' | 'finance')
+              }
+              className="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700"
+            >
+              <option value="sales">Fokus: Penjualan</option>
+              <option value="stock">Fokus: Stok</option>
+              <option value="promo">Fokus: Promo</option>
+              <option value="finance">Fokus: Keuangan</option>
+            </select>
+            <input
+              type="text"
+              required
+              minLength={3}
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              placeholder="Tanya insight bisnis atau rekomendasi promo..."
+              className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0D945B]"
+            />
+            <button
+              type="submit"
+              disabled={aiLoading}
+              className="px-4 py-2 rounded-xl bg-[#0D945B] hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold inline-flex items-center gap-1.5"
+            >
+              <Send className="w-3.5 h-3.5" />
+              {aiLoading ? 'Memproses...' : 'Tanya AI'}
+            </button>
+          </form>
+
+          {aiError && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+              ⚠️ {aiError}
+            </div>
+          )}
+
+          <div className="space-y-2 max-h-48 overflow-y-auto">
+            {aiHistory.length === 0 ? (
+              <div className="text-xs text-slate-400 italic py-3">
+                Belum ada riwayat konsultasi Gen AI. Kirim pertanyaan pertama Anda di atas.
+              </div>
+            ) : (
+              aiHistory.slice(0, 4).map((item) => (
+                <div
+                  key={item.id}
+                  className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                    <span className="font-bold text-emerald-700 uppercase">{item.focus}</span>
+                    <span>{item.provider}</span>
+                  </div>
+                  <div className="font-semibold text-slate-900">Q: {item.prompt}</div>
+                  <p className="text-slate-600 leading-relaxed">{item.answer}</p>
+                </div>
+              ))
             )}
           </div>
         </div>
