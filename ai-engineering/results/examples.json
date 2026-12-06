@@ -1,0 +1,197 @@
+{
+  "winner": "item_knn",
+  "examples": {
+    "GUDEG NANGKA - RAMES": [
+      {
+        "item": "KERECEK DOROKDOK - RAMES",
+        "score": 0.7283,
+        "reason": "Sering muncul bersama GUDEG NANGKA - RAMES (260 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "TELUR GUDEG",
+        "score": 0.6451,
+        "reason": "Sering muncul bersama GUDEG NANGKA - RAMES (247 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "PERKEDEL KENTANG",
+        "score": 0.1277,
+        "reason": "Sering muncul bersama GUDEG NANGKA - RAMES (52 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "AYAM GORENG - PEJANTAN",
+        "score": 0.1234,
+        "reason": "Sering muncul bersama GUDEG NANGKA - RAMES (51 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "BALADO TELUR",
+        "score": 0.1225,
+        "reason": "Sering muncul bersama GUDEG NANGKA - RAMES (34 order)",
+        "type": "cross_sell"
+      }
+    ],
+    "AYAM GORENG - PEJANTAN + NASI PUTIH": [
+      {
+        "item": "PERKEDEL KENTANG",
+        "score": 0.1812,
+        "reason": "Sering muncul bersama AYAM GORENG - PEJANTAN (78 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "MENDOAN",
+        "score": 0.1707,
+        "reason": "Sering muncul bersama AYAM GORENG - PEJANTAN (82 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "TAHU GORENG",
+        "score": 0.168,
+        "reason": "Sering muncul bersama AYAM GORENG - PEJANTAN (57 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "SAMBAL GORENG KENTANG - RAMES",
+        "score": 0.1458,
+        "reason": "Sering muncul bersama AYAM GORENG - PEJANTAN (35 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "GUDEG NANGKA - RAMES",
+        "score": 0.1234,
+        "reason": "Sering muncul bersama AYAM GORENG - PEJANTAN (51 order)",
+        "type": "cross_sell"
+      }
+    ],
+    "SOTO SARAPAN - AYAM": [
+      {
+        "item": "SOTO SARAPAN - SAPI",
+        "score": 0.1225,
+        "reason": "Sering muncul bersama SOTO SARAPAN - AYAM (51 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "TELUR DADAR KRIUK",
+        "score": 0.1192,
+        "reason": "Sering muncul bersama SOTO SARAPAN - AYAM (39 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "NASI SARAPAN",
+        "score": 0.0946,
+        "reason": "Sering muncul bersama SOTO SARAPAN - AYAM (28 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "MENDOAN",
+        "score": 0.094,
+        "reason": "Sering muncul bersama SOTO SARAPAN - AYAM (48 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "TEH MANIS - ICE",
+        "score": 0.0931,
+        "reason": "Sering muncul bersama SOTO SARAPAN - AYAM (41 order)",
+        "type": "cross_sell"
+      }
+    ],
+    "PAKET KOMPLIT AYAM BOILER": [
+      {
+        "item": "TEH MANIS - ICE",
+        "score": 0.1574,
+        "reason": "Sering muncul bersama PAKET KOMPLIT AYAM BOILER (67 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "PILIHAN BAKAR",
+        "score": 0.156,
+        "reason": "Sering muncul bersama PAKET KOMPLIT AYAM BOILER (20 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "PAKET KOMPLIT SATE AYAM MARANGGI",
+        "score": 0.1434,
+        "reason": "Sering muncul bersama PAKET KOMPLIT AYAM BOILER (58 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "PAKET KOMPLIT BABAT TAMBUSU",
+        "score": 0.1288,
+        "reason": "Sering muncul bersama PAKET KOMPLIT AYAM BOILER (39 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "MINUMAN JERUK - DINGIN",
+        "score": 0.1149,
+        "reason": "Sering muncul bersama PAKET KOMPLIT AYAM BOILER (52 order)",
+        "type": "cross_sell"
+      }
+    ],
+    "KOPI SUSU GULA AREN - ICE": [
+      {
+        "item": "PISANG GORENG",
+        "score": 0.085,
+        "reason": "Sering muncul bersama KOPI SUSU GULA AREN - ICE (30 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "CAPPUCINO - ICE",
+        "score": 0.0837,
+        "reason": "Sering muncul bersama KOPI SUSU GULA AREN - ICE (13 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "TUBRUK",
+        "score": 0.0758,
+        "reason": "Sering muncul bersama KOPI SUSU GULA AREN - ICE (8 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "MATCHA - ICE",
+        "score": 0.0729,
+        "reason": "Sering muncul bersama KOPI SUSU GULA AREN - ICE (16 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "AMERICANO - ICE",
+        "score": 0.0702,
+        "reason": "Sering muncul bersama KOPI SUSU GULA AREN - ICE (14 order)",
+        "type": "cross_sell"
+      }
+    ],
+    "PISANG GORENG": [
+      {
+        "item": "TAHU LADA GARAM",
+        "score": 0.1765,
+        "reason": "Sering muncul bersama PISANG GORENG (58 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "KENTANG GORENG",
+        "score": 0.1692,
+        "reason": "Sering muncul bersama PISANG GORENG (62 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "MACAM CEMILAN KATENJO",
+        "score": 0.1628,
+        "reason": "Sering muncul bersama PISANG GORENG (59 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "V60 - HOT",
+        "score": 0.1402,
+        "reason": "Sering muncul bersama PISANG GORENG (36 order)",
+        "type": "cross_sell"
+      },
+      {
+        "item": "AMERICANO - HOT",
+        "score": 0.1389,
+        "reason": "Sering muncul bersama PISANG GORENG (47 order)",
+        "type": "cross_sell"
+      }
+    ]
+  }
+}
