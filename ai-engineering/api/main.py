@@ -3,20 +3,26 @@
 Jalankan:  uvicorn api.main:app --reload   (dari root folder ai/)
 Swagger :  http://localhost:8000/docs
 """
+import json
 import os
 import sys
 from pathlib import Path
+from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from chatbot import Chatbot, Ollama  # noqa: E402
 from recommender import load_itemknn  # noqa: E402
+from sales import SalesData  # noqa: E402
 from upgrade import UpgradeRules, parent_of  # noqa: E402
 
 MODEL_PREFIX = os.getenv("MODEL_PREFIX", str(ROOT / "models" / "recommender_itemknn_v1"))
 UPGRADE_RULES = os.getenv("UPGRADE_RULES", str(ROOT / "config" / "upgrade_rules.json"))
+SALES_DB = os.getenv("SALES_DB", str(ROOT / "work" / "sales.db"))  # dibuat oleh scripts/10_build_sales_db.py
+MENU_MAPPING = ROOT / "config" / "menu_mapping.json"
 AI_API_KEY = os.getenv("AI_API_KEY")  # bila di-set, backend wajib mengirim header X-API-Key
 
 
@@ -100,3 +106,46 @@ def recommend(req: RecommendationRequest):
         fallback_used=any(r.type == "popular" for r in recs),
         model_version=META["model_version"],
     )
+
+
+# ================= Chatbot (model lokal via Ollama) =================
+LLM = Ollama()
+try:
+    MAPPING = json.loads(MENU_MAPPING.read_text(encoding="utf-8"))["mapping"]
+except Exception:  # tanpa pemetaan, chatbot tetap jalan tanpa rekomendasi
+    MAPPING = []
+
+
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., max_length=4000)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=300)
+    history: list[ChatTurn] = Field(default_factory=list, max_length=10)
+
+    def turns(self):
+        return [t.model_dump() for t in self.history]
+
+
+class CustomerChatRequest(ChatRequest):
+    catalog: dict = Field(..., description="menus, promos, outlet, memberRules dari backend aplikasi")
+    cart: list[str] = Field(default_factory=list, max_length=50, description="id menu di keranjang")
+
+
+class OwnerChatRequest(ChatRequest):
+    promos: list[dict] = Field(default_factory=list)
+
+
+@app.post("/api/v1/chat/customer", dependencies=[Depends(require_key)])
+def chat_customer(req: CustomerChatRequest):
+    bot = Chatbot(LLM, recommender=MODEL, mapping=MAPPING)  # sengaja tanpa data penjualan
+    return bot.customer(req.message, req.turns(), req.catalog, req.cart)
+
+
+@app.post("/api/v1/chat/owner", dependencies=[Depends(require_key)])
+def chat_owner(req: OwnerChatRequest):
+    if not Path(SALES_DB).exists():
+        raise HTTPException(status_code=503, detail="Data penjualan belum dibuat (scripts/10_build_sales_db.py)")
+    return Chatbot(LLM, sales=SalesData(SALES_DB)).owner(req.message, req.turns(), req.promos)

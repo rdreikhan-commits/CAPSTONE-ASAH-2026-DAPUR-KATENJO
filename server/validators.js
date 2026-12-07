@@ -72,6 +72,30 @@ export const menuRecommendationSchema = Joi.object({
   limit: Joi.number().integer().min(1).max(6).default(3),
 });
 
+const chatFields = {
+  message: Joi.string().trim().min(1).max(300).required().messages({
+    'string.empty': 'Pesan tidak boleh kosong.',
+    'string.max': 'Pesan maksimal 300 karakter.',
+    'any.required': 'Pesan wajib diisi.',
+  }),
+  history: Joi.array()
+    .items(
+      Joi.object({
+        role: Joi.string().valid('user', 'assistant').required(),
+        content: Joi.string().allow('').max(4000).required(),
+      })
+    )
+    .max(10)
+    .default([]),
+};
+
+export const customerChatSchema = Joi.object({
+  ...chatFields,
+  cart: Joi.array().items(Joi.string().max(64)).max(50).default([]),
+});
+
+export const ownerChatSchema = Joi.object(chatFields);
+
 export function validateBody(schema) {
   return (req, res, next) => {
     const { error, value } = schema.validate(req.body, {

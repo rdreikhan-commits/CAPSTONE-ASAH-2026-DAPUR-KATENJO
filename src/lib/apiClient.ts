@@ -87,6 +87,46 @@ export async function fetchMenuRecommendations(
   return { items: res.data.items || [], upgrades: res.data.upgrades || [], source: res.data.source };
 }
 
+// Chatbot model lokal. Timeout panjang karena GPU kecil memproses satu permintaan per giliran.
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface ChatCartItem {
+  menuId: string;
+  name: string;
+  qty: number;
+  price: number;
+}
+
+export interface ChatResult {
+  reply: string;
+  advice: string | null;
+  actions: Array<{ type: 'add_to_cart'; items: ChatCartItem[] }>;
+  source: 'model' | 'keyword' | 'none';
+}
+
+const CHAT_TIMEOUT = 160000;
+
+export async function askCustomerChat(message: string, history: ChatTurn[], cart: string[]): Promise<ChatResult> {
+  const res = await apiClient.post<ChatResult>(
+    '/api/v1/chat/customer',
+    { message, history, cart },
+    { timeout: CHAT_TIMEOUT }
+  );
+  return res.data;
+}
+
+export async function askOwnerChat(message: string, history: ChatTurn[], ownerKey: string): Promise<ChatResult> {
+  const res = await apiClient.post<ChatResult>(
+    '/api/v1/chat/owner',
+    { message, history },
+    { timeout: CHAT_TIMEOUT, headers: { 'X-Owner-Key': ownerKey } }
+  );
+  return res.data;
+}
+
 export async function fetchDataSciencePredictions(): Promise<DataSciencePredictions> {
   const res = await apiClient.get<{ ok: boolean; data: DataSciencePredictions }>(
     '/api/v1/analytics/predictions'

@@ -39,6 +39,22 @@ Seluruh request `POST` dan `PUT` divalidasi menggunakan **Joi** (`server/validat
   - **Error Handling**: `400` jika validasi Joi gagal; `502` / `503` dengan pesan error jelas jika layanan Gen AI gagal/timeout.
 - `GET /api/v1/ai/history` → Mengambil riwayat hasil Gen AI yang tersimpan persisten di database (`db.aiHistory`).
 
+### Chatbot model lokal
+- `POST /api/v1/chat/customer` → `{ "message": "pesan 2 es teh", "history": [], "cart": ["des_7"] }`
+- `POST /api/v1/chat/owner` (header `X-Owner-Key`) → `{ "message": "omzet bulan lalu", "history": [] }`
+- **Response (`200 OK`)**:
+  ```json
+  {
+    "ok": true,
+    "reply": "Ini pesananmu: ...",
+    "advice": null,
+    "actions": [{ "type": "add_to_cart", "items": [{ "menuId": "tea_1", "name": "Es Teh Manis", "qty": 2, "price": 8000 }] }],
+    "tool": "siapkan_pesanan",
+    "source": "model | keyword | none"
+  }
+  ```
+- `message` maksimal 300 karakter, `history` maksimal 10 giliran. `401` kunci pemilik salah; `503` layanan belum aktif.
+
 ## 3. Integrasi Tim Data Science
 - `GET /api/v1/analytics/predictions` → Mengambil hasil prediksi permintaan menu 7 hari (`demandForecast`) dan estimasi stok habis (`restockAlerts`).
 - `POST /api/v1/analytics/predictions` → Endpoint bagi pipeline/layanan Data Science untuk mengirim output model prediksi terbaru (divalidasi dengan `dsPredictionSchema`):

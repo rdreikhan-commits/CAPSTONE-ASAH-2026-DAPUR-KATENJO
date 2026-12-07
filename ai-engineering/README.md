@@ -166,3 +166,46 @@ Catatan paket gratis Render: service "tidur" setelah ±15 menit tanpa trafik, da
 sesudahnya butuh ±30–60 detik. Panggil `/health` beberapa menit sebelum demo.
 
 Alternatif: `Dockerfile` (port 7860) untuk Hugging Face Spaces / Railway.
+
+## 11. Chatbot dengan model lokal (pembeli & pemilik)
+
+```
+Browser -> Express (/api/v1/chat/customer | /chat/owner) -> FastAPI (127.0.0.1:8000) -> Ollama (qwen3.5:2b)
+```
+Model **hanya memilih fungsi**. Periode, kategori, dan budget dibaca kode (`src/parsing.py`); jawaban dan seluruh
+angka disusun kode. Bila Ollama mati, pemilihan fungsi jatuh ke aturan kata kunci (`source: "keyword"`).
+
+| | Pembeli | Pemilik |
+|---|---|---|
+| Akses | publik | wajib `OWNER_CHAT_KEY` |
+| Data | katalog, promo aktif, info outlet | penjualan Olsera (`work/sales.db`), promo |
+| Fungsi | cari menu, promo, info outlet, rekomendasi, siapkan pesanan | ringkasan, terlaris/sepi, tren, jam ramai, pasangan menu, daftar promo |
+
+- Pesanan tidak pernah dibuat chatbot. Pembeli menekan "Masukkan ke keranjang" lalu checkout seperti biasa.
+- Saran bisnis (hanya bila diminta, mis. "ada saran...?") ditulis model dan dibuang bila memuat angka di luar data.
+  Isinya tetap opini model kecil, bukan hasil analisis.
+- Laba tidak dilaporkan karena HPP di Olsera belum lengkap. Efek promo belum bisa diukur karena ekspor Olsera
+  tidak mencatat voucher.
+
+### Pemasangan di laptop (GTX 1050 Ti 4 GB, RAM 8 GB)
+1. Pasang [Ollama](https://ollama.com/download). Dokumentasi Ollama mensyaratkan driver NVIDIA 570+ untuk kartu seri ini.
+2. `ollama pull qwen3.5:2b`. Disarankan set `OLLAMA_NUM_PARALLEL=1` dan `OLLAMA_MAX_LOADED_MODELS=1`.
+3. Letakkan ekspor Olsera di `ai-engineering/raw/`, lalu dari folder `ai-engineering`:
+   ```bash
+   pip install -r requirements.txt
+   python scripts/10_build_sales_db.py raw work      # ulangi setiap ada ekspor baru
+   uvicorn api.main:app --port 8000
+   ```
+4. Di root repo: salin `.env.example` ke `.env`, isi `OWNER_CHAT_KEY` dengan string acak panjang, lalu
+   `npm run build && npm start`.
+5. Cek `ollama ps` setelah satu pertanyaan: kolom PROCESSOR sebaiknya `100% GPU`.
+
+Biarkan FastAPI di `127.0.0.1` (bawaan uvicorn). Aplikasi berjalan di HTTP, jadi buka asisten pemilik dari laptop itu
+sendiri, jangan lewat Wi-Fi yang dipakai pelanggan.
+
+### Uji model (wajib sebelum demo)
+```bash
+python scripts/11_eval_chatbot.py --out results/chatbot_eval.json
+```
+34 pertanyaan berbahasa Indonesia: ketepatan pemilihan fungsi (dibandingkan baseline kata kunci) dan waktu respons.
+Belum ada angka resmi karena model belum diuji di perangkat target.

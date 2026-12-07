@@ -23,6 +23,7 @@ import {
 import { formatRupiah } from '../lib/accounting';
 import { DEFAULT_TABLES } from '../lib/tables';
 import { MenuRecommendations } from './MenuRecommendations';
+import { CustomerChat } from './CustomerChat';
 import type { AppState, Customer, MenuItem } from '../types';
 
 interface MobileCustomerAppProps {
@@ -649,6 +650,17 @@ export function MobileCustomerApp({
             </div>
           </div>
         </div>
+
+        <CustomerChat
+          cart={cart}
+          onAddToCart={(items) =>
+            setCart((prev) => {
+              const next = { ...prev };
+              for (const item of items) next[item.menuId] = (next[item.menuId] || 0) + item.qty;
+              return next;
+            })
+          }
+        />
 
         {/* Checkout Sheet (Bottom sheet on Mobile, Centered Modal on Tablet/Desktop) */}
         {drawerOpen && (
