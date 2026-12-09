@@ -106,6 +106,46 @@ export async function suggestExpenseAccount(desc: string): Promise<ExpenseAccoun
   return res.data;
 }
 
+export interface FinancialNarrativeMetrics {
+  periodLabel: string;
+  netRevenue: number;
+  grossProfit: number;
+  grossMarginPct: number;
+  netProfit: number;
+  netMarginPct: number;
+  totalCashOpex: number;
+  netOperatingCashFlow: number;
+  opexByCategory: Record<string, number>;
+  lowStockCount: number;
+  lowStockNames: string[];
+  topSellerName: string | null;
+  topSellerQty: number | null;
+}
+
+export interface FinancialInsight {
+  id: string;
+  severity: 'good' | 'warning' | 'info';
+  text: string;
+}
+
+export interface FinancialNarrativeResult {
+  narrative: string;
+  insights: FinancialInsight[];
+  generatedAt: string;
+}
+
+// Ringkasan keuangan naratif + insight bundling dari angka yang sudah dihitung frontend
+export async function fetchFinancialNarrative(
+  metrics: FinancialNarrativeMetrics
+): Promise<FinancialNarrativeResult> {
+  const res = await apiClient.post<{ ok: boolean } & FinancialNarrativeResult>(
+    '/api/v1/ai/finance-narrative',
+    metrics,
+    { timeout: 8000 }
+  );
+  return { narrative: res.data.narrative, insights: res.data.insights, generatedAt: res.data.generatedAt };
+}
+
 // Chatbot model lokal. Timeout panjang karena GPU kecil memproses satu permintaan per giliran.
 export interface ChatTurn {
   role: 'user' | 'assistant';

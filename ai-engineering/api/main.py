@@ -6,6 +6,7 @@ Swagger :  http://localhost:8000/docs
 import json
 import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -16,6 +17,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from chatbot import Chatbot, Ollama  # noqa: E402
 from expense_classifier import load_softmax  # noqa: E402
+from financial_narrative import (  # noqa: E402
+    FinancialMetrics,
+    generate_insights,
+    generate_narrative,
+    order_by_severity,
+)
 from recommender import load_itemknn  # noqa: E402
 from sales import SalesData  # noqa: E402
 from upgrade import UpgradeRules, parent_of  # noqa: E402
@@ -149,6 +156,47 @@ def classify_expense(req: ExpenseClassifyRequest):
         top3=[AccountGuess(no_rek=NAMA_TO_NOREK.get(n, ""), nama_rek=n, probability=round(p, 4))
               for n, p in ranked[:3]],
         model_version=EXPENSE_META["model_version"],
+    )
+
+
+class FinancialMetricsRequest(BaseModel):
+    period_label: str = Field(..., min_length=1, max_length=40, examples=["Bulanan"])
+    net_revenue: float
+    gross_profit: float
+    gross_margin_pct: float
+    net_profit: float
+    net_margin_pct: float
+    total_cash_opex: float
+    net_operating_cash_flow: float
+    opex_by_category: dict[str, float] = Field(default_factory=dict)
+    low_stock_count: int = Field(default=0, ge=0)
+    low_stock_names: list[str] = Field(default_factory=list, max_length=50)
+    top_seller_name: str | None = None
+    top_seller_qty: int | None = None
+
+
+class InsightItem(BaseModel):
+    id: str
+    severity: Literal["good", "warning", "info"]
+    text: str
+
+
+class FinancialNarrativeResponse(BaseModel):
+    narrative: str
+    insights: list[InsightItem]
+    generated_at: str
+
+
+@app.post("/api/v1/finance/narrative", response_model=FinancialNarrativeResponse,
+          dependencies=[Depends(require_key)])
+def finance_narrative(req: FinancialMetricsRequest):
+    metrics = FinancialMetrics(**req.model_dump())
+    insights = order_by_severity(generate_insights(metrics))
+    narrative = generate_narrative(insights)
+    return FinancialNarrativeResponse(
+        narrative=narrative,
+        insights=[InsightItem(id=i.id, severity=i.severity, text=i.text) for i in insights],
+        generated_at=datetime.now(timezone.utc).isoformat(),
     )
 
 

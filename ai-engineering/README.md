@@ -146,7 +146,12 @@ Artefak model: `models/recommender_itemknn_v1.{npz,json}` (tanpa pickle).
 
 ## 9. Keterbatasan dan rencana
 - Nama menu mengikuti nama di Olsera. Integrasi Full-Stack harus memakai nama/ID yang sama, atau menambahkan tabel pemetaan.
-- Model belum memfilter menu yang sedang **tidak tersedia**. Backend sebaiknya menyaring hasil dengan status aktif di katalog.
+- Model itu sendiri **tidak tahu status stok/aktif hari ini** (dilatih dari riwayat Olsera, bukan data live) —
+  jadi ia tetap bisa menyarankan menu yang sedang habis. **Sudah ditangani di lapisan Express**
+  (`server/aiService.js` → `getMenuRecommendations()`, helper `usable()`), yang menyaring hasil model
+  terhadap `menu.available` dari katalog aplikasi saat ini sebelum dikirim ke UI — model tidak perlu tahu
+  soal ini, karena status stok murni properti sistem live, bukan sesuatu yang bisa dipelajari dari data historis.
+  Diuji di `tests/menuRecommendations.test.mjs`.
 - Hubungan "sering dipesan bersama" adalah korelasi, bukan sebab-akibat. Sebagian pasangan berasal dari order
   satu meja berisi beberapa orang (misalnya Soto Ayam + Soto Sapi).
 - Bootstrap dihitung per kasus uji. Kasus dari order yang sama saling berkaitan, sehingga CI sedikit terlalu sempit.
@@ -303,13 +308,25 @@ python scripts/12_build_expense_dataset.py work
 python scripts/13_train_eval_expense.py work results
 python scripts/14_export_expense_model.py work results models
 pytest tests/test_expense_classifier.py tests/test_api.py -q
+python scripts/15_validate_expense_real_ledger.py   # validasi ke transaksi ASLI, lihat di bawah
 ```
 Artefak model: `models/expense_classifier_logreg_v1.json` (tanpa pickle, sama seperti model rekomendasi).
 
+### Validasi ke ledger nyata (`scripts/15_validate_expense_real_ledger.py`)
+Berbeda dari evaluasi di atas (100% data sintetis/template), skrip ini membaca transaksi **asli**
+yang sudah tercatat pemilik lewat aplikasi (`data/db.json` → `ledger`), menjalankan tiap deskripsi ke
+model, lalu memetakan prediksi (`nama_rek` → `jenis` → kategori aplikasi, logika sama persis dengan
+`JENIS_TO_APP_CATEGORY` di `server/aiService.js`) untuk dibandingkan ke kategori yang benar-benar
+dicatat kasir/pemilik. Hasil saat ini (2026-12-09): **7/7 (100%)** baris EXPENSE nyata yang sudah ada
+cocok. Ini **bukan retraining** — baru sinyal pemantauan kasar karena jumlah baris nyata masih sangat
+sedikit (lihat catatan di bawah); jalankan ulang skrip ini sewaktu-waktu seiring ledger bertambah untuk
+memantau apakah model masih relevan dengan gaya penulisan kasir yang sesungguhnya.
+
 ### Keterbatasan dan rencana
-- Kalimat latih 100% sintetis/template; labelnya asli (bagan akun) tapi belum ada log transaksi tunai
-  bertuliskan bebas dari aplikasi untuk validasi lanjutan. Begitu ledger punya cukup baris nyata
-  (`data/db.json` → `ledger`), model sebaiknya dilatih ulang/divalidasi dengan data itu.
+- Kalimat latih 100% sintetis/template; labelnya asli (bagan akun) tapi baru ada belasan baris transaksi
+  tunai bertuliskan bebas dari aplikasi (lihat validasi di atas) — masih jauh dari cukup untuk retraining
+  atau validasi statistik yang bermakna. Begitu ledger punya cukup baris nyata (idealnya puluhan per
+  kelas), model sebaiknya dilatih ulang dengan data itu, bukan cuma divalidasi.
   Pengeluaran apa pun di luar 14 akun ini tidak akan masuk model;
   jika dibutuhkan, akun lain dari bagan akun bisa ditambah dengan pola yang sama di `config/expense_accounts.json`.
 - Set uji di luar distribusi baru 49 kalimat (±3-4 per kelas) — perkiraan generalisasi kasar, bukan jaminan
@@ -325,3 +342,89 @@ Artefak model: `models/expense_classifier_logreg_v1.json` (tanpa pickle, sama se
 - Harga pada deskripsi ("ayam 15rb", "galon 2jt") dideteksi dengan regex sederhana di sisi UI
   (`parsePriceFromDesc` di `ModuleTransaksi.tsx`), bukan bagian dari model klasifikasi — angka memang
   dibuang saat tokenisasi (lihat Preprocessing) supaya tidak memengaruhi prediksi akun.
+
+## 13. Ringkasan Keuangan Naratif (Insight Bundling)
+
+### Masalah dan pengguna
+**Pengguna sasaran:** pemilik usaha yang membuka tab Laporan & Pembukuan → Laba Rugi & Neraca.
+**Sebelum ada solusi:** pemilik harus membaca sendiri angka Laba Rugi, Neraca, daftar beban per
+kategori, dan daftar stok menipis secara terpisah untuk menyimpulkan kondisi bisnis periode itu.
+**Tujuan fitur:** gabungkan beberapa insight (laba, margin, beban terbesar, arus kas, stok menipis,
+menu terlaris) jadi satu paragraf naratif Bahasa Indonesia, dihitung ulang tiap kali periode laporan
+berganti.
+
+### Mengapa rule-based, bukan model ML/LLM
+Angka laba, margin, dan nominal rupiah yang ditampilkan **harus 100% akurat** — tidak boleh didekati
+secara statistik atau berisiko berhalusinasi seperti keluaran LLM generatif. Karena itu modul ini
+murni fungsi deterministik (`src/financial_narrative.py`): ambil angka yang sudah dihitung
+`computeFinancialStatements` (sumber kebenaran tunggal untuk matematika keuangan, sudah ada di
+`src/lib/accounting.ts`), bandingkan ke ambang batas yang jelas, lalu rangkai jadi kalimat template.
+Tidak ada dataset baru, tidak ada training — bagian "AI Engineering"-nya adalah merancang aturan
+insight dan generative templating-nya, bukan model statistik.
+
+### Aturan insight (`generate_insights`)
+| Insight | Kondisi dipicu | Severity |
+|---|---|---|
+| Laba bersih | selalu (bila ada net profit) | `good` jika profit > 0, `warning` jika rugi |
+| Margin kotor | `net_revenue > 0` | `good` ≥ 60%, `warning` < 45%, `info` di antaranya (band 60/45 adalah rule of thumb umum industri F&B, bukan hasil analisis data historis Dapoer Katendjo sendiri) |
+| Beban operasional terbesar | ada `opex_by_category` dan totalnya > 0 | `info` |
+| Arus kas operasional | selalu | `good` jika positif, `warning` jika negatif |
+| Stok menipis | selalu | `good` jika 0 bahan menipis, `warning` jika ada (nama bahan disebut, maks. ditampilkan apa adanya dari input) |
+| Menu terlaris | ada `top_seller_name` | `info` |
+
+`generate_insights` mengembalikan insight dalam urutan tetap di atas (alur cerita laporan keuangan).
+Sebelum dirangkai jadi narasi/ditampilkan, `order_by_severity` mengurutkan ulang: `warning` (paling
+mendesak) lebih dulu, lalu `info`, lalu `good` — supaya masalah yang perlu perhatian pemilik tidak
+"tenggelam" di akhir paragraf. Urutan relatif antar-insight dengan severity yang sama tetap terjaga
+(stable sort).
+
+### Contoh keluaran
+Input (periode bulanan, data nyata dari `data/db.json`):
+```
+net_revenue=7.588.200, gross_margin=67.7%, net_profit=1.554.252 (20.5%),
+opex_by_category={"Gaji & Upah Staf": 1.650.000, ...}, low_stock=["Buah Mangga Harum Manis","Strawberry Segar"],
+top_seller="Mangga Juice" (56x)
+```
+Keluaran:
+> "Bisnis mencatat laba bersih Rp 1.554.252 (20.5% dari penjualan) periode bulanan. Margin kotor 67.7%
+> tergolong sehat untuk usaha F&B (acuan umum 60-70%). Beban operasional terbesar adalah "Gaji & Upah
+> Staf" sebesar Rp 1.650.000 (62.6% dari total beban operasional periode bulanan). Arus kas operasional
+> positif sebesar Rp 4.305.200 periode bulanan. 2 bahan baku sudah di bawah ambang batas stok, termasuk
+> Buah Mangga Harum Manis, Strawberry Segar. Segera restock. Menu terlaris saat ini: Mangga Juice
+> (terjual 56x)."
+
+### REST API (FastAPI)
+```
+POST /api/v1/finance/narrative
+{ "period_label": "Bulanan", "net_revenue": 7588200, "gross_profit": 5139252, "gross_margin_pct": 67.7,
+  "net_profit": 1554252, "net_margin_pct": 20.5, "total_cash_opex": 2635000, "net_operating_cash_flow": 4305200,
+  "opex_by_category": {"Gaji & Upah Staf": 1650000}, "low_stock_count": 2,
+  "low_stock_names": ["Buah Mangga Harum Manis", "Strawberry Segar"],
+  "top_seller_name": "Mangga Juice", "top_seller_qty": 56 }
+→ { "narrative": "...", "insights": [{"id": "net_profit", "severity": "good", "text": "..."}, ...],
+    "generated_at": "2026-12-09T10:07:49+00:00" }
+```
+Input tidak valid (tipe salah, field wajib kosong) → HTTP 422. Butuh header `X-API-Key` yang sama
+dengan endpoint lain, bila dikonfigurasi.
+
+### Integrasi aplikasi
+Express memproksi lewat `POST /api/v1/ai/finance-narrative` (`server/aiService.js` →
+`generateFinancialNarrative()`, divalidasi `server/validators.js` → `financeNarrativeSchema`, dipanggil
+dari `src/lib/apiClient.ts` → `fetchFinancialNarrative()`). UI: `ModuleLaporanKeuangan.tsx`, tab
+"Laba Rugi & Neraca" → kartu "Ringkasan Keuangan", dihitung ulang otomatis setiap kali `reportPeriod`
+(Hari Ini/Mingguan/Bulanan/Tahunan) berganti. Paragraf naratif selalu tampil; rincian per-insight
+(ikon kecil sesuai severity: centang hijau/segitiga kuning/info abu-abu) disembunyikan di balik
+tombol toggle "Lihat rincian" agar kartu tetap ringkas.
+
+### Menjalankan
+```bash
+pytest tests/test_financial_narrative.py tests/test_api.py -q
+```
+Tidak ada artefak model untuk diekspor — modul ini murni fungsi Python (`generate_insights`,
+`generate_narrative`), tidak melalui pipeline build/train seperti fitur lain di README ini.
+
+### Keterbatasan dan rencana
+- Belum ada tren antar-periode (naik/turun dibanding bulan lalu) — data seed aplikasi baru mencakup
+  riwayat singkat, belum cukup untuk perbandingan periode-ke-periode yang bermakna.
+- Ambang batas margin kotor (60%/45%) adalah rule of thumb industri F&B secara umum, belum
+  dikalibrasi ke data historis Dapoer Katendjo sendiri.

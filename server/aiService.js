@@ -246,6 +246,52 @@ export async function classifyExpense(desc) {
   }
 }
 
+// ================= Ringkasan Keuangan Naratif + Insight Bundling (model tim AI Engineering) =================
+// Angka keuangan dihitung di frontend (src/lib/accounting.ts, computeFinancialStatements) --
+// endpoint ini cuma menerima angka yang SUDAH benar lalu mengubahnya jadi insight + narasi
+// Bahasa Indonesia (rule-based, tanpa model/LLM, supaya tidak ada resiko salah angka).
+export async function generateFinancialNarrative(metrics) {
+  const baseUrl = (process.env.AI_RECOMMENDER_URL || '').replace(/\/+$/, '');
+  if (!baseUrl) {
+    const err = new Error('Ringkasan keuangan naratif belum diaktifkan (AI_RECOMMENDER_URL).');
+    err.statusCode = 503;
+    throw err;
+  }
+  try {
+    const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
+    const { data } = await axios.post(
+      `${baseUrl}/api/v1/finance/narrative`,
+      {
+        period_label: metrics.periodLabel,
+        net_revenue: metrics.netRevenue,
+        gross_profit: metrics.grossProfit,
+        gross_margin_pct: metrics.grossMarginPct,
+        net_profit: metrics.netProfit,
+        net_margin_pct: metrics.netMarginPct,
+        total_cash_opex: metrics.totalCashOpex,
+        net_operating_cash_flow: metrics.netOperatingCashFlow,
+        opex_by_category: metrics.opexByCategory || {},
+        low_stock_count: metrics.lowStockCount || 0,
+        low_stock_names: metrics.lowStockNames || [],
+        top_seller_name: metrics.topSellerName ?? null,
+        top_seller_qty: metrics.topSellerQty ?? null,
+      },
+      { headers, timeout: Number(process.env.AI_RECOMMENDER_TIMEOUT_MS || 4000) }
+    );
+    return {
+      narrative: data.narrative,
+      insights: (data.insights || []).map((i) => ({ id: i.id, severity: i.severity, text: i.text })),
+      generatedAt: data.generated_at,
+    };
+  } catch (err) {
+    const status = err.response?.status;
+    if (status === 422 || status === 401) throw Object.assign(new Error(err.response.data?.detail || err.message), { statusCode: status });
+    const wrapped = new Error('Layanan ringkasan keuangan sedang tidak tersedia.');
+    wrapped.statusCode = 503;
+    throw wrapped;
+  }
+}
+
 // ================= Chatbot model lokal (layanan Python + Ollama) =================
 // Aturan member ini mengikuti logika checkout di aplikasi pelanggan.
 const MEMBER_RULES = [

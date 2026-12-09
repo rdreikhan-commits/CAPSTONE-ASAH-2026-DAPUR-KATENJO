@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeftRight,
   BookText,
   CheckCircle2,
@@ -9,10 +10,12 @@ import {
   FileSpreadsheet,
   FileText,
   Image as ImageIcon,
+  Info,
   Landmark,
   Plus,
   Printer,
   Search,
+  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -21,6 +24,11 @@ import {
   formatRupiah,
   getRemainingGram,
 } from '../../lib/accounting';
+import {
+  extractApiError,
+  fetchFinancialNarrative,
+  type FinancialInsight,
+} from '../../lib/apiClient';
 import {
   exportExcelWorkbook,
   exportReportCSV,
@@ -131,6 +139,90 @@ export function ModuleLaporanKeuangan({
     month: 'long',
     year: 'numeric',
   });
+
+  const lowStockIngredients = useMemo(
+    () => state.ingredients.filter((ing) => getRemainingGram(ing) <= ing.minGram),
+    [state.ingredients]
+  );
+
+  const topSellerMenu = useMemo(() => {
+    const sold = state.menus.filter((m) => m.soldCount > 0);
+    if (sold.length === 0) return null;
+    return sold.reduce((best, m) => (m.soldCount > best.soldCount ? m : best), sold[0]);
+  }, [state.menus]);
+
+  const [narrative, setNarrative] = useState<string | null>(null);
+  const [narrativeInsights, setNarrativeInsights] = useState<FinancialInsight[]>([]);
+  const [narrativeLoading, setNarrativeLoading] = useState(false);
+  const [narrativeError, setNarrativeError] = useState<string | null>(null);
+  const [narrativeExpanded, setNarrativeExpanded] = useState(false);
+
+  const lowStockNamesKey = lowStockIngredients.map((ing) => ing.name).join('|');
+  const opexByCatKey = JSON.stringify(opexByCat);
+
+  useEffect(() => {
+    if (subTab !== 'laba_neraca') return;
+    let cancelled = false;
+    setNarrativeLoading(true);
+    setNarrativeError(null);
+    fetchFinancialNarrative({
+      periodLabel,
+      netRevenue: fin.netRevenue,
+      grossProfit: fin.grossProfit,
+      grossMarginPct: fin.grossMarginPct,
+      netProfit: fin.netProfit,
+      netMarginPct: fin.netMarginPct,
+      totalCashOpex: fin.totalCashOpex,
+      netOperatingCashFlow: fin.netOperatingCashFlow,
+      opexByCategory: opexByCat,
+      lowStockCount: lowStockIngredients.length,
+      lowStockNames: lowStockIngredients.map((ing) => ing.name),
+      topSellerName: topSellerMenu?.name ?? null,
+      topSellerQty: topSellerMenu?.soldCount ?? null,
+    })
+      .then((result) => {
+        if (cancelled) return;
+        setNarrative(result.narrative);
+        setNarrativeInsights(result.insights);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setNarrativeError(extractApiError(err, 'Ringkasan AI tidak tersedia.'));
+      })
+      .finally(() => {
+        if (!cancelled) setNarrativeLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    subTab,
+    periodLabel,
+    fin.netRevenue,
+    fin.grossProfit,
+    fin.grossMarginPct,
+    fin.netProfit,
+    fin.netMarginPct,
+    fin.totalCashOpex,
+    fin.netOperatingCashFlow,
+    opexByCatKey,
+    lowStockIngredients.length,
+    lowStockNamesKey,
+    topSellerMenu?.name,
+    topSellerMenu?.soldCount,
+  ]);
+
+  const INSIGHT_ICON: Record<FinancialInsight['severity'], typeof CheckCircle2> = {
+    good: CheckCircle2,
+    warning: AlertTriangle,
+    info: Info,
+  };
+  const INSIGHT_ICON_COLOR: Record<FinancialInsight['severity'], string> = {
+    good: 'text-emerald-600',
+    warning: 'text-amber-600',
+    info: 'text-stone-400',
+  };
 
   return (
     <div className="space-y-5">
@@ -597,6 +689,52 @@ export function ModuleLaporanKeuangan({
                 Selisih {formatRupiah(fin.balanceDifference)}
               </div>
             </div>
+          </div>
+
+          {/* Ringkasan Keuangan Naratif (AI Engineering) */}
+          <div className="bg-white rounded-2xl border border-stone-200/90 print-clean overflow-hidden">
+            <div className="p-4 flex items-start gap-3">
+              <div className="shrink-0 w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center">
+                <Sparkles size={15} className="text-emerald-600" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-[13px] font-semibold text-stone-800">Ringkasan Keuangan</h4>
+                  {!narrativeLoading && !narrativeError && narrativeInsights.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setNarrativeExpanded((v) => !v)}
+                      className="flex items-center gap-1 text-[11px] font-medium text-stone-400 hover:text-emerald-700 transition-colors shrink-0"
+                    >
+                      {narrativeExpanded ? 'Sembunyikan rincian' : 'Lihat rincian'}
+                      {narrativeExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                    </button>
+                  )}
+                </div>
+                {narrativeLoading && (
+                  <div className="text-sm text-stone-400 mt-2 animate-pulse">Menyusun ringkasan…</div>
+                )}
+                {!narrativeLoading && narrativeError && (
+                  <div className="text-sm text-rose-600 mt-2">{narrativeError}</div>
+                )}
+                {!narrativeLoading && !narrativeError && narrative && (
+                  <p className="text-sm text-stone-600 mt-1.5 leading-relaxed">{narrative}</p>
+                )}
+              </div>
+            </div>
+            {!narrativeLoading && !narrativeError && narrativeExpanded && narrativeInsights.length > 0 && (
+              <div className="border-t border-stone-100 divide-y divide-stone-100">
+                {narrativeInsights.map((insight) => {
+                  const Icon = INSIGHT_ICON[insight.severity];
+                  return (
+                    <div key={insight.id} className="flex items-start gap-2.5 px-4 py-2.5 pl-[52px]">
+                      <Icon size={14} className={`mt-0.5 shrink-0 ${INSIGHT_ICON_COLOR[insight.severity]}`} />
+                      <span className="text-[13px] text-stone-600 leading-snug">{insight.text}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
