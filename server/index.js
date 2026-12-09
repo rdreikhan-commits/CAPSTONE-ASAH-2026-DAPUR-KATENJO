@@ -8,6 +8,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { createInitialState } from './defaultState.js';
 import {
   askChatbot,
+  classifyExpense,
   computeDataSciencePredictions,
   generateGenAiInsight,
   getMenuRecommendations,
@@ -16,6 +17,7 @@ import {
   aiPromptSchema,
   customerChatSchema,
   dsPredictionSchema,
+  expenseClassifySchema,
   menuRecommendationSchema,
   ownerChatSchema,
   stateSchema,
@@ -180,6 +182,16 @@ v1.post('/ai/menu-recommendations', validateBody(menuRecommendationSchema), asyn
       limit: req.body.limit,
       menus: state.menus || [],
     });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Saran akun pembukuan dari deskripsi pengeluaran (model tim AI Engineering, layanan Python terpisah)
+v1.post('/ai/expense-classify', validateBody(expenseClassifySchema), async (req, res, next) => {
+  try {
+    const result = await classifyExpense(req.body.desc);
     res.json({ ok: true, ...result });
   } catch (err) {
     next(err);

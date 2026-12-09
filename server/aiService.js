@@ -204,6 +204,48 @@ export async function getMenuRecommendations({ menuIds, limit = 3, menus }) {
   }
 }
 
+// ================= Klasifikasi Pengeluaran -> Akun Pembukuan (model tim AI Engineering) =================
+// "jenis" akun (lihat ai-engineering/config/expense_accounts.json) dipetakan ke salah satu dari
+// 4 kategori yang sudah ada di form Pengeluaran Kasir, supaya saran AI bisa langsung dipakai di UI
+// yang ada tanpa mengubah skema data ledger.
+const JENIS_TO_APP_CATEGORY = {
+  bahan_baku: 'Belanja Stok Bahan Baku',
+  perlengkapan: 'Kemasan & Perlengkapan',
+  tagihan: 'Operasional & Utilitas',
+  gaji: 'Gaji & Upah Staf',
+};
+
+export async function classifyExpense(desc) {
+  const baseUrl = (process.env.AI_RECOMMENDER_URL || '').replace(/\/+$/, '');
+  if (!baseUrl) {
+    const err = new Error('Klasifikasi pengeluaran belum diaktifkan (AI_RECOMMENDER_URL).');
+    err.statusCode = 503;
+    throw err;
+  }
+  try {
+    const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
+    const { data } = await axios.post(
+      `${baseUrl}/api/v1/expense/classify`,
+      { desc },
+      { headers, timeout: Number(process.env.AI_RECOMMENDER_TIMEOUT_MS || 4000) }
+    );
+    return {
+      noRek: data.no_rek,
+      namaRek: data.nama_rek,
+      appCategory: JENIS_TO_APP_CATEGORY[data.jenis] || null,
+      confidence: data.confidence,
+      top3: (data.top3 || []).map((t) => ({ noRek: t.no_rek, namaRek: t.nama_rek, probability: t.probability })),
+      modelVersion: data.model_version,
+    };
+  } catch (err) {
+    const status = err.response?.status;
+    if (status === 422 || status === 401) throw Object.assign(new Error(err.response.data?.detail || err.message), { statusCode: status });
+    const wrapped = new Error('Layanan klasifikasi pengeluaran sedang tidak tersedia.');
+    wrapped.statusCode = 503;
+    throw wrapped;
+  }
+}
+
 // ================= Chatbot model lokal (layanan Python + Ollama) =================
 // Aturan member ini mengikuti logika checkout di aplikasi pelanggan.
 const MEMBER_RULES = [

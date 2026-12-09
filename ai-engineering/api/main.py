@@ -15,11 +15,13 @@ from pydantic import BaseModel, Field, field_validator
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from chatbot import Chatbot, Ollama  # noqa: E402
+from expense_classifier import load_softmax  # noqa: E402
 from recommender import load_itemknn  # noqa: E402
 from sales import SalesData  # noqa: E402
 from upgrade import UpgradeRules, parent_of  # noqa: E402
 
 MODEL_PREFIX = os.getenv("MODEL_PREFIX", str(ROOT / "models" / "recommender_itemknn_v1"))
+EXPENSE_MODEL_PATH = os.getenv("EXPENSE_MODEL_PATH", str(ROOT / "models" / "expense_classifier_logreg_v1.json"))
 UPGRADE_RULES = os.getenv("UPGRADE_RULES", str(ROOT / "config" / "upgrade_rules.json"))
 SALES_DB = os.getenv("SALES_DB", str(ROOT / "work" / "sales.db"))  # dibuat oleh scripts/10_build_sales_db.py
 MENU_MAPPING = ROOT / "config" / "menu_mapping.json"
@@ -44,6 +46,13 @@ try:
     UPGRADES = UpgradeRules.load(UPGRADE_RULES)
 except Exception:  # tanpa file aturan, fitur upgrade nonaktif tapi rekomendasi tetap jalan
     UPGRADES = UpgradeRules([])
+
+try:
+    EXPENSE_MODEL, EXPENSE_META = load_softmax(EXPENSE_MODEL_PATH)
+except Exception as e:  # model gagal dimuat -> endpoint memberi 503, endpoint lain tetap jalan
+    EXPENSE_MODEL, EXPENSE_META, EXPENSE_LOAD_ERROR = None, {}, str(e)
+else:
+    EXPENSE_LOAD_ERROR = None
 
 
 class RecommendationRequest(BaseModel):
@@ -75,6 +84,8 @@ class UpgradeItem(BaseModel):
 
 
 class RecommendationResponse(BaseModel):
+    model_config = {"protected_namespaces": ()}
+
     recommendations: list[RecommendationItem]
     upgrades: list[UpgradeItem]
     unknown_items: list[str]
@@ -85,7 +96,60 @@ class RecommendationResponse(BaseModel):
 @app.get("/health")
 def health():
     return {"status": "ok" if MODEL else "model_unavailable", "model_version": META.get("model_version"),
-            "upgrade_rules": len(UPGRADES.by_from), "error": LOAD_ERROR}
+            "upgrade_rules": len(UPGRADES.by_from), "error": LOAD_ERROR,
+            "expense_model_version": EXPENSE_META.get("model_version"), "expense_error": EXPENSE_LOAD_ERROR}
+
+
+class ExpenseClassifyRequest(BaseModel):
+    desc: str = Field(..., min_length=3, max_length=200,
+                      description="Deskripsi pengeluaran, mis. 'Beli ayam boiler 10kg (tunai)'",
+                      examples=["Restock ayam boiler 10kg (tunai)"])
+
+    @field_validator("desc")
+    @classmethod
+    def clean(cls, v):
+        v = v.strip()
+        if not v:
+            raise ValueError("desc tidak boleh kosong")
+        return v
+
+
+class AccountGuess(BaseModel):
+    no_rek: str
+    nama_rek: str
+    probability: float
+
+
+class ExpenseClassifyResponse(BaseModel):
+    model_config = {"protected_namespaces": ()}
+
+    no_rek: str
+    nama_rek: str
+    jenis: str
+    confidence: float
+    top3: list[AccountGuess]
+    model_version: str
+
+
+EXPENSE_ACCOUNTS = json.loads((ROOT / "config" / "expense_accounts.json").read_text(encoding="utf-8"))["akun"]
+NAMA_TO_NOREK = {a["nama_rek"]: a["no_rek"] for a in EXPENSE_ACCOUNTS}
+NAMA_TO_JENIS = {a["nama_rek"]: a["jenis"] for a in EXPENSE_ACCOUNTS}
+
+
+@app.post("/api/v1/expense/classify", response_model=ExpenseClassifyResponse, dependencies=[Depends(require_key)])
+def classify_expense(req: ExpenseClassifyRequest):
+    if EXPENSE_MODEL is None:
+        raise HTTPException(status_code=503, detail="Model klasifikasi pengeluaran belum tersedia")
+    proba = EXPENSE_MODEL.predict_proba(req.desc)
+    ranked = sorted(proba.items(), key=lambda kv: -kv[1])
+    top = ranked[0]
+    return ExpenseClassifyResponse(
+        no_rek=NAMA_TO_NOREK.get(top[0], ""), nama_rek=top[0], jenis=NAMA_TO_JENIS.get(top[0], ""),
+        confidence=round(top[1], 4),
+        top3=[AccountGuess(no_rek=NAMA_TO_NOREK.get(n, ""), nama_rek=n, probability=round(p, 4))
+              for n, p in ranked[:3]],
+        model_version=EXPENSE_META["model_version"],
+    )
 
 
 @app.post("/api/v1/recommendations", response_model=RecommendationResponse, dependencies=[Depends(require_key)])

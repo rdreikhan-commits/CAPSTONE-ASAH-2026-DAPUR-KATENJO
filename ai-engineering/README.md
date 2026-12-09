@@ -209,3 +209,119 @@ python scripts/11_eval_chatbot.py --out results/chatbot_eval.json
 ```
 34 pertanyaan berbahasa Indonesia: ketepatan pemilihan fungsi (dibandingkan baseline kata kunci) dan waktu respons.
 Belum ada angka resmi karena model belum diuji di perangkat target.
+
+## 12. Klasifikasi Teks Pengeluaran → Akun Pembukuan
+
+### Masalah dan pengguna
+**Pengguna sasaran:** kasir/pemilik yang mencatat pengeluaran tunai harian (belanja bahan baku, bayar
+tagihan, dll). **Sebelum ada solusi:** kategori akun pembukuan dipilih manual tiap transaksi — lambat dan
+rawan salah kategori, apalagi daftar akun yang benar berisi puluhan baris. **Tujuan model:** dari deskripsi
+singkat yang diketik ("Beli ayam boiler 10kg"), sarankan akun pembukuan yang tepat beserta 2 alternatif.
+
+### Data
+| Item | Keterangan |
+|---|---|
+| Label (akun) | **Asli**, dari `DATA PEMBUKUAN KATENJO (2).xlsx` sheet `MASTER` — bagan akun (chart of accounts) 166 akun milik Dapoer Katendjo, diberikan pemilik usaha. Hanya `NO_REK`+`NAMA_REK` yang disalin ke `config/expense_accounts.json` (bukan saldo/omzet, yang bisa sensitif). |
+| Akun dipilih | 14 dari 166: akun BEBAN/PBB yang masuk akal dipicu oleh deskripsi transaksi **tunai harian** (lihat tabel di bawah). Akun lain (penyusutan, asuransi, piutang, dll.) adalah entri akuntansi periodik, bukan hasil ketikan kasir — di luar cakupan model ini. |
+| Kalimat pengeluaran | **100% dummy/templated** (`scripts/12_build_expense_dataset.py`), ditandai jelas sebagai data buatan. Ledger aplikasi baru berisi 12 baris (lihat `data/db.json`) — tidak cukup untuk melatih/menguji model. Kalimat dibuat dari kombinasi kata kerja + kata kunci (disalin dari nama akun itu sendiri, mis. "PBB Unggas (Ayam, Bebek, Burung Dll.)") + satuan/pengantar yang disesuaikan per jenis akun (bahan baku/perlengkapan/tagihan/gaji), 1.816 baris, 14 kelas seimbang. |
+| Uji tambahan di luar distribusi | 49 kalimat **ditulis tangan** meniru gaya kasir asli (`config/expense_ood_testset.json`) — tidak dibuat dari template, untuk menguji generalisasi sesungguhnya, bukan sekadar menghafal kalimat sintetis. Termasuk frasa harian yang awalnya *tidak* ada di kata kunci (gas LPG/galon, es batu, ongkir/kurir) — ditambahkan setelah ditemukan salah klasifikasi saat dicoba langsung di UI, lihat bagian Keterbatasan. |
+
+Akun yang dipilih:
+
+| No. Rek | Nama Akun | Jenis |
+|---|---|---|
+| 13701 | PBB Unggas (Ayam, Bebek, Burung Dll.) | Bahan baku |
+| 13710 | PBB Daging Sapi (Daging, Tulang, Jeroan) | Bahan baku |
+| 13720 | PBB Sayur (Tomat,Cabe,Bawang,Kol,Kacang,dll) | Bahan baku |
+| 13740 | PBB Groceries (Beras,Trigu,Saos,Kcap dll) | Bahan baku |
+| 13770 | PBB Dairy (Susu, Keju, Yoghurt, Mentega dll) | Bahan baku |
+| 13785 | PBB Minuman (syrup, powder, biang dll) | Bahan baku |
+| 52501 | Beban Perlengkapan Warung Makan & Cafe | Perlengkapan |
+| 51301 | Beban Listrik, air dan telepon | Tagihan |
+| 52301 | Beban Sewa Gedung/Tempat Usaha | Tagihan |
+| 52101 | Beban Gaji Karyawan dan Direksi | Gaji |
+| 52102 | Beban Honor, Bonus dan Lembur | Gaji |
+| 50601 | Beban Pemasaran (promosi dan iklan) | Tagihan |
+| 52601 | Beban Pemeliharaan dan Perbaikan | Tagihan |
+| 54901 | Beban Operasional Lainnya | Tagihan |
+
+### Preprocessing (`src/expense_classifier.py`)
+Tokenisasi sederhana (huruf kecil, buang tanda baca & angka, buang kata umum seperti "untuk/dari/via").
+Split train/val/test dikelompokkan per **gaya kalimat** (`template_id` = akun + kata kerja + pola kalimat),
+bukan per baris — supaya diuji pada gaya kalimat yang belum pernah dilihat saat latih, bukan menghafal pola.
+
+### Model yang dibandingkan
+| Model | Ide |
+|---|---|
+| Rule-based (baseline) | Cocokkan kata kunci akun langsung ke teks (tanpa belajar dari data). |
+| Naive Bayes | Multinomial, bag-of-words, Laplace smoothing (alpha di-tuning). |
+| **Logistic Regression** | TF-IDF + softmax multinomial, gradient descent (lr/L2 di-tuning). |
+
+Hyperparameter dituning di data validasi (`results/expense_tuning_val.csv`).
+
+### Evaluasi
+| Model | Config | Test (gaya kalimat belum terlihat) Akurasi / F1-macro | **Test di luar distribusi** (49 kalimat tulisan tangan) Akurasi / F1-macro |
+|---|---|---|---|
+| **Logistic Regression** | lr=1.0, l2=0.001 | 1.000 / 1.000 | **0.980 / 0.976** |
+| Naive Bayes | alpha=0.1 | 1.000 / 1.000 | 0.939 / 0.934 |
+| Rule-based | – | 0.997 / 0.997 | 0.816 / 0.818 |
+
+Pada data uji yang masih berasal dari generator yang sama, ketiganya sempurna — wajar, karena kata kunci
+antar akun memang tidak tumpang tindih by design. Yang membedakan adalah **uji di luar distribusi**
+(kalimat ditulis tangan, kata-kata yang mungkin tidak persis ada di daftar kata kunci): Logistic Regression
+unggul karena belajar bobot kata dari data, bukan cuma mencocokkan frasa persis. Contoh kegagalan rule-based:
+`"beli biji kopi arabika buat house blend"` tidak dikenali karena daftar kata kuncinya cuma `"kopi houseblend"`
+(2 kata persis), sedangkan Logistic Regression tetap mengenali dari kata `"kopi"` saja.
+
+**Model terpilih: Logistic Regression (TF-IDF).** Generalisasi ke kalimat nyata paling baik, dan tetap
+memberi probabilitas per kelas (dipakai untuk `top3` di respons API) — rule-based tidak punya probabilitas
+yang berarti, dan rentan gagal total begitu kasir memakai kata yang tidak ada di daftar.
+
+### Contoh keluaran
+```
+"Restock ayam boiler 10kg (tunai)"       -> PBB Unggas (Ayam, Bebek, Burung Dll.)
+"Bayar token listrik bulan ini"          -> Beban Listrik, air dan telepon
+"Bayar gaji karyawan bulan Desember"     -> Beban Gaji Karyawan dan Direksi
+"Service kompor rusak"                   -> Beban Pemeliharaan dan Perbaikan
+```
+Contoh lain + kasus salah (dengan alasannya) ada di `results/expense_examples.json` dan output
+`scripts/13_train_eval_expense.py`.
+
+### REST API (FastAPI)
+```
+POST /api/v1/expense/classify
+{ "desc": "Beli ayam boiler 10kg (tunai)" }
+→ { "no_rek": "13701", "nama_rek": "PBB Unggas (Ayam, Bebek, Burung Dll.)", "confidence": 0.91,
+    "top3": [...], "model_version": "expense-logreg-v1.0-20261209" }
+```
+`desc` kosong atau < 3 karakter → HTTP 422. Model gagal dimuat → HTTP 503. Butuh header `X-API-Key`
+yang sama dengan endpoint rekomendasi.
+
+### Menjalankan
+```bash
+python scripts/12_build_expense_dataset.py work
+python scripts/13_train_eval_expense.py work results
+python scripts/14_export_expense_model.py work results models
+pytest tests/test_expense_classifier.py tests/test_api.py -q
+```
+Artefak model: `models/expense_classifier_logreg_v1.json` (tanpa pickle, sama seperti model rekomendasi).
+
+### Keterbatasan dan rencana
+- Kalimat latih 100% sintetis/template; labelnya asli (bagan akun) tapi belum ada log transaksi tunai
+  bertuliskan bebas dari aplikasi untuk validasi lanjutan. Begitu ledger punya cukup baris nyata
+  (`data/db.json` → `ledger`), model sebaiknya dilatih ulang/divalidasi dengan data itu.
+  Pengeluaran apa pun di luar 14 akun ini tidak akan masuk model;
+  jika dibutuhkan, akun lain dari bagan akun bisa ditambah dengan pola yang sama di `config/expense_accounts.json`.
+- Set uji di luar distribusi baru 49 kalimat (±3-4 per kelas) — perkiraan generalisasi kasar, bukan jaminan
+  statistik seperti bootstrap CI pada model rekomendasi (lihat bagian 5).
+- Belum diuji dengan singkatan/typo ekstrem gaya chat ("yg", "utk", "gaji krywn").
+- **Sudah terhubung** ke backend Express (`server/aiService.js` → `classifyExpense()`, route
+  `POST /api/v1/ai/expense-classify`) dan ke UI kasir (`src/components/admin/ModuleTransaksi.tsx`,
+  tab "Pengeluaran Kasir" → tombol "Deteksi Otomatis"). Saat uji coba langsung di UI, 3 dari 4 contoh
+  cepat bawaan form ("es batu", "gas LPG/galon", "kurir/ongkir") ternyata salah klasifikasi karena
+  kata-kata itu belum ada di `kata_kunci` akun manapun — bukan bug kode, tapi celah cakupan kosakata.
+  Sudah diperbaiki (kata kunci ditambah ke akun yang tepat, dataset dilatih ulang, lihat tabel akun di
+  atas) dan ditambahkan ke set uji OOD supaya tidak diam-diam rusak lagi di masa depan.
+- Harga pada deskripsi ("ayam 15rb", "galon 2jt") dideteksi dengan regex sederhana di sisi UI
+  (`parsePriceFromDesc` di `ModuleTransaksi.tsx`), bukan bagian dari model klasifikasi — angka memang
+  dibuang saat tokenisasi (lihat Preprocessing) supaya tidak memengaruhi prediksi akun.

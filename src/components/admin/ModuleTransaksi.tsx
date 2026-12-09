@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { ClipboardList, CreditCard, Monitor, Plus, Printer, Scale, Search, Wallet } from 'lucide-react';
+import { ClipboardList, CreditCard, Monitor, Plus, Printer, Scale, Search, Sparkles, Wallet } from 'lucide-react';
 import { computeMenuGramAndHPP, computeOrderGramAndHPP, formatRupiah } from '../../lib/accounting';
+import { extractApiError, suggestExpenseAccount, type ExpenseAccountSuggestion } from '../../lib/apiClient';
 import { DEFAULT_TABLES } from '../../lib/tables';
 import type {
   AppState,
@@ -46,6 +47,41 @@ interface ModuleTransaksiProps {
   }) => void;
 }
 
+const PRICE_SUFFIX_MULTIPLIER: Record<string, number> = {
+  rb: 1000,
+  ribu: 1000,
+  k: 1000,
+  jt: 1_000_000,
+  juta: 1_000_000,
+};
+
+/** Deteksi harga dari ekor kalimat, mis. "ayam 2000" -> 2000, "galon 15rb" -> 15000, "kopi 2 jt" -> 2000000. */
+function parsePriceFromDesc(desc: string): number | null {
+  const tokens = desc.trim().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return null;
+  const last = tokens[tokens.length - 1];
+
+  const combined = last.match(/^(\d[\d.,]*)(rb|ribu|k|jt|juta)?$/i);
+  if (combined) {
+    const num = parseInt(combined[1].replace(/[.,]/g, ''), 10);
+    if (!Number.isNaN(num)) {
+      const mult = combined[2] ? PRICE_SUFFIX_MULTIPLIER[combined[2].toLowerCase()] : 1;
+      return num * mult;
+    }
+  }
+
+  if (tokens.length >= 2) {
+    const secondLast = tokens[tokens.length - 2];
+    const mult = PRICE_SUFFIX_MULTIPLIER[last.toLowerCase()];
+    if (mult && /^\d[\d.,]*$/.test(secondLast)) {
+      const num = parseInt(secondLast.replace(/[.,]/g, ''), 10);
+      if (!Number.isNaN(num)) return num * mult;
+    }
+  }
+
+  return null;
+}
+
 export function ModuleTransaksi({
   state,
   role,
@@ -60,6 +96,31 @@ export function ModuleTransaksi({
   const [expDesc, setExpDesc] = useState('');
   const [expAmount, setExpAmount] = useState(25000);
   const [expMethod, setExpMethod] = useState('Tunai / Kas');
+  const [expSuggestion, setExpSuggestion] = useState<ExpenseAccountSuggestion | null>(null);
+  const [expSuggestedPrice, setExpSuggestedPrice] = useState<number | null>(null);
+  const [expSuggestLoading, setExpSuggestLoading] = useState(false);
+  const [expSuggestError, setExpSuggestError] = useState('');
+
+  async function handleSuggestExpenseAccount() {
+    if (!expDesc.trim()) return;
+    setExpSuggestLoading(true);
+    setExpSuggestError('');
+    setExpSuggestion(null);
+    setExpSuggestedPrice(null);
+    try {
+      setExpSuggestion(await suggestExpenseAccount(expDesc.trim()));
+      setExpSuggestedPrice(parsePriceFromDesc(expDesc));
+    } catch (err) {
+      setExpSuggestError(extractApiError(err, 'Saran akun AI sedang tidak tersedia.'));
+    } finally {
+      setExpSuggestLoading(false);
+    }
+  }
+
+  function handleApplySuggestion() {
+    if (expSuggestion?.appCategory) setExpCategory(expSuggestion.appCategory);
+    if (expSuggestedPrice !== null) setExpAmount(expSuggestedPrice);
+  }
   const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
 
@@ -554,10 +615,67 @@ export function ModuleTransaksi({
                   type="text"
                   required
                   value={expDesc}
-                  onChange={(e) => setExpDesc(e.target.value)}
-                  placeholder="Contoh: Beli es batu 2 karung"
+                  onChange={(e) => {
+                    setExpDesc(e.target.value);
+                    setExpSuggestion(null);
+                    setExpSuggestedPrice(null);
+                    setExpSuggestError('');
+                  }}
+                  placeholder="Contoh: Beli es batu 2 karung, atau ayam 15rb"
                   className="w-full px-3 py-2 border border-stone-300 rounded-xl"
                 />
+                <button
+                  type="button"
+                  disabled={!expDesc.trim() || expSuggestLoading}
+                  onClick={handleSuggestExpenseAccount}
+                  className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {expSuggestLoading ? 'Mendeteksi…' : 'Deteksi Otomatis'}
+                </button>
+                {expSuggestError && (
+                  <p className="mt-1 text-[11px] text-rose-600">{expSuggestError}</p>
+                )}
+                {expSuggestion && expSuggestion.confidence < 0.35 && (
+                  <div className="mt-1.5 flex items-start gap-2 p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-[11px] text-stone-600">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-stone-400" />
+                    <span>Belum yakin dengan keterangan ini — coba tulis lebih spesifik, mis. nama bahan atau jenis tagihannya.</span>
+                  </div>
+                )}
+                {expSuggestion && expSuggestion.confidence >= 0.35 && (() => {
+                  const categoryDiffers = Boolean(
+                    expSuggestion.appCategory && expSuggestion.appCategory !== expCategory
+                  );
+                  const priceDiffers = expSuggestedPrice !== null && expSuggestedPrice !== expAmount;
+                  const hasChanges = categoryDiffers || priceDiffers;
+                  return (
+                    <div className="mt-1.5 flex items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Sparkles className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+                        <div className="min-w-0 truncate">
+                          <span className="font-bold text-emerald-900">{expSuggestion.namaRek}</span>
+                          <span className="text-emerald-700"> · akun {expSuggestion.noRek}</span>
+                          {expSuggestedPrice !== null && (
+                            <span className="block text-emerald-700">
+                              Harga terdeteksi: {formatRupiah(expSuggestedPrice)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {hasChanges ? (
+                        <button
+                          type="button"
+                          onClick={handleApplySuggestion}
+                          className="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                        >
+                          Terapkan
+                        </button>
+                      ) : (
+                        <span className="shrink-0 text-emerald-700 font-medium">✓ Sudah sesuai</span>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -570,8 +688,8 @@ export function ModuleTransaksi({
                   >
                     <option value="Operasional & Utilitas">Operasional &amp; Utilitas</option>
                     <option value="Kemasan & Perlengkapan">Kemasan &amp; Perlengkapan</option>
-                    <option value="Belanja Stok Bahan Baku">Belanja Bahan Mendadak</option>
-                    <option value="Gaji & Upah Staf">Uang Makan / Harian Staf</option>
+                    <option value="Belanja Stok Bahan Baku">Belanja Stok Bahan Baku</option>
+                    <option value="Gaji & Upah Staf">Gaji &amp; Upah Staf</option>
                   </select>
                 </div>
                 <div>

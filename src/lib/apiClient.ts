@@ -87,6 +87,25 @@ export async function fetchMenuRecommendations(
   return { items: res.data.items || [], upgrades: res.data.upgrades || [], source: res.data.source };
 }
 
+export interface ExpenseAccountSuggestion {
+  noRek: string;
+  namaRek: string;
+  appCategory: string | null;
+  confidence: number;
+  top3: Array<{ noRek: string; namaRek: string; probability: number }>;
+  modelVersion: string;
+}
+
+// Saran akun pembukuan dari deskripsi pengeluaran (model tim AI, dipanggil lewat backend)
+export async function suggestExpenseAccount(desc: string): Promise<ExpenseAccountSuggestion> {
+  const res = await apiClient.post<{ ok: boolean } & ExpenseAccountSuggestion>(
+    '/api/v1/ai/expense-classify',
+    { desc },
+    { timeout: 8000 }
+  );
+  return res.data;
+}
+
 // Chatbot model lokal. Timeout panjang karena GPU kecil memproses satu permintaan per giliran.
 export interface ChatTurn {
   role: 'user' | 'assistant';

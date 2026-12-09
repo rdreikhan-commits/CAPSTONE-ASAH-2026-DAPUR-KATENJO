@@ -64,6 +64,14 @@ export const dsPredictionSchema = Joi.object({
     .optional(),
 });
 
+export const expenseClassifySchema = Joi.object({
+  desc: Joi.string().trim().min(3).max(200).required().messages({
+    'string.min': 'Deskripsi pengeluaran minimal 3 karakter.',
+    'string.max': 'Deskripsi pengeluaran maksimal 200 karakter.',
+    'any.required': 'Deskripsi pengeluaran wajib diisi.',
+  }),
+});
+
 export const menuRecommendationSchema = Joi.object({
   menuIds: Joi.array().items(Joi.string().trim().max(64)).min(1).max(50).required().messages({
     'array.min': 'Keranjang minimal berisi 1 menu.',

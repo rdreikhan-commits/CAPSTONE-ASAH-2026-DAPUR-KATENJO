@@ -1,0 +1,113 @@
+{
+  "winner": "logreg_tfidf",
+  "examples": [
+    {
+      "desc": "Restock ayam boiler 10kg (tunai)",
+      "prediksi": "PBB Unggas (Ayam, Bebek, Burung Dll.)",
+      "top3": [
+        [
+          "PBB Unggas (Ayam, Bebek, Burung Dll.)",
+          0.9539597484390189
+        ],
+        [
+          "PBB Dairy (Susu, Keju, Yoghurt, Mentega dll)",
+          0.006497203246380915
+        ],
+        [
+          "PBB Minuman (syrup, powder, biang dll)",
+          0.006219367589131666
+        ]
+      ]
+    },
+    {
+      "desc": "Beli cup 16oz 5 pak",
+      "prediksi": "Beban Perlengkapan Warung Makan & Cafe",
+      "top3": [
+        [
+          "Beban Perlengkapan Warung Makan & Cafe",
+          0.6606146972383056
+        ],
+        [
+          "PBB Sayur (Tomat,Cabe,Bawang,Kol,Kacang,dll)",
+          0.06145753400724704
+        ],
+        [
+          "PBB Minuman (syrup, powder, biang dll)",
+          0.061136424259985826
+        ]
+      ]
+    },
+    {
+      "desc": "Bayar token listrik bulan ini",
+      "prediksi": "Beban Listrik, air dan telepon",
+      "top3": [
+        [
+          "Beban Listrik, air dan telepon",
+          0.7938103830499516
+        ],
+        [
+          "Beban Pemasaran (promosi dan iklan)",
+          0.03959010606709443
+        ],
+        [
+          "Beban Operasional Lainnya",
+          0.02593304285032668
+        ]
+      ]
+    },
+    {
+      "desc": "Bayar gaji karyawan bulan Desember",
+      "prediksi": "Beban Gaji Karyawan dan Direksi",
+      "top3": [
+        [
+          "Beban Gaji Karyawan dan Direksi",
+          0.5839668849803943
+        ],
+        [
+          "Beban Honor, Bonus dan Lembur",
+          0.11399710369707691
+        ],
+        [
+          "Beban Operasional Lainnya",
+          0.06570546034715519
+        ]
+      ]
+    },
+    {
+      "desc": "Top up promosi endorse",
+      "prediksi": "Beban Pemasaran (promosi dan iklan)",
+      "top3": [
+        [
+          "Beban Pemasaran (promosi dan iklan)",
+          0.9728082131889163
+        ],
+        [
+          "Beban Operasional Lainnya",
+          0.0050639535882259735
+        ],
+        [
+          "Beban Pemeliharaan dan Perbaikan",
+          0.004501959922677613
+        ]
+      ]
+    },
+    {
+      "desc": "Service kompor rusak",
+      "prediksi": "Beban Pemeliharaan dan Perbaikan",
+      "top3": [
+        [
+          "Beban Pemeliharaan dan Perbaikan",
+          0.998114532836427
+        ],
+        [
+          "Beban Gaji Karyawan dan Direksi",
+          0.0003506494109024472
+        ],
+        [
+          "PBB Minuman (syrup, powder, biang dll)",
+          0.00017590263958415012
+        ]
+      ]
+    }
+  ]
+}

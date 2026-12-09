@@ -84,6 +84,33 @@ def test_api_key_required_when_configured(monkeypatch):
     assert client.get("/health").status_code == 200   # health tetap publik
 
 
+EXPENSE_URL = "/api/v1/expense/classify"
+
+
+def test_expense_classify_returns_known_account():
+    r = client.post(EXPENSE_URL, json={"desc": "Bayar token listrik bulan ini"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["nama_rek"] == "Beban Listrik, air dan telepon"
+    assert 0.0 < body["confidence"] <= 1.0
+    assert len(body["top3"]) == 3
+    assert abs(sum(t["probability"] for t in body["top3"]) - sum(sorted(
+        [t["probability"] for t in body["top3"]], reverse=True))) < 1e-9
+
+
+@pytest.mark.parametrize("payload", [{"desc": ""}, {"desc": "ab"}, {}])
+def test_expense_classify_invalid_input_422(payload):
+    assert client.post(EXPENSE_URL, json=payload).status_code == 422
+
+
+def test_expense_classify_requires_api_key_when_configured(monkeypatch):
+    import api.main as m
+    monkeypatch.setattr(m, "AI_API_KEY", "rahasia-uji")
+    assert client.post(EXPENSE_URL, json={"desc": "Beli ayam 5kg"}).status_code == 401
+    ok = client.post(EXPENSE_URL, json={"desc": "Beli ayam 5kg"}, headers={"X-API-Key": "rahasia-uji"})
+    assert ok.status_code == 200
+
+
 def test_no_inactive_or_non_menu_items_recommended():
     # Paket Ramadhan tidak dijual >60 hari; ES BATU / ADDITIONAL JUS bukan menu
     for cart in (["PAKET RAMADHAN 1"], ["JUS MANGGA"], ["AYAM GORENG - PEJANTAN", "NASI PUTIH"]):
