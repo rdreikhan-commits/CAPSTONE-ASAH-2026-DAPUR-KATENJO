@@ -49,6 +49,8 @@ export function useKatendjoStore() {
   const toastTimer = useRef<number | null>(null);
   const isHydrated = useRef(false);
   const isWriting = useRef(false);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const showToast = useCallback((msg: string, icon = '✅') => {
     setToast({ msg, icon });
@@ -109,15 +111,15 @@ export function useKatendjoStore() {
 
   const commit = useCallback(
     (updater: (prev: AppState) => AppState) => {
-      setState((prev) => {
-        const next = updater(prev);
-        if (isHydrated.current) {
-          void persistState(next);
-        } else {
-          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
-        }
-        return next;
-      });
+      const next = updater(stateRef.current);
+      if (next === stateRef.current) return;
+      stateRef.current = next;
+      setState(next);
+      if (isHydrated.current) {
+        void persistState(next);
+      } else {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
+      }
     },
     [persistState]
   );
@@ -138,9 +140,11 @@ export function useKatendjoStore() {
       customerId?: string;
       pointsToRedeem?: number;
       useWelcomeDiscount?: boolean;
+      customItems?: Array<{ id: string; name: string; price: number; qty: number }>;
     }) => {
       const itemsList = Object.entries(params.cart).filter(([, qty]) => qty > 0);
-      if (itemsList.length === 0) {
+      const customList = (params.customItems || []).filter((c) => c.qty > 0 && c.name.trim());
+      if (itemsList.length === 0 && customList.length === 0) {
         showToast('Pilih minimal 1 menu terlebih dahulu!', '⚠️');
         return null;
       }
@@ -216,6 +220,11 @@ export function useKatendjoStore() {
               gramByIng[b.ingId] = (gramByIng[b.ingId] || 0) + b.gram * qty;
             }
           }
+        }
+
+        for (const c of customList) {
+          subtotal += c.price * c.qty;
+          orderItems.push({ menuId: c.id, name: c.name.trim(), qty: c.qty, price: c.price });
         }
 
         const cleanCustomerName = params.customerName.trim() || 'Pelanggan Dapoer Katendjo';
@@ -422,12 +431,14 @@ export function useKatendjoStore() {
     (params: {
       orderId: string;
       cart: Record<string, number>;
+      customItems?: Array<{ id: string; name: string; price: number; qty: number }>;
       notes?: string;
       actorName: string;
       actorRole: UserRole;
     }): boolean => {
       const itemsList = Object.entries(params.cart).filter(([, qty]) => qty > 0);
-      if (itemsList.length === 0) return false;
+      const customList = (params.customItems || []).filter((c) => c.qty > 0 && c.name.trim());
+      if (itemsList.length === 0 && customList.length === 0) return false;
 
       let shortageMsg = '';
       let updatedTotal = 0;
@@ -504,6 +515,11 @@ export function useKatendjoStore() {
               gramByIng[b.ingId] = (gramByIng[b.ingId] || 0) + b.gram * qty;
             }
           }
+        }
+
+        for (const c of customList) {
+          addedSubtotal += c.price * c.qty;
+          addedItems.push({ menuId: c.id, name: c.name.trim(), qty: c.qty, price: c.price });
         }
 
         const shortIngs: string[] = [];

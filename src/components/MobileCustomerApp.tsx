@@ -65,6 +65,10 @@ export function MobileCustomerApp({
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<Record<string, number>>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [orderSuccessBanner, setOrderSuccessBanner] = useState<{
+    id: string;
+    total: number;
+  } | null>(null);
 
   // Pop-up Promosi & Akun Pelanggan
   const [showPromoPopup, setShowPromoPopup] = useState(true);
@@ -226,12 +230,17 @@ export function MobileCustomerApp({
       useWelcomeDiscount: cartSummary.canUseWelcome,
     });
     if (orderId) {
+      const paidTotal = cartSummary.finalTotal;
       setSessionOrderIds((prev) => [orderId, ...prev]);
       setCart({});
       setNotes('');
       setPointsToRedeem(0);
       setDrawerOpen(false);
-      setActiveTab('orders');
+      setActiveTab('menu');
+      setOrderSuccessBanner({ id: orderId, total: paidTotal });
+      setTimeout(() => {
+        setOrderSuccessBanner((curr) => (curr?.id === orderId ? null : curr));
+      }, 6000);
     }
   };
 
@@ -338,6 +347,29 @@ export function MobileCustomerApp({
         {/* Catalog View */}
         {activeTab === 'menu' ? (
           <main className="flex-1 w-full max-w-7xl mx-auto p-4 sm:px-6 lg:px-8 space-y-4 pb-24">
+            {orderSuccessBanner && (
+              <div className="bg-emerald-700 text-white rounded-2xl px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-200 shrink-0" />
+                  <div>
+                    <div className="font-bold">
+                      Pesanan #{orderSuccessBanner.id} berhasil dikirim!
+                    </div>
+                    <div className="text-[11px] text-emerald-100">
+                      Total {formatRupiah(orderSuccessBanner.total)} sedang disiapkan dapur.
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOrderSuccessBanner(null)}
+                  className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold shrink-0"
+                >
+                  Tutup
+                </button>
+              </div>
+            )}
+
             {/* Hero Promo Banner Card */}
             {activePromos.length > 0 && (
               <div className="bg-gradient-to-br from-[#0B5D3B] via-[#0E794D] to-[#179B62] rounded-3xl p-4 text-white shadow-sm relative overflow-hidden">
@@ -378,17 +410,33 @@ export function MobileCustomerApp({
               </div>
             )}
 
-            {/* Search & Category Pills */}
+            {/* Search, Table Selector & Category Pills */}
             <div className="space-y-3">
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Cari menu favoritmu..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200/90 rounded-full text-xs shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#0B5D3B]"
-                />
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Cari menu favoritmu..."
+                    className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200/90 rounded-full text-xs shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#0B5D3B]"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 bg-white border border-slate-200/90 rounded-full px-3 py-2 text-xs shrink-0 shadow-2xs">
+                  <MapPin className="w-3.5 h-3.5 text-[#0B5D3B] shrink-0" />
+                  <select
+                    value={tableLoc}
+                    onChange={(e) => setTableLoc(e.target.value)}
+                    className="bg-transparent font-semibold text-slate-800 focus:outline-none text-xs"
+                  >
+                    {availableTables.map((t) => (
+                      <option key={t.id} value={t.name}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="flex items-center gap-2 overflow-x-auto md:flex-wrap no-scrollbar pb-0.5">
                 {(
@@ -503,26 +551,26 @@ export function MobileCustomerApp({
                             <button
                               type="button"
                               onClick={() => addItem(item.id)}
-                              className="w-8 h-8 rounded-full bg-[#0B5D3B] hover:bg-emerald-800 text-white flex items-center justify-center transition shadow-2xs"
+                              className="w-9 h-9 rounded-full bg-[#0B5D3B] hover:bg-emerald-800 active:scale-95 text-white flex items-center justify-center transition shadow-2xs"
                             >
                               <Plus className="w-4 h-4" />
                             </button>
                           ) : (
-                            <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-full px-1.5 py-0.5">
+                            <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-full px-1.5 py-1">
                               <button
                                 type="button"
                                 onClick={() => decItem(item.id)}
-                                className="w-5 h-5 rounded-full bg-white text-emerald-900 flex items-center justify-center"
+                                className="w-7 h-7 rounded-full bg-white text-emerald-900 flex items-center justify-center active:scale-95"
                               >
-                                <Minus className="w-3 h-3" />
+                                <Minus className="w-3.5 h-3.5" />
                               </button>
-                              <span className="text-xs font-bold text-emerald-900 tabular-nums">{qty}</span>
+                              <span className="text-xs font-bold text-emerald-900 tabular-nums min-w-[16px] text-center">{qty}</span>
                               <button
                                 type="button"
                                 onClick={() => addItem(item.id)}
-                                className="w-5 h-5 rounded-full bg-[#0B5D3B] text-white flex items-center justify-center"
+                                className="w-7 h-7 rounded-full bg-[#0B5D3B] text-white flex items-center justify-center active:scale-95"
                               >
-                                <Plus className="w-3 h-3" />
+                                <Plus className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           )
@@ -556,6 +604,37 @@ export function MobileCustomerApp({
                 <span>WhatsApp</span>
               </a>
             </div>
+
+            {cartSummary.totalItems > 0 && (
+              <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                <div>
+                  <div className="font-bold text-amber-950">
+                    Draft Keranjang Belum Dikirim ({cartSummary.totalItems} item ·{' '}
+                    {formatRupiah(cartSummary.finalTotal)})
+                  </div>
+                  <p className="text-[11px] text-amber-800">
+                    Item yang masih dipilih di keranjang belum masuk dapur sampai Anda klik{' '}
+                    <strong>Kirim Pesanan</strong>.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCart({})}
+                    className="px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-amber-900 font-semibold hover:bg-amber-100"
+                  >
+                    Batalkan Draft
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(true)}
+                    className="px-3 py-1.5 rounded-xl bg-[#0B5D3B] text-white font-bold hover:bg-emerald-800"
+                  >
+                    Buka &amp; Kirim
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {visibleOrders.length === 0 ? (
@@ -681,6 +760,20 @@ export function MobileCustomerApp({
               </div>
 
               <div className="p-4 overflow-y-auto space-y-3.5 flex-1 text-xs">
+                {cartSummary.detailedItems.length > 0 && (
+                  <div className="flex items-center justify-between bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2">
+                    <span className="text-[11px] text-amber-900 font-medium">
+                      Belum dikirim ke dapur
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCart({})}
+                      className="text-[11px] font-bold text-rose-700 hover:underline"
+                    >
+                      Kosongkan Keranjang
+                    </button>
+                  </div>
+                )}
                 {cartSummary.detailedItems.length === 0 ? (
                   <div className="text-center py-8 text-stone-400">
                     <Coffee className="w-8 h-8 mx-auto mb-2 opacity-50" />

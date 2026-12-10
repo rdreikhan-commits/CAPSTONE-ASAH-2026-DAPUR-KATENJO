@@ -27,12 +27,14 @@ interface ModuleTransaksiProps {
     notes: string;
     channel: 'POS Walk-in';
     paymentStatus?: 'PAID' | 'UNPAID';
+    customItems?: Array<{ id: string; name: string; price: number; qty: number }>;
     actorName: string;
     actorRole: UserRole;
   }) => string | null;
   onAppendOrderItems: (params: {
     orderId: string;
     cart: Record<string, number>;
+    customItems?: Array<{ id: string; name: string; price: number; qty: number }>;
     notes?: string;
     actorName: string;
     actorRole: UserRole;
@@ -198,14 +200,22 @@ export function ModuleTransaksi({
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'UNPAID' | OrderStatus>('ALL');
   const [orderSearch, setOrderSearch] = useState('');
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
+  const [receiptIsKitchenTicket, setReceiptIsKitchenTicket] = useState(false);
   const [settleTargetOrder, setSettleTargetOrder] = useState<Order | null>(null);
   const [settleMethod, setSettleMethod] = useState('Tunai / Cash');
   const [settlePromo, setSettlePromo] = useState('NONE');
+  const [settleCashReceived, setSettleCashReceived] = useState<number | ''>('');
+  const [posCashReceived, setPosCashReceived] = useState<number | ''>('');
+  const [receiptCashMeta, setReceiptCashMeta] = useState<
+    Record<string, { cashReceived: number; changeAmount: number }>
+  >({});
   const [settledSuccess, setSettledSuccess] = useState<{
     order: Order;
     payment: string;
     total: number;
     discount: number;
+    cashReceived?: number;
+    changeAmount?: number;
   } | null>(null);
 
   const printReceiptOnly = () => {
@@ -229,7 +239,13 @@ export function ModuleTransaksi({
   const [targetOpenBillId, setTargetOpenBillId] = useState<string | null>(null);
   const [posPromo, setPosPromo] = useState('NONE');
   const [posNotes, setPosNotes] = useState('');
-  const [posRightTab, setPosRightTab] = useState<'produk' | 'riwayat'>('produk');
+  const [posRightTab, setPosRightTab] = useState<'produk' | 'custom' | 'riwayat'>('produk');
+  const [customCartItems, setCustomCartItems] = useState<
+    Array<{ id: string; name: string; price: number; qty: number }>
+  >([]);
+  const [customName, setCustomName] = useState('');
+  const [customPrice, setCustomPrice] = useState(10000);
+  const [customQty, setCustomQty] = useState(1);
   const [posShowPromo, setPosShowPromo] = useState(false);
   const [posShowNote, setPosShowNote] = useState(false);
   const [posShowKitchenModal, setPosShowKitchenModal] = useState(false);
@@ -300,6 +316,9 @@ export function ModuleTransaksi({
       subtotal += m.price * qty;
       totalGram += computeMenuGramAndHPP(m, state.ingredients).totalGram * qty;
     }
+    for (const c of customCartItems) {
+      if (c.qty > 0) subtotal += c.price * c.qty;
+    }
     const promo = state.promos.find(
       (p) => p.code === posPromo && p.active && subtotal >= p.minSpend
     );
@@ -311,7 +330,7 @@ export function ModuleTransaksi({
           )
         : 0;
     return { subtotal, discount, total: Math.max(0, subtotal - discount), totalGram };
-  }, [posCart, posPromo, state.menus, state.ingredients, state.promos]);
+  }, [posCart, customCartItems, posPromo, state.menus, state.ingredients, state.promos]);
 
   const handlePosCheckout = () => {
     if (targetOpenBillId) {
@@ -598,34 +617,72 @@ export function ModuleTransaksi({
         const totalItemCount =
           (targetOpenBillOrder
             ? targetOpenBillOrder.items.reduce((s, it) => s + it.qty, 0)
-            : 0) + cartEntries.reduce((s, x) => s + x.qty, 0);
+            : 0) +
+          cartEntries.reduce((s, x) => s + x.qty, 0) +
+          customCartItems.reduce((s, x) => s + x.qty, 0);
+
+        const cartHasItems = cartEntries.length > 0 || customCartItems.length > 0;
 
         const activeTotalDisplay = targetOpenBillOrder
           ? targetOpenBillOrder.total + posTotals.subtotal
           : posTotals.total;
 
         const submitKitchenOpenBill = (shouldPrint: boolean) => {
-          if (targetOpenBillId) {
+          const newItemsSnapshot = [
+            ...cartEntries.map((x) => ({
+              menuId: x.menu.id,
+              name: x.menu.name,
+              qty: x.qty,
+              price: x.menu.price,
+            })),
+            ...customCartItems.map((c) => ({
+              menuId: c.id,
+              name: c.name,
+              qty: c.qty,
+              price: c.price,
+            })),
+          ];
+          const activeStations = [
+            kitchenPrinters.bar && 'BAR',
+            kitchenPrinters.kitchen && 'KITCHEN',
+            kitchenPrinters.checker && 'CHECKER',
+          ]
+            .filter(Boolean)
+            .join(', ');
+
+          if (targetOpenBillId && targetOpenBillOrder) {
             const ok = onAppendOrderItems({
               orderId: targetOpenBillId,
               cart: posCart,
+              customItems: customCartItems,
               notes: posNotes,
               actorName,
               actorRole: role,
             });
             if (ok) {
+              if (shouldPrint) {
+                setReceiptIsKitchenTicket(true);
+                setReceiptOrder({
+                  ...targetOpenBillOrder,
+                  id: `${targetOpenBillOrder.id} (TAMBAHAN)`,
+                  items: newItemsSnapshot,
+                  subtotal: posTotals.subtotal,
+                  total: posTotals.subtotal,
+                  notes: posNotes || activeStations,
+                });
+                setTimeout(printReceiptOnly, 200);
+              }
               setPosCart({});
+              setCustomCartItems([]);
               setPosNotes('');
               setTargetOpenBillId(null);
               setPosShowKitchenModal(false);
-              if (shouldPrint) {
-                setTimeout(printReceiptOnly, 150);
-              }
             }
             return;
           }
           const id = onSubmitPosOrder({
             cart: posCart,
+            customItems: customCartItems,
             customerName: posCustomer,
             table: posTable,
             payment: 'Open Bill (Belum Lunas)',
@@ -637,19 +694,39 @@ export function ModuleTransaksi({
             actorRole: role,
           });
           if (id) {
+            if (shouldPrint) {
+              setReceiptIsKitchenTicket(true);
+              setReceiptOrder({
+                id,
+                time: 'Hari ini, Baru saja',
+                createdAt: new Date().toISOString(),
+                period: 'today',
+                channel: 'POS Walk-in',
+                customer: posCustomer,
+                table: posTable,
+                items: newItemsSnapshot,
+                subtotal: posTotals.subtotal,
+                discount: 0,
+                total: posTotals.subtotal,
+                promoCode: 'NONE',
+                payment: activeStations || 'Dapur & Bar',
+                paymentStatus: 'UNPAID',
+                status: 'Baru',
+                notes: posNotes,
+              });
+              setTimeout(printReceiptOnly, 200);
+            }
             setPosCart({});
+            setCustomCartItems([]);
             setPosNotes('');
             setPosShowKitchenModal(false);
-            if (shouldPrint) {
-              setTimeout(printReceiptOnly, 150);
-            }
           }
         };
 
         return (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            {/* PANEL KIRI: KERANJANG / BILL AKTIF (Gaya Olsera) */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs flex flex-col">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-start">
+            {/* PANEL KIRI: KERANJANG / BILL AKTIF (Gaya Olsera - Optimal di Tablet & Desktop) */}
+            <div className="md:col-span-5 bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs flex flex-col">
               {/* Header Bar Atas */}
               <div className="bg-emerald-700 text-white px-4 py-3 flex items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">
@@ -720,7 +797,7 @@ export function ModuleTransaksi({
               )}
 
               {/* Tabel Item Pesanan */}
-              <div className="divide-y divide-stone-100 max-h-[260px] overflow-y-auto text-xs">
+              <div className="divide-y divide-stone-100 max-h-[calc(100vh-420px)] min-h-[150px] overflow-y-auto text-xs">
                 <div className="grid grid-cols-12 px-4 py-2 bg-stone-100/80 text-[11px] font-semibold text-stone-500">
                   <div className="col-span-5">Item</div>
                   <div className="col-span-4 text-center">Qty</div>
@@ -777,45 +854,92 @@ export function ModuleTransaksi({
                   </div>
                 ))}
 
-                {cartEntries.length === 0 && !targetOpenBillOrder ? (
+                {!cartHasItems && !targetOpenBillOrder ? (
                   <div className="py-10 text-center text-stone-400 text-xs px-4">
-                    Ketuk menu di sebelah kanan untuk menambahkan pesanan.
+                    Ketuk menu di sebelah kanan atau tambah Menu Custom untuk memulai pesanan.
                   </div>
                 ) : (
-                  cartEntries.map(({ menu, qty }) => (
-                    <div key={menu.id} className="grid grid-cols-12 items-center px-4 py-2.5">
-                      <div className="col-span-5 pr-1">
-                        <div className="font-semibold text-stone-900 leading-tight">{menu.name}</div>
-                        <div className="text-[10px] text-stone-500 tabular-nums">
-                          {formatRupiah(menu.price)}
+                  <>
+                    {cartEntries.map(({ menu, qty }) => (
+                      <div key={menu.id} className="grid grid-cols-12 items-center px-4 py-2.5">
+                        <div className="col-span-5 pr-1">
+                          <div className="font-semibold text-stone-900 leading-tight">{menu.name}</div>
+                          <div className="text-[10px] text-stone-500 tabular-nums">
+                            {formatRupiah(menu.price)}
+                          </div>
+                        </div>
+                        <div className="col-span-4 flex items-center justify-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPosCart((p) => ({ ...p, [menu.id]: Math.max(0, (p[menu.id] || 0) - 1) }))
+                            }
+                            className="w-6 h-6 rounded-md bg-stone-100 border border-stone-300 font-bold"
+                          >
+                            -
+                          </button>
+                          <span className="w-5 text-center font-bold tabular-nums">{qty}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPosCart((p) => ({ ...p, [menu.id]: (p[menu.id] || 0) + 1 }))
+                            }
+                            className="w-6 h-6 rounded-md bg-emerald-700 text-white font-bold"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="col-span-3 text-right font-bold tabular-nums text-stone-900">
+                          {formatRupiah(menu.price * qty)}
                         </div>
                       </div>
-                      <div className="col-span-4 flex items-center justify-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPosCart((p) => ({ ...p, [menu.id]: Math.max(0, (p[menu.id] || 0) - 1) }))
-                          }
-                          className="w-6 h-6 rounded-md bg-stone-100 border border-stone-300 font-bold"
-                        >
-                          -
-                        </button>
-                        <span className="w-5 text-center font-bold tabular-nums">{qty}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPosCart((p) => ({ ...p, [menu.id]: (p[menu.id] || 0) + 1 }))
-                          }
-                          className="w-6 h-6 rounded-md bg-emerald-700 text-white font-bold"
-                        >
-                          +
-                        </button>
+                    ))}
+                    {customCartItems.map((c) => (
+                      <div key={c.id} className="grid grid-cols-12 items-center px-4 py-2.5 bg-emerald-50/40">
+                        <div className="col-span-5 pr-1">
+                          <div className="font-semibold text-stone-900 leading-tight">
+                            {c.name}{' '}
+                            <span className="text-[9px] font-bold px-1 py-0.2 rounded bg-emerald-100 text-emerald-800">
+                              Custom
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-stone-500 tabular-nums">
+                            {formatRupiah(c.price)}
+                          </div>
+                        </div>
+                        <div className="col-span-4 flex items-center justify-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCustomCartItems((prev) =>
+                                prev
+                                  .map((it) => (it.id === c.id ? { ...it, qty: it.qty - 1 } : it))
+                                  .filter((it) => it.qty > 0)
+                              )
+                            }
+                            className="w-6 h-6 rounded-md bg-stone-100 border border-stone-300 font-bold"
+                          >
+                            -
+                          </button>
+                          <span className="w-5 text-center font-bold tabular-nums">{c.qty}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCustomCartItems((prev) =>
+                                prev.map((it) => (it.id === c.id ? { ...it, qty: it.qty + 1 } : it))
+                              )
+                            }
+                            className="w-6 h-6 rounded-md bg-emerald-700 text-white font-bold"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="col-span-3 text-right font-bold tabular-nums text-stone-900">
+                          {formatRupiah(c.price * c.qty)}
+                        </div>
                       </div>
-                      <div className="col-span-3 text-right font-bold tabular-nums text-stone-900">
-                        {formatRupiah(menu.price * qty)}
-                      </div>
-                    </div>
-                  ))
+                    ))}
+                  </>
                 )}
               </div>
 
@@ -873,7 +997,7 @@ export function ModuleTransaksi({
                     onClick={() => {
                       if (targetOpenBillOrder) {
                         setReceiptOrder(targetOpenBillOrder);
-                      } else if (cartEntries.length > 0) {
+                      } else if (cartHasItems) {
                         setReceiptOrder({
                           id: 'DRAFT-CEK',
                           time: 'Hari ini, Baru saja',
@@ -882,12 +1006,20 @@ export function ModuleTransaksi({
                           channel: 'POS Walk-in',
                           customer: posCustomer,
                           table: posTable,
-                          items: cartEntries.map((x) => ({
-                            menuId: x.menu.id,
-                            name: x.menu.name,
-                            qty: x.qty,
-                            price: x.menu.price,
-                          })),
+                          items: [
+                            ...cartEntries.map((x) => ({
+                              menuId: x.menu.id,
+                              name: x.menu.name,
+                              qty: x.qty,
+                              price: x.menu.price,
+                            })),
+                            ...customCartItems.map((c) => ({
+                              menuId: c.id,
+                              name: c.name,
+                              qty: c.qty,
+                              price: c.price,
+                            })),
+                          ],
                           subtotal: posTotals.subtotal,
                           discount: posTotals.discount,
                           total: posTotals.total,
@@ -943,7 +1075,7 @@ export function ModuleTransaksi({
 
                   <button
                     type="button"
-                    disabled={cartEntries.length === 0}
+                    disabled={!cartHasItems}
                     onClick={() => setPosShowKitchenModal(true)}
                     className="flex flex-col items-center gap-1 group disabled:opacity-40"
                   >
@@ -958,7 +1090,10 @@ export function ModuleTransaksi({
                     onClick={() => {
                       const itemsTxt = (targetOpenBillOrder
                         ? targetOpenBillOrder.items
-                        : cartEntries.map((x) => ({ name: x.menu.name, qty: x.qty }))
+                        : [
+                            ...cartEntries.map((x) => ({ name: x.menu.name, qty: x.qty })),
+                            ...customCartItems.map((c) => ({ name: c.name, qty: c.qty })),
+                          ]
                       )
                         .map((i) => `- ${i.qty}x ${i.name}`)
                         .join('\n');
@@ -991,10 +1126,12 @@ export function ModuleTransaksi({
                         if (ok) {
                           setTargetOpenBillId(null);
                           setPosCart({});
+                          setCustomCartItems([]);
                           setPosNotes('');
                         }
                       } else {
                         setPosCart({});
+                        setCustomCartItems([]);
                         setPosNotes('');
                         setPosPromo('NONE');
                       }
@@ -1011,23 +1148,83 @@ export function ModuleTransaksi({
                 </div>
               </div>
 
-              {/* Pilih Metode Bayar Cepat + Tombol Hijau Besar ala Olsera */}
+              {/* Pilih Metode Bayar Cepat + Input Uang Diterima & Kembalian + Tombol Hijau Besar */}
               {!targetOpenBillOrder && (
-                <div className="px-3 pb-2 flex items-center gap-1.5 text-[11px]">
-                  {(['Tunai / Cash', 'QRIS (Di Kasir)', 'Transfer Bank'] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setPosPayment(m)}
-                      className={`flex-1 py-1.5 rounded-lg font-semibold border transition ${
-                        posPayment === m
-                          ? 'bg-stone-900 text-white border-stone-900'
-                          : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
-                      }`}
-                    >
-                      {m === 'Tunai / Cash' ? 'Tunai' : m === 'QRIS (Di Kasir)' ? 'QRIS' : 'Transfer'}
-                    </button>
-                  ))}
+                <div className="px-3 pb-2.5 space-y-2 text-[11px]">
+                  <div className="flex items-center gap-1.5">
+                    {(['Tunai / Cash', 'QRIS (Di Kasir)', 'Transfer Bank'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          setPosPayment(m);
+                          if (m !== 'Tunai / Cash') setPosCashReceived('');
+                        }}
+                        className={`flex-1 py-1.5 rounded-lg font-semibold border transition ${
+                          posPayment === m
+                            ? 'bg-stone-900 text-white border-stone-900'
+                            : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                        }`}
+                      >
+                        {m === 'Tunai / Cash' ? 'Tunai' : m === 'QRIS (Di Kasir)' ? 'QRIS' : 'Transfer'}
+                      </button>
+                    ))}
+                  </div>
+                  {posPayment === 'Tunai / Cash' && cartHasItems && (() => {
+                    const effectivePaid = posCashReceived === '' ? posTotals.total : posCashReceived;
+                    const changeAmt = Math.max(0, effectivePaid - posTotals.total);
+                    const isShort = posCashReceived !== '' && posCashReceived < posTotals.total;
+                    return (
+                      <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 space-y-1.5 tabular-nums">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="font-semibold text-stone-700">Uang Diterima:</span>
+                          <div className="flex flex-wrap items-center gap-1">
+                            {[
+                              { label: 'Pas', val: posTotals.total },
+                              { label: '50rb', val: 50000 },
+                              { label: '100rb', val: 100000 },
+                              { label: '200rb', val: 200000 },
+                              { label: '300rb', val: 300000 },
+                              { label: '400rb', val: 400000 },
+                              { label: '500rb', val: 500000 },
+                            ].map((chip) => (
+                              <button
+                                key={chip.label}
+                                type="button"
+                                onClick={() => setPosCashReceived(chip.val)}
+                                className="px-2 py-0.5 rounded bg-white border border-stone-300 hover:bg-emerald-50 text-[10px] font-semibold text-stone-700"
+                              >
+                                {chip.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <input
+                          type="number"
+                          min={0}
+                          step={1000}
+                          value={posCashReceived}
+                          onChange={(e) =>
+                            setPosCashReceived(e.target.value === '' ? '' : Number(e.target.value))
+                          }
+                          placeholder={`Uang pas (${formatRupiah(posTotals.total)})`}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-bold text-stone-900"
+                        />
+                        <div className="flex items-center justify-between text-xs pt-0.5">
+                          <span className="text-stone-600 font-medium">Kembalian</span>
+                          {isShort ? (
+                            <span className="font-bold text-rose-600">
+                              Kurang {formatRupiah(posTotals.total - (posCashReceived || 0))}
+                            </span>
+                          ) : (
+                            <span className="font-extrabold text-emerald-700">
+                              {formatRupiah(changeAmt)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -1035,7 +1232,7 @@ export function ModuleTransaksi({
                 <div className="grid grid-cols-2">
                   <button
                     type="button"
-                    disabled={cartEntries.length === 0}
+                    disabled={!cartHasItems}
                     onClick={() => submitKitchenOpenBill(false)}
                     className="py-3.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold text-xs"
                   >
@@ -1047,6 +1244,7 @@ export function ModuleTransaksi({
                       setSettleTargetOrder(targetOpenBillOrder);
                       setSettleMethod('Tunai / Cash');
                       setSettlePromo('NONE');
+                      setSettleCashReceived('');
                     }}
                     className="py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm tabular-nums"
                   >
@@ -1054,37 +1252,107 @@ export function ModuleTransaksi({
                   </button>
                 </div>
               ) : (
-                <button
-                  type="button"
-                  disabled={cartEntries.length === 0}
-                  onClick={() => {
-                    const id = onSubmitPosOrder({
-                      cart: posCart,
-                      customerName: posCustomer,
-                      table: posTable,
-                      payment: posPayment,
-                      promoCode: posPromo,
-                      notes: posNotes,
-                      channel: 'POS Walk-in',
-                      paymentStatus: 'PAID',
-                      actorName,
-                      actorRole: role,
-                    });
-                    if (id) {
-                      setPosCart({});
-                      setPosNotes('');
-                      setPosPromo('NONE');
+                <div className="grid grid-cols-12">
+                  <button
+                    type="button"
+                    disabled={!cartHasItems}
+                    onClick={() => setPosShowKitchenModal(true)}
+                    className="col-span-5 py-3.5 min-h-[48px] bg-amber-600 hover:bg-amber-700 disabled:bg-stone-200 disabled:text-stone-400 text-white font-bold text-xs transition"
+                  >
+                    Open Bill (Bayar Nanti)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      !cartHasItems ||
+                      (posPayment === 'Tunai / Cash' &&
+                        posCashReceived !== '' &&
+                        posCashReceived < posTotals.total)
                     }
-                  }}
-                  className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 text-white font-extrabold text-base tabular-nums transition"
-                >
-                  {formatRupiah(posTotals.total)}
-                </button>
+                    onClick={() => {
+                      const paidCash =
+                        posPayment === 'Tunai / Cash'
+                          ? posCashReceived === ''
+                            ? posTotals.total
+                            : posCashReceived
+                          : posTotals.total;
+                      const changeAmt = Math.max(0, paidCash - posTotals.total);
+                      const snapshotItems = [
+                        ...cartEntries.map((x) => ({
+                          menuId: x.menu.id,
+                          name: x.menu.name,
+                          qty: x.qty,
+                          price: x.menu.price,
+                        })),
+                        ...customCartItems.map((c) => ({
+                          menuId: c.id,
+                          name: c.name,
+                          qty: c.qty,
+                          price: c.price,
+                        })),
+                      ];
+                      const id = onSubmitPosOrder({
+                        cart: posCart,
+                        customItems: customCartItems,
+                        customerName: posCustomer,
+                        table: posTable,
+                        payment: posPayment,
+                        promoCode: posPromo,
+                        notes: posNotes,
+                        channel: 'POS Walk-in',
+                        paymentStatus: 'PAID',
+                        actorName,
+                        actorRole: role,
+                      });
+                      if (id) {
+                        if (posPayment === 'Tunai / Cash') {
+                          setReceiptCashMeta((prev) => ({
+                            ...prev,
+                            [id]: { cashReceived: paidCash, changeAmount: changeAmt },
+                          }));
+                        }
+                        setSettledSuccess({
+                          order: {
+                            id,
+                            time: 'Hari ini, Baru saja',
+                            createdAt: new Date().toISOString(),
+                            period: 'today',
+                            channel: 'POS Walk-in',
+                            customer: posCustomer,
+                            table: posTable,
+                            items: snapshotItems,
+                            subtotal: posTotals.subtotal,
+                            discount: posTotals.discount,
+                            total: posTotals.total,
+                            promoCode: posPromo,
+                            payment: posPayment,
+                            paymentStatus: 'PAID',
+                            status: 'Diproses',
+                            notes: posNotes,
+                          },
+                          payment: posPayment,
+                          total: posTotals.total,
+                          discount: posTotals.discount,
+                          cashReceived: posPayment === 'Tunai / Cash' ? paidCash : undefined,
+                          changeAmount: posPayment === 'Tunai / Cash' ? changeAmt : undefined,
+                        });
+                        setPosCart({});
+                        setCustomCartItems([]);
+                        setPosNotes('');
+                        setPosPromo('NONE');
+                        setPosCashReceived('');
+                      }
+                    }}
+                    className="col-span-7 py-3.5 min-h-[48px] bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 text-white font-extrabold text-sm sm:text-base tabular-nums transition"
+                  >
+                    Bayar {formatRupiah(posTotals.total)}
+                  </button>
+                </div>
               )}
             </div>
 
-            {/* PANEL KANAN: GRID PRODUK & RIWAYAT (Gaya Olsera) */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs">
+            {/* PANEL KANAN: GRID PRODUK & RIWAYAT (Gaya Olsera - Tablet & Desktop) */}
+            <div className="md:col-span-7 bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs">
               <div className="bg-emerald-700 text-white px-4 pt-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-4 text-xs font-bold">
                   <button
@@ -1097,6 +1365,17 @@ export function ModuleTransaksi({
                     }`}
                   >
                     Produk ({state.menus.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPosRightTab('custom')}
+                    className={`pb-2.5 border-b-2 transition ${
+                      posRightTab === 'custom'
+                        ? 'border-white text-white'
+                        : 'border-transparent text-emerald-100/80 hover:text-white'
+                    }`}
+                  >
+                    Custom
                   </button>
                   <button
                     type="button"
@@ -1145,7 +1424,7 @@ export function ModuleTransaksi({
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[540px] overflow-y-auto pr-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 max-h-[calc(100vh-240px)] min-h-[340px] overflow-y-auto pr-1">
                     {state.menus
                       .filter((m) => {
                         const matchCat = posCategory === 'Semua' || m.category === posCategory;
@@ -1216,6 +1495,115 @@ export function ModuleTransaksi({
                         );
                       })}
                   </div>
+                </div>
+              ) : posRightTab === 'custom' ? (
+                <div className="p-4 space-y-4 text-xs">
+                  <div>
+                    <h4 className="font-bold text-sm text-stone-900">Tambah Menu Custom (Di Luar Katalog)</h4>
+                    <p className="text-[11px] text-stone-500 mt-0.5">
+                      Gunakan untuk pesanan khusus, tambahan porsi, atau item dadakan yang belum terdaftar di menu.
+                    </p>
+                  </div>
+
+                  <div>
+                    <div className="text-[11px] font-semibold text-stone-700 mb-1.5">
+                      Pilihan Cepat (1 Ketuk)
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { name: 'Extra Shot Espresso', price: 5000 },
+                        { name: 'Nasi Putih Tambahan', price: 6000 },
+                        { name: 'Sambal Extra', price: 4000 },
+                        { name: 'Es Batu / Gelas', price: 3000 },
+                        { name: 'Kemasan Box / Takeaway', price: 3000 },
+                      ].map((preset) => (
+                        <button
+                          key={preset.name}
+                          type="button"
+                          onClick={() =>
+                            setCustomCartItems((prev) => [
+                              ...prev,
+                              {
+                                id: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                                name: preset.name,
+                                price: preset.price,
+                                qty: 1,
+                              },
+                            ])
+                          }
+                          className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-emerald-50 border border-stone-200 hover:border-emerald-300 text-stone-800 font-semibold transition"
+                        >
+                          + {preset.name} ({formatRupiah(preset.price)})
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!customName.trim() || customPrice < 0 || customQty <= 0) return;
+                      setCustomCartItems((prev) => [
+                        ...prev,
+                        {
+                          id: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                          name: customName.trim(),
+                          price: customPrice,
+                          qty: customQty,
+                        },
+                      ]);
+                      setCustomName('');
+                      setCustomQty(1);
+                    }}
+                    className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3"
+                  >
+                    <div>
+                      <label className="block font-semibold text-stone-700 mb-1">
+                        Nama Menu / Pesanan Custom
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={customName}
+                        onChange={(e) => setCustomName(e.target.value)}
+                        placeholder="Contoh: Paket Request Acara / Tambah Lauk Ayam"
+                        className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block font-semibold text-stone-700 mb-1">
+                          Harga Satuan (Rp)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          step={500}
+                          required
+                          value={customPrice}
+                          onChange={(e) => setCustomPrice(Number(e.target.value))}
+                          className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-stone-700 mb-1">Jumlah</label>
+                        <input
+                          type="number"
+                          min={1}
+                          required
+                          value={customQty}
+                          onChange={(e) => setCustomQty(Number(e.target.value))}
+                          className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
+                    >
+                      + Tambah Menu Custom ke Keranjang
+                    </button>
+                  </form>
                 </div>
               ) : (
                 <div className="p-4 space-y-2.5 text-xs">
@@ -2121,9 +2509,77 @@ export function ModuleTransaksi({
                 </div>
               </div>
 
+              {settleMethod === 'Tunai / Cash' && (() => {
+                const effectivePaid = settleCashReceived === '' ? netTotal : settleCashReceived;
+                const changeAmt = Math.max(0, effectivePaid - netTotal);
+                const isShort = settleCashReceived !== '' && settleCashReceived < netTotal;
+                return (
+                  <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-2 tabular-nums">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="font-semibold text-stone-700">Uang Diterima (Tunai)</span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {[
+                          { label: 'Pas', val: netTotal },
+                          { label: '50rb', val: 50000 },
+                          { label: '100rb', val: 100000 },
+                          { label: '200rb', val: 200000 },
+                          { label: '300rb', val: 300000 },
+                          { label: '400rb', val: 400000 },
+                          { label: '500rb', val: 500000 },
+                        ].map((chip) => (
+                          <button
+                            key={chip.label}
+                            type="button"
+                            onClick={() => setSettleCashReceived(chip.val)}
+                            className="px-2 py-0.5 rounded bg-white border border-stone-300 hover:bg-emerald-50 text-[10px] font-semibold"
+                          >
+                            {chip.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1000}
+                      value={settleCashReceived}
+                      onChange={(e) =>
+                        setSettleCashReceived(e.target.value === '' ? '' : Number(e.target.value))
+                      }
+                      placeholder={`Uang pas (${formatRupiah(netTotal)})`}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white font-bold text-stone-900"
+                    />
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-stone-600 font-medium">Kembalian</span>
+                      {isShort ? (
+                        <span className="font-bold text-rose-600">
+                          Kurang {formatRupiah(netTotal - (settleCashReceived || 0))}
+                        </span>
+                      ) : (
+                        <span className="font-extrabold text-emerald-700">
+                          {formatRupiah(changeAmt)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
               <button
                 type="button"
+                disabled={
+                  settleMethod === 'Tunai / Cash' &&
+                  settleCashReceived !== '' &&
+                  settleCashReceived < netTotal
+                }
                 onClick={() => {
+                  const paidCash =
+                    settleMethod === 'Tunai / Cash'
+                      ? settleCashReceived === ''
+                        ? netTotal
+                        : settleCashReceived
+                      : netTotal;
+                  const changeAmt = Math.max(0, paidCash - netTotal);
                   const ok = onSettleOrder({
                     orderId: settleTargetOrder.id,
                     payment: settleMethod,
@@ -2132,6 +2588,12 @@ export function ModuleTransaksi({
                     actorRole: role,
                   });
                   if (ok) {
+                    if (settleMethod === 'Tunai / Cash') {
+                      setReceiptCashMeta((prev) => ({
+                        ...prev,
+                        [settleTargetOrder.id]: { cashReceived: paidCash, changeAmount: changeAmt },
+                      }));
+                    }
                     const updatedOrd: Order = {
                       ...settleTargetOrder,
                       discount: discountAmt,
@@ -2141,15 +2603,18 @@ export function ModuleTransaksi({
                       paymentStatus: 'PAID',
                     };
                     setSettleTargetOrder(null);
+                    setSettleCashReceived('');
                     setSettledSuccess({
                       order: updatedOrd,
                       payment: settleMethod,
                       total: netTotal,
                       discount: discountAmt,
+                      cashReceived: settleMethod === 'Tunai / Cash' ? paidCash : undefined,
+                      changeAmount: settleMethod === 'Tunai / Cash' ? changeAmt : undefined,
                     });
                   }
                 }}
-                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 text-white font-bold"
               >
                 Konfirmasi Lunas &amp; Masuk Kas
               </button>
@@ -2160,8 +2625,8 @@ export function ModuleTransaksi({
 
       {/* Settlement Success Celebration Modal */}
       {settledSuccess && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-emerald-200 text-center space-y-4">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-emerald-300 text-center space-y-4">
             <div className="relative mx-auto w-16 h-16 flex items-center justify-center">
               <span className="absolute inset-0 rounded-full bg-emerald-400/30 animate-ping" />
               <span className="relative w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center animate-bounce">
@@ -2172,19 +2637,31 @@ export function ModuleTransaksi({
               <h3 className="text-base font-extrabold text-stone-900">
                 Selamat! Pembayaran Telah Lunas
               </h3>
-              <p className="text-xs text-stone-500">
-                Open Bill <strong>#{settledSuccess.order.id}</strong> ({settledSuccess.order.customer}) telah selesai dibayar via{' '}
+              <p className="text-xs text-stone-600">
+                Pesanan <strong>#{settledSuccess.order.id}</strong> ({settledSuccess.order.customer}) telah selesai dibayar via{' '}
                 <strong>{settledSuccess.payment}</strong>.
               </p>
             </div>
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 tabular-nums">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 tabular-nums space-y-1.5">
               <div className="text-[11px] text-emerald-700 font-medium">Total Dibayar</div>
               <div className="text-2xl font-extrabold text-emerald-900">
                 {formatRupiah(settledSuccess.total)}
               </div>
               {settledSuccess.discount > 0 && (
-                <div className="text-[11px] text-emerald-700 mt-0.5">
+                <div className="text-[11px] text-emerald-700">
                   Hemat promo {formatRupiah(settledSuccess.discount)}
+                </div>
+              )}
+              {typeof settledSuccess.cashReceived === 'number' && (
+                <div className="pt-2 border-t border-emerald-200/80 text-xs space-y-0.5">
+                  <div className="flex justify-between text-emerald-800">
+                    <span>Uang Diterima</span>
+                    <span className="font-bold">{formatRupiah(settledSuccess.cashReceived)}</span>
+                  </div>
+                  <div className="flex justify-between text-emerald-950 font-extrabold text-sm">
+                    <span>Kembalian</span>
+                    <span>{formatRupiah(settledSuccess.changeAmount ?? 0)}</span>
+                  </div>
                 </div>
               )}
             </div>
@@ -2220,8 +2697,12 @@ export function ModuleTransaksi({
             className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 space-y-3 font-mono text-xs"
           >
             <div className="text-center border-b border-dashed border-stone-300 pb-2 whitespace-pre-line">
-              <div className="font-bold text-sm">{state.settings.receiptHeader}</div>
-              <div className="text-[10px] text-stone-500 mt-1">{state.settings.address}</div>
+              <div className="font-bold text-sm">
+                {receiptIsKitchenTicket ? 'TIKET DAPUR / BAR' : state.settings.receiptHeader}
+              </div>
+              <div className="text-[10px] text-stone-500 mt-1">
+                {receiptIsKitchenTicket ? `Printer: ${receiptOrder.payment}` : state.settings.address}
+              </div>
             </div>
             <div className="space-y-0.5 text-[11px]">
               <div className="flex justify-between">
@@ -2260,6 +2741,18 @@ export function ModuleTransaksi({
                 <span>TOTAL</span>
                 <span>{formatRupiah(receiptOrder.total)}</span>
               </div>
+              {receiptCashMeta[receiptOrder.id] && (
+                <>
+                  <div className="flex justify-between text-[11px]">
+                    <span>Tunai Diterima</span>
+                    <span>{formatRupiah(receiptCashMeta[receiptOrder.id].cashReceived)}</span>
+                  </div>
+                  <div className="flex justify-between text-[11px] font-bold">
+                    <span>Kembalian</span>
+                    <span>{formatRupiah(receiptCashMeta[receiptOrder.id].changeAmount)}</span>
+                  </div>
+                </>
+              )}
             </div>
             <div className="text-center text-[10px] text-stone-500 border-t border-dashed border-stone-300 pt-2 whitespace-pre-line">
               {state.settings.receiptFooter}
@@ -2275,7 +2768,10 @@ export function ModuleTransaksi({
               </button>
               <button
                 type="button"
-                onClick={() => setReceiptOrder(null)}
+                onClick={() => {
+                  setReceiptOrder(null);
+                  setReceiptIsKitchenTicket(false);
+                }}
                 className="flex-1 py-2 rounded-xl bg-stone-200 text-stone-800 font-semibold"
               >
                 Tutup
