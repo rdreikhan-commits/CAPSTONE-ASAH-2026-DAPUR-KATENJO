@@ -1,0 +1,4 @@
+model,config,accuracy,f1_macro,n_kasus_uji,f1_min_kelas,f1_max_kelas
+logreg_tfidf,"lr=1.0, l2=0.001",1.0,1.0,366,1.0,1.0
+naive_bayes,alpha=0.1,1.0,1.0,366,1.0,1.0
+rule_based,-,0.9972677595628415,0.9974481658692185,366,0.9818181818181818,1.0

@@ -29,6 +29,7 @@ import {
   requestGenAiRecommendation,
 } from '../../lib/apiClient';
 import { FinanceBarChart } from '../Charts';
+import { OwnerChat } from './OwnerChat';
 import type {
   AdminModuleKey,
   AiInsightRecord,
@@ -655,6 +656,8 @@ export function ModuleDasbor({
           </div>
         </div>
       </div>
+
+      {role === 'PEMILIK' && <OwnerChat />}
     </div>
   );
 }

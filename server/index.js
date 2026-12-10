@@ -4,12 +4,24 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { createInitialState } from './defaultState.js';
-import { computeDataSciencePredictions, generateGenAiInsight, getMenuRecommendations } from './aiService.js';
+import {
+  askChatbot,
+  classifyExpense,
+  computeDataSciencePredictions,
+  generateFinancialNarrative,
+  generateGenAiInsight,
+  getMenuRecommendations,
+} from './aiService.js';
 import {
   aiPromptSchema,
+  customerChatSchema,
   dsPredictionSchema,
+  expenseClassifySchema,
+  financeNarrativeSchema,
   menuRecommendationSchema,
+  ownerChatSchema,
   stateSchema,
   uploadImageSchema,
   validateBody,
@@ -17,6 +29,12 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
+// Muat .env bila ada (variabel yang sudah di-export tetap menang)
+try {
+  process.loadEnvFile(path.join(ROOT_DIR, '.env'));
+} catch (err) {
+  if (err.code !== 'ENOENT') console.warn('[env] gagal membaca .env:', err.message);
+}
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const SEED_DB_FILE = path.join(ROOT_DIR, 'data', 'db.json');
 const DATA_DIR = IS_VERCEL ? path.join('/tmp', 'dapoer-katendjo-data') : path.join(ROOT_DIR, 'data');
@@ -25,7 +43,8 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
 const isDev = process.argv.includes('--dev');
-const API_PORT = Number(process.env.PORT || (isDev ? 3001 : 3500));
+// Mode dev selalu 3001 karena proxy Vite mengarah ke sana (PORT di .env hanya untuk `npm start`)
+const API_PORT = isDev ? 3001 : Number(process.env.PORT || 3500);
 
 async function ensureDb() {
   await fs.mkdir(DATA_DIR, { recursive: true });
@@ -166,6 +185,57 @@ v1.post('/ai/menu-recommendations', validateBody(menuRecommendationSchema), asyn
       menus: state.menus || [],
     });
     res.json({ ok: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Saran akun pembukuan dari deskripsi pengeluaran (model tim AI Engineering, layanan Python terpisah)
+v1.post('/ai/expense-classify', validateBody(expenseClassifySchema), async (req, res, next) => {
+  try {
+    const result = await classifyExpense(req.body.desc);
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Ringkasan keuangan naratif + insight bundling dari angka yang sudah dihitung frontend
+v1.post('/ai/finance-narrative', validateBody(financeNarrativeSchema), async (req, res, next) => {
+  try {
+    const result = await generateFinancialNarrative(req.body);
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Chatbot model lokal. Pembeli hanya mendapat data katalog; pemilik wajib menyertakan OWNER_CHAT_KEY.
+v1.post('/chat/customer', validateBody(customerChatSchema), async (req, res, next) => {
+  try {
+    const state = await ensureDb();
+    res.json({ ok: true, ...(await askChatbot('customer', req.body, state)) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+function requireOwnerKey(req, res, next) {
+  const expected = process.env.OWNER_CHAT_KEY;
+  if (!expected) {
+    return res.status(503).json({ ok: false, error: 'Asisten pemilik belum diaktifkan (OWNER_CHAT_KEY).' });
+  }
+  const digest = (value) => createHash('sha256').update(String(value)).digest();
+  if (!timingSafeEqual(digest(req.get('x-owner-key') || ''), digest(expected))) {
+    return res.status(401).json({ ok: false, error: 'Kunci pemilik salah.' });
+  }
+  next();
+}
+
+v1.post('/chat/owner', requireOwnerKey, validateBody(ownerChatSchema), async (req, res, next) => {
+  try {
+    const state = await ensureDb();
+    res.json({ ok: true, ...(await askChatbot('owner', req.body, state)) });
   } catch (err) {
     next(err);
   }

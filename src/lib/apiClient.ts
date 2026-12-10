@@ -87,6 +87,105 @@ export async function fetchMenuRecommendations(
   return { items: res.data.items || [], upgrades: res.data.upgrades || [], source: res.data.source };
 }
 
+export interface ExpenseAccountSuggestion {
+  noRek: string;
+  namaRek: string;
+  appCategory: string | null;
+  confidence: number;
+  top3: Array<{ noRek: string; namaRek: string; probability: number }>;
+  modelVersion: string;
+}
+
+// Saran akun pembukuan dari deskripsi pengeluaran (model tim AI, dipanggil lewat backend)
+export async function suggestExpenseAccount(desc: string): Promise<ExpenseAccountSuggestion> {
+  const res = await apiClient.post<{ ok: boolean } & ExpenseAccountSuggestion>(
+    '/api/v1/ai/expense-classify',
+    { desc },
+    { timeout: 8000 }
+  );
+  return res.data;
+}
+
+export interface FinancialNarrativeMetrics {
+  periodLabel: string;
+  netRevenue: number;
+  grossProfit: number;
+  grossMarginPct: number;
+  netProfit: number;
+  netMarginPct: number;
+  totalCashOpex: number;
+  netOperatingCashFlow: number;
+  opexByCategory: Record<string, number>;
+  lowStockCount: number;
+  lowStockNames: string[];
+  topSellerName: string | null;
+  topSellerQty: number | null;
+}
+
+export interface FinancialInsight {
+  id: string;
+  severity: 'good' | 'warning' | 'info';
+  text: string;
+}
+
+export interface FinancialNarrativeResult {
+  narrative: string;
+  insights: FinancialInsight[];
+  generatedAt: string;
+}
+
+// Ringkasan keuangan naratif + insight bundling dari angka yang sudah dihitung frontend
+export async function fetchFinancialNarrative(
+  metrics: FinancialNarrativeMetrics
+): Promise<FinancialNarrativeResult> {
+  const res = await apiClient.post<{ ok: boolean } & FinancialNarrativeResult>(
+    '/api/v1/ai/finance-narrative',
+    metrics,
+    { timeout: 8000 }
+  );
+  return { narrative: res.data.narrative, insights: res.data.insights, generatedAt: res.data.generatedAt };
+}
+
+// Chatbot model lokal. Timeout panjang karena GPU kecil memproses satu permintaan per giliran.
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface ChatCartItem {
+  menuId: string;
+  name: string;
+  qty: number;
+  price: number;
+}
+
+export interface ChatResult {
+  reply: string;
+  advice: string | null;
+  actions: Array<{ type: 'add_to_cart'; items: ChatCartItem[] }>;
+  source: 'model' | 'keyword' | 'none';
+}
+
+const CHAT_TIMEOUT = 160000;
+
+export async function askCustomerChat(message: string, history: ChatTurn[], cart: string[]): Promise<ChatResult> {
+  const res = await apiClient.post<ChatResult>(
+    '/api/v1/chat/customer',
+    { message, history, cart },
+    { timeout: CHAT_TIMEOUT }
+  );
+  return res.data;
+}
+
+export async function askOwnerChat(message: string, history: ChatTurn[], ownerKey: string): Promise<ChatResult> {
+  const res = await apiClient.post<ChatResult>(
+    '/api/v1/chat/owner',
+    { message, history },
+    { timeout: CHAT_TIMEOUT, headers: { 'X-Owner-Key': ownerKey } }
+  );
+  return res.data;
+}
+
 export async function fetchDataSciencePredictions(): Promise<DataSciencePredictions> {
   const res = await apiClient.get<{ ok: boolean; data: DataSciencePredictions }>(
     '/api/v1/analytics/predictions'

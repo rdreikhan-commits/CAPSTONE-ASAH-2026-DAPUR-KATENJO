@@ -27,6 +27,7 @@ Aplikasi web **Full-Stack** untuk operasional **Dapoer Katendjo (Resto & Cafe)**
 
 ### 3. Integrasi Gen AI & Data Science
 - **Asisten Bisnis Gen AI (via Backend)**: Diakses melalui `POST /api/v1/ai/recommendations` (mendukung `GEMINI_API_KEY` maupun layanan AI lokal berbasis data outlet), dengan riwayat tersimpan persisten di database (`GET /api/v1/ai/history`).
+- **Chatbot Model Lokal (Ollama, `qwen3.5:2b`)**: asisten pembeli (menu, promo, pemesanan) dan asisten pemilik (analisis penjualan Olsera). Cara memasang ada di [`ai-engineering/README.md`](ai-engineering/README.md) bagian 11.
 - **Pipeline & Dasbor Data Science**:
   - `data-science/train_and_predict.py` melakukan *data wrangling*, *feature engineering*, split kronologis 80/20 (anti *data leakage*), perbandingan 2 model (*Moving Average 3D* vs *Multiple Linear Regression OLS*) dengan evaluasi **MAE & RMSE**, lalu mengirim prediksi 7 hari & peringatan restock ke `POST /api/v1/analytics/predictions`.
   - `data-science/streamlit_app.py` menyediakan dasbor analitik interaktif **Streamlit** yang terhubung ke `/api/v1/state` dan mendukung unggah CSV.

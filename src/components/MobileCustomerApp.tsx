@@ -23,6 +23,7 @@ import {
 import { formatRupiah } from '../lib/accounting';
 import { DEFAULT_TABLES } from '../lib/tables';
 import { MenuRecommendations } from './MenuRecommendations';
+import { CustomerChat } from './CustomerChat';
 import type { AppState, Customer, MenuItem } from '../types';
 
 interface MobileCustomerAppProps {
@@ -252,7 +253,7 @@ export function MobileCustomerApp({
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <img
-                src="/logo-katendjo.jpg"
+                src="/logo-dapoer-katendjo.png"
                 alt="Logo Dapoer Katendjo"
                 className="w-10 h-10 rounded-2xl object-cover border border-emerald-200 shrink-0 shadow-2xs"
               />
@@ -369,8 +370,8 @@ export function MobileCustomerApp({
                     </div>
                   </div>
                   <img
-                    src="/images/kopi-susu.svg"
-                    alt="Promo Dapoer Katendjo"
+                    src={activePromos[0].bannerImage || '/images/kopi-susu.svg'}
+                    alt={activePromos[0].title}
                     className="w-20 h-20 rounded-2xl object-cover bg-white/15 p-1 border border-white/20 shrink-0"
                   />
                 </div>
@@ -649,6 +650,17 @@ export function MobileCustomerApp({
             </div>
           </div>
         </div>
+
+        <CustomerChat
+          cart={cart}
+          onAddToCart={(items) =>
+            setCart((prev) => {
+              const next = { ...prev };
+              for (const item of items) next[item.menuId] = (next[item.menuId] || 0) + item.qty;
+              return next;
+            })
+          }
+        />
 
         {/* Checkout Sheet (Bottom sheet on Mobile, Centered Modal on Tablet/Desktop) */}
         {drawerOpen && (

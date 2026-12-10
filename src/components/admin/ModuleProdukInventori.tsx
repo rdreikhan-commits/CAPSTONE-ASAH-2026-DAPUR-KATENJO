@@ -53,6 +53,8 @@ interface ModuleProdukInventoriProps {
   onOpnameWaste: (params: { ingId: string; lossGram: number; reason: string }) => void;
   onCookEtalase: (menuId: string, batchQty: number) => void;
   onWasteEtalase: (menuId: string, wasteQty: number, reason: string) => void;
+  activeSubTab?: 'stok_kafe' | 'stok_resto' | 'katalog' | 'resep' | 'mutasi';
+  onChangeSubTab?: (tab: 'stok_kafe' | 'stok_resto' | 'katalog' | 'resep' | 'mutasi') => void;
 }
 
 export function ModuleProdukInventori({
@@ -65,10 +67,17 @@ export function ModuleProdukInventori({
   onOpnameWaste,
   onCookEtalase,
   onWasteEtalase,
+  activeSubTab,
+  onChangeSubTab,
 }: ModuleProdukInventoriProps) {
-  const [subTab, setSubTab] = useState<'stok_kafe' | 'stok_resto' | 'katalog' | 'resep' | 'mutasi'>(
-    'stok_kafe'
-  );
+  const [internalSubTab, setInternalSubTab] = useState<
+    'stok_kafe' | 'stok_resto' | 'katalog' | 'resep' | 'mutasi'
+  >('stok_kafe');
+  const subTab = activeSubTab ?? internalSubTab;
+  const setSubTab = (tab: 'stok_kafe' | 'stok_resto' | 'katalog' | 'resep' | 'mutasi') => {
+    setInternalSubTab(tab);
+    onChangeSubTab?.(tab);
+  };
   const [modalMode, setModalMode] = useState<
     'restock' | 'opname' | 'add_menu' | 'cook_etalase' | 'waste_etalase' | 'edit_photo' | null
   >(null);
@@ -227,34 +236,7 @@ export function ModuleProdukInventori({
   return (
     <div className="space-y-5">
       {/* Toolbar */}
-      <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[
-            { id: 'stok_kafe', label: 'Stok Kafe (Bahan Baku)', icon: Coffee },
-            { id: 'stok_resto', label: 'Stok Resto & Etalase', icon: ChefHat },
-            { id: 'katalog', label: 'Katalog Menu', icon: Utensils },
-            { id: 'resep', label: 'Resep & HPP', icon: BookOpen },
-            { id: 'mutasi', label: 'Riwayat Mutasi', icon: ClipboardCheck },
-          ].map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSubTab(t.id as typeof subTab)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-                  subTab === t.id
-                    ? 'bg-stone-900 text-white'
-                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
-
+      <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
