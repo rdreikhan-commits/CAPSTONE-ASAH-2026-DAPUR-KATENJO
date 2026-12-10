@@ -75,6 +75,8 @@ interface ModuleTransaksiProps {
   }) => void;
   onAddReservation: (booking: Omit<ReservationBooking, 'id' | 'createdAt'>) => string;
   onUpdateReservationStatus: (id: string, status: ReservationBooking['status']) => void;
+  activeSubTab?: 'antrean' | 'pos' | 'pengeluaran' | 'shift' | 'reservasi';
+  onChangeSubTab?: (tab: 'antrean' | 'pos' | 'pengeluaran' | 'shift' | 'reservasi') => void;
 }
 
 const PRICE_SUFFIX_MULTIPLIER: Record<string, number> = {
@@ -126,8 +128,17 @@ export function ModuleTransaksi({
   onAddCashExpense,
   onAddReservation,
   onUpdateReservationStatus,
+  activeSubTab,
+  onChangeSubTab,
 }: ModuleTransaksiProps) {
-  const [subTab, setSubTab] = useState<'antrean' | 'pos' | 'pengeluaran' | 'shift' | 'reservasi'>('antrean');
+  const [internalSubTab, setInternalSubTab] = useState<
+    'antrean' | 'pos' | 'pengeluaran' | 'shift' | 'reservasi'
+  >('antrean');
+  const subTab = activeSubTab ?? internalSubTab;
+  const setSubTab = (tab: 'antrean' | 'pos' | 'pengeluaran' | 'shift' | 'reservasi') => {
+    setInternalSubTab(tab);
+    onChangeSubTab?.(tab);
+  };
   const [rsvType, setRsvType] = useState<ReservationBooking['type']>('Reservasi Meja');
   const [rsvCustomer, setRsvCustomer] = useState('');
   const [rsvPhone, setRsvPhone] = useState('');
@@ -342,69 +353,6 @@ export function ModuleTransaksi({
 
   return (
     <div className="space-y-5">
-      <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSubTab('antrean')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-              subTab === 'antrean' ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'
-            }`}
-          >
-            <ClipboardList className="w-3.5 h-3.5" />
-            Antrean Dapur ({state.orders.filter((o) => o.status !== 'Selesai').length})
-          </button>
-          {(role === 'PEMILIK' || role === 'KASIR') && (
-            <>
-              <button
-                type="button"
-                onClick={() => setSubTab('pos')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-                  subTab === 'pos' ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'
-                }`}
-              >
-                <Monitor className="w-3.5 h-3.5" />
-                Kasir POS
-              </button>
-              <button
-                type="button"
-                onClick={() => setSubTab('pengeluaran')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-                  subTab === 'pengeluaran' ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'
-                }`}
-              >
-                <Wallet className="w-3.5 h-3.5" />
-                Pengeluaran Kasir
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActualCash(todayCashSystem);
-                  setActualQris(todayQrisSystem);
-                  setSubTab('shift');
-                }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-                  subTab === 'shift' ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'
-                }`}
-              >
-                <CreditCard className="w-3.5 h-3.5" />
-                Rekonsiliasi Shift
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => setSubTab('reservasi')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-              subTab === 'reservasi' ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'
-            }`}
-          >
-            <CalendarDays className="w-3.5 h-3.5" />
-            Reservasi &amp; Catering ({(state.reservations || []).filter((r) => r.status !== 'Selesai' && r.status !== 'Batal').length})
-          </button>
-        </div>
-      </div>
-
       {/* Antrean Dapur */}
       {subTab === 'antrean' && (
         <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-4">

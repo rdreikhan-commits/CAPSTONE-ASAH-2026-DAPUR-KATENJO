@@ -23,14 +23,23 @@ interface ModulePelangganSupplierProps {
     paymentTerm: string;
   }) => void;
   onPayDebt: (supplierId: string, amount: number, method: string) => void;
+  activeSubTab?: 'pelanggan' | 'supplier';
+  onChangeSubTab?: (tab: 'pelanggan' | 'supplier') => void;
 }
 
 export function ModulePelangganSupplier({
   state,
   onAddSupplier,
   onPayDebt,
+  activeSubTab,
+  onChangeSubTab,
 }: ModulePelangganSupplierProps) {
-  const [subTab, setSubTab] = useState<'pelanggan' | 'supplier'>('pelanggan');
+  const [internalSubTab, setInternalSubTab] = useState<'pelanggan' | 'supplier'>('pelanggan');
+  const subTab = activeSubTab ?? internalSubTab;
+  const setSubTab = (tab: 'pelanggan' | 'supplier') => {
+    setInternalSubTab(tab);
+    onChangeSubTab?.(tab);
+  };
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [addSupOpen, setAddSupOpen] = useState(false);
 
@@ -113,55 +122,32 @@ export function ModulePelangganSupplier({
 
   return (
     <div className="space-y-5">
-      <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSubTab('pelanggan')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 ${
-              subTab === 'pelanggan' ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" /> Pelanggan Tetap ({state.customers.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('supplier')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 ${
-              subTab === 'supplier' ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'
-            }`}
-          >
-            <Truck className="w-3.5 h-3.5" /> Supplier & Pembelian ({state.suppliers.length})
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 text-xs no-print">
-          <span className="text-stone-500">
+      {subTab === 'supplier' && (
+        <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs text-stone-500">
             Total Utang Supplier:{' '}
             <strong className="text-red-700 tabular-nums">{formatRupiah(totalDebt)}</strong>
           </span>
-          {subTab === 'supplier' && (
-            <>
+          <div className="flex flex-wrap items-center gap-2.5 text-xs no-print">
+            <button
+              type="button"
+              onClick={() => setAddSupOpen(true)}
+              className="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-semibold inline-flex items-center gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" /> Tambah Supplier
+            </button>
+            {totalDebt > 0 && (
               <button
                 type="button"
-                onClick={() => setAddSupOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-semibold inline-flex items-center gap-1.5"
+                onClick={() => setPayModalOpen(true)}
+                className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
               >
-                <Plus className="w-3.5 h-3.5" /> Tambah Supplier
+                Bayar Utang Supplier
               </button>
-              {totalDebt > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setPayModalOpen(true)}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
-                >
-                  Bayar Utang Supplier
-                </button>
-              )}
-            </>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {subTab === 'pelanggan' ? (
         <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden print-clean">

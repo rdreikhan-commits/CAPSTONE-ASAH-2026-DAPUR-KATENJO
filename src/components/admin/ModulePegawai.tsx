@@ -50,6 +50,8 @@ interface ModulePegawaiProps {
     options?: { pin?: string; isOwnerOverride?: boolean }
   ) => boolean;
   onUpdateAttendanceTasks: (attendanceId: string, tasksDone: number, tasksTotal: number) => void;
+  activeSubTab?: 'accounts' | 'attendance' | 'jobdesk' | 'kpi';
+  onChangeSubTab?: (tab: 'accounts' | 'attendance' | 'jobdesk' | 'kpi') => void;
 }
 
 const DIVISIONS: EmployeeDivision[] = [
@@ -134,8 +136,15 @@ export function ModulePegawai({
   onClockIn,
   onClockOut,
   onUpdateAttendanceTasks,
+  activeSubTab,
+  onChangeSubTab,
 }: ModulePegawaiProps) {
-  const [subTab, setSubTab] = useState<'accounts' | 'attendance' | 'jobdesk' | 'kpi'>('accounts');
+  const [internalSubTab, setInternalSubTab] = useState<'accounts' | 'attendance' | 'jobdesk' | 'kpi'>('accounts');
+  const subTab = activeSubTab ?? internalSubTab;
+  const setSubTab = (tab: 'accounts' | 'attendance' | 'jobdesk' | 'kpi') => {
+    setInternalSubTab(tab);
+    onChangeSubTab?.(tab);
+  };
   const [divisionFilter, setDivisionFilter] = useState<'Semua' | EmployeeDivision>('Semua');
 
   // Add / Edit Employee Modal
@@ -371,35 +380,8 @@ export function ModulePegawai({
           )}
         </div>
 
-        {/* Sub-Tab Navigasi Modul Pegawai */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stone-100">
-          <div className="flex flex-wrap gap-1.5">
-            {[
-              { id: 'accounts', label: 'Akun, Jadwal & Shift', icon: Users },
-              { id: 'attendance', label: 'Absensi Harian', icon: UserCheck },
-              { id: 'jobdesk', label: 'Job Desk & Tugas', icon: ClipboardList },
-              { id: 'kpi', label: 'KPI Karyawan', icon: Award },
-            ].map((t) => {
-              const Icon = t.icon;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setSubTab(t.id as typeof subTab)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-                    subTab === t.id
-                      ? 'bg-stone-900 text-white'
-                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Filter & Aksi Modul Pegawai */}
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-stone-100">
             <select
               value={divisionFilter}
               onChange={(e) => setDivisionFilter(e.target.value as 'Semua' | EmployeeDivision)}
@@ -421,7 +403,6 @@ export function ModulePegawai({
                 <Plus className="w-3.5 h-3.5" /> Tambah Pegawai
               </button>
             )}
-          </div>
         </div>
       </div>
 

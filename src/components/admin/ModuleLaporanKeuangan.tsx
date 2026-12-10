@@ -66,6 +66,8 @@ interface ModuleLaporanKeuanganProps {
     paidWithCash: boolean;
   }) => void;
   onToggleAssetMethod: (assetId: string) => void;
+  activeSubTab?: 'laba_neraca' | 'arus_kas' | 'buku_kas' | 'aset';
+  onChangeSubTab?: (tab: 'laba_neraca' | 'arus_kas' | 'buku_kas' | 'aset') => void;
 }
 
 export function ModuleLaporanKeuangan({
@@ -73,10 +75,17 @@ export function ModuleLaporanKeuangan({
   onAddLedgerEntry,
   onAddFixedAsset,
   onToggleAssetMethod,
+  activeSubTab,
+  onChangeSubTab,
 }: ModuleLaporanKeuanganProps) {
-  const [subTab, setSubTab] = useState<'laba_neraca' | 'arus_kas' | 'buku_kas' | 'aset'>(
-    'laba_neraca'
-  );
+  const [internalSubTab, setInternalSubTab] = useState<
+    'laba_neraca' | 'arus_kas' | 'buku_kas' | 'aset'
+  >('laba_neraca');
+  const subTab = activeSubTab ?? internalSubTab;
+  const setSubTab = (tab: 'laba_neraca' | 'arus_kas' | 'buku_kas' | 'aset') => {
+    setInternalSubTab(tab);
+    onChangeSubTab?.(tab);
+  };
   const [reportPeriod, setReportPeriod] = useState<PeriodFilter>('month');
   const [ledgerTypeFilter, setLedgerTypeFilter] = useState<'ALL' | 'INCOME' | 'EXPENSE'>('ALL');
   const [exportOpen, setExportOpen] = useState(false);
@@ -475,33 +484,7 @@ export function ModuleLaporanKeuangan({
       {/* Interactive Web UI (disembunyikan saat cetak PDF) */}
       <div className="no-print space-y-5">
       {/* Toolbar */}
-      <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[
-            { id: 'laba_neraca', label: 'Laba Rugi & Neraca', icon: FileSpreadsheet },
-            { id: 'arus_kas', label: 'Arus Kas', icon: ArrowLeftRight },
-            { id: 'buku_kas', label: 'Buku Kas', icon: BookText },
-            { id: 'aset', label: 'Aset & Penyusutan', icon: Landmark },
-          ].map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSubTab(t.id as typeof subTab)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition ${
-                  subTab === t.id
-                    ? 'bg-stone-900 text-white'
-                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
-
+      <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200">
             {(
