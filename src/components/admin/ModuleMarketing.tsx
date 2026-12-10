@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, Plus, Tag, X } from 'lucide-react';
+import { Award, Image as ImageIcon, Plus, Tag, Upload, X } from 'lucide-react';
 import { formatRupiah } from '../../lib/accounting';
 import type { AppState, PromoVoucher } from '../../types';
 
@@ -18,6 +18,19 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
   const [value, setValue] = useState(15);
   const [minSpend, setMinSpend] = useState(25000);
   const [targetSegment, setTargetSegment] = useState('Pelajar & Mahasiswa');
+  const [bannerImage, setBannerImage] = useState('');
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setBannerImage(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const totalDiscount = state.promos.reduce((s, p) => s + p.totalDiscountGiven, 0);
   const totalUsage = state.promos.reduce((s, p) => s + p.usageCount, 0);
@@ -34,10 +47,12 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
       minSpend,
       active: true,
       targetSegment,
+      bannerImage: bannerImage.trim() || undefined,
     });
     setCode('');
     setTitle('');
     setSubtitle('');
+    setBannerImage('');
     setShowModal(false);
   };
 
@@ -82,18 +97,27 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
               key={p.code}
               className="p-4 rounded-2xl border border-stone-200 bg-stone-50/70 flex flex-col justify-between gap-3"
             >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-stone-900 text-white font-bold text-xs">
-                      {p.code}
-                    </span>
-                    <span className="text-[11px] bg-white border border-stone-200 text-stone-600 px-2 py-0.5 rounded-full">
-                      {p.targetSegment}
-                    </span>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  {p.bannerImage && (
+                    <img
+                      src={p.bannerImage}
+                      alt={p.title}
+                      className="w-16 h-16 rounded-xl object-cover border border-stone-200 shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-stone-900 text-white font-bold text-xs">
+                        {p.code}
+                      </span>
+                      <span className="text-[11px] bg-white border border-stone-200 text-stone-600 px-2 py-0.5 rounded-full">
+                        {p.targetSegment}
+                      </span>
+                    </div>
+                    <h4 className="font-bold text-xs text-stone-900 mt-2">{p.title}</h4>
+                    <p className="text-[11px] text-stone-500 mt-0.5">{p.subtitle}</p>
                   </div>
-                  <h4 className="font-bold text-xs text-stone-900 mt-2">{p.title}</h4>
-                  <p className="text-[11px] text-stone-500 mt-0.5">{p.subtitle}</p>
                 </div>
                 <button
                   type="button"
@@ -121,6 +145,68 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Banner & Foto Promosi Etalase */}
+      <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="font-bold text-sm text-stone-900 flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 text-emerald-700" />
+              Foto &amp; Banner Promosi Etalase
+            </h4>
+            <p className="text-[11px] text-stone-500 mt-0.5">
+              Foto yang diunggah pada voucher promo otomatis tampil di etalase pelanggan saat promo aktif.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowModal(true)}
+            className="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <Upload className="w-3.5 h-3.5" /> Buat Promo + Foto
+          </button>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="rounded-xl border border-stone-200 overflow-hidden bg-stone-50">
+            <img
+              src="/promo-banner.png"
+              alt="Banner Member Baru"
+              className="w-full h-32 object-cover"
+            />
+            <div className="p-2.5 text-[11px]">
+              <div className="font-bold text-stone-900">Pop-up Member Baru (20% OFF)</div>
+              <div className="text-stone-500">Banner utama Etalase Pelanggan</div>
+            </div>
+          </div>
+          {state.promos
+            .filter((p) => Boolean(p.bannerImage))
+            .map((p) => (
+              <div
+                key={`banner-${p.code}`}
+                className="rounded-xl border border-stone-200 overflow-hidden bg-stone-50"
+              >
+                <img
+                  src={p.bannerImage}
+                  alt={p.title}
+                  className="w-full h-32 object-cover"
+                />
+                <div className="p-2.5 text-[11px] flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-stone-900 truncate">{p.title}</div>
+                    <div className="text-stone-500 font-mono">{p.code}</div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+                      p.active ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'
+                    }`}
+                  >
+                    {p.active ? 'Tayang' : 'Nonaktif'}
+                  </span>
+                </div>
+              </div>
+            ))}
         </div>
       </div>
 
@@ -222,6 +308,46 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
                   placeholder="Min. Belanja"
                   className="px-3 py-2 border border-stone-300 rounded-xl"
                 />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block font-semibold text-stone-700">
+                  Foto / Banner Promosi (Opsional)
+                </label>
+                <div className="flex items-center gap-2">
+                  <label className="px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 cursor-pointer font-semibold inline-flex items-center gap-1.5 shrink-0">
+                    <Upload className="w-3.5 h-3.5 text-emerald-700" />
+                    Upload Foto
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={bannerImage}
+                    onChange={(e) => setBannerImage(e.target.value)}
+                    placeholder="Atau tempel URL gambar..."
+                    className="flex-1 px-3 py-2 border border-stone-300 rounded-xl"
+                  />
+                </div>
+                {bannerImage && (
+                  <div className="relative mt-1 rounded-xl overflow-hidden border border-stone-200">
+                    <img
+                      src={bannerImage}
+                      alt="Preview Banner Promo"
+                      className="w-full h-28 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setBannerImage('')}
+                      className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-lg bg-black/60 text-white text-[10px] font-semibold"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                )}
               </div>
               <div className="pt-2 flex justify-end gap-2">
                 <button

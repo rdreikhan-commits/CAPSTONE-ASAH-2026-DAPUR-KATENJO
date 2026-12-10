@@ -5,13 +5,18 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  Eye,
+  EyeOff,
   KeyRound,
   LogIn,
   LogOut,
   Pencil,
   Plus,
   Shield,
+  ShieldCheck,
+  Sparkles,
   Target,
+  Trash2,
   UserCheck,
   Users,
   X,
@@ -34,8 +39,16 @@ interface ModulePegawaiProps {
   onAddEmployee: (emp: Omit<Employee, 'id'>) => void;
   onUpdateEmployee: (empId: string, patch: Partial<Employee>) => void;
   onToggleEmployeeStatus: (id: string) => void;
-  onClockIn: (empId: string, status: AttendanceRecord['status'], note: string) => void;
-  onClockOut: (attendanceId: string) => void;
+  onClockIn: (
+    empId: string,
+    status: AttendanceRecord['status'],
+    note: string,
+    options?: { pin?: string; isOwnerOverride?: boolean }
+  ) => boolean;
+  onClockOut: (
+    attendanceId: string,
+    options?: { pin?: string; isOwnerOverride?: boolean }
+  ) => boolean;
   onUpdateAttendanceTasks: (attendanceId: string, tasksDone: number, tasksTotal: number) => void;
 }
 
@@ -46,6 +59,61 @@ const DIVISIONS: EmployeeDivision[] = [
   'Dapur & Resto',
   'Manajemen',
 ];
+
+const JOB_DESK_TEMPLATES: Record<EmployeeDivision, string[]> = {
+  'Waiters & Floor': [
+    'Cek kesiapan meja, nomor QR self-order, tisu & alat makan sebelum buka',
+    'Sambut pelanggan, arahkan ke meja & bantu scan QR self-order',
+    'Antar pesanan makanan & minuman dari dapur/bar ke meja < 2 menit',
+    'Clear-up meja kotor segera setelah tamu selesai & sanitasi permukaan',
+    'Jaga kebersihan area floor, cek kondisi toilet & rapikan kursi saat closing',
+  ],
+  'Kasir & Frontliner': [
+    'Buka kasir, hitung modal laci awal shift & cek koneksi printer/QRIS',
+    'Layani transaksi tunai, QRIS, Open Bill & verifikasi pesanan meja',
+    'Catat pengeluaran kas kecil operasional laci kasir secara real-time',
+    'Pastikan seluruh Open Bill sudah dilunasi sebelum pergantian shift',
+    'Tutup kasir, hitung uang fisik & rekonsiliasi selisih kas shift',
+  ],
+  'Barista & Kafe': [
+    'Kalibrasi mesin espresso, grinder & cek stok bahan kafe per gram',
+    'Racik minuman Coffee, Milk Base & Mocktail sesuai resep BOM',
+    'Jaga kecepatan saji minuman < 4 menit & kebersihan meja bar',
+    'Catat pemakaian bahan & laporkan stok menipis sebelum jam sibuk',
+    'Closing bar, backflush mesin espresso, sanitasi alat & rekap akhir shift',
+  ],
+  'Dapur & Resto': [
+    'Prep bahan baku & masak batch menu etalase Resto sebelum jam makan siang',
+    'Pastikan plating & porsi masakan sesuai standar gramasi resep',
+    'Kontrol masa simpan etalase (maks 6 jam) & catat waste bila ada sisa',
+    'Jaga kebersihan area kompor, chiller & peralatan masak selama shift',
+    'Stock opname bahan mentah dapur & matikan gas/peralatan saat closing',
+  ],
+  Manajemen: [
+    'Review laporan Laba Rugi, Arus Kas & Neraca harian',
+    'Persetujuan belanja stok supplier & pengadaan aset',
+    'Evaluasi KPI mingguan seluruh divisi Kafe, Resto & Waiters',
+    'Audit selisih kas rekonsiliasi shift & pantau Open Bill belum lunas',
+    'Cek stok bahan kritis & kontrol waste etalase harian',
+  ],
+};
+
+function detectShiftStatus(shiftStr: string): {
+  status: 'Hadir' | 'Terlambat';
+  shiftStart: string | null;
+  lateMinutes: number;
+} {
+  const match = shiftStr.match(/(\d{2}):(\d{2})/);
+  if (!match) return { status: 'Hadir', shiftStart: null, lateMinutes: 0 };
+  const startMins = Number(match[1]) * 60 + Number(match[2]);
+  const now = new Date();
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const diff = nowMins - startMins;
+  if (diff > 15) {
+    return { status: 'Terlambat', shiftStart: `${match[1]}:${match[2]}`, lateMinutes: diff };
+  }
+  return { status: 'Hadir', shiftStart: `${match[1]}:${match[2]}`, lateMinutes: 0 };
+}
 
 function todayIso() {
   const d = new Date();
@@ -99,6 +167,13 @@ export function ModulePegawai({
   const [attEmpId, setAttEmpId] = useState(state.employees[1]?.id || state.employees[0]?.id || 'emp_1');
   const [attStatus, setAttStatus] = useState<AttendanceRecord['status']>('Hadir');
   const [attNote, setAttNote] = useState('');
+  const [attPin, setAttPin] = useState('');
+  const [ownerDirectAtt, setOwnerDirectAtt] = useState(true);
+  const [showPins, setShowPins] = useState(false);
+
+  // Check-Out PIN Modal State (for non-owner verification)
+  const [clockOutTarget, setClockOutTarget] = useState<AttendanceRecord | null>(null);
+  const [clockOutPin, setClockOutPin] = useState('');
 
   // Interactive Job Desk checked map per employee for current session
   const [checkedTasks, setCheckedTasks] = useState<Record<string, boolean[]>>({});
@@ -173,9 +248,7 @@ export function ModulePegawai({
     setWorkDays('Senin - Sabtu');
     setSalary(1750000);
     setPhone('0812-0000-0000');
-    setJobDeskText(
-      'Sambut pelanggan & bantu scan QR meja\nAntar pesanan dari dapur/bar ke meja\nJaga kebersihan meja & area semi-outdoor'
-    );
+    setJobDeskText(JOB_DESK_TEMPLATES['Waiters & Floor'].join('\n'));
     setKpiTarget('Waktu antar pesanan < 2 menit & zero komplain');
     setKpiScore(90);
     setModalMode('add');
@@ -354,25 +427,69 @@ export function ModulePegawai({
 
       {/* TAB 1: AKUN, JADWAL & SHIFT */}
       {subTab === 'accounts' && (
-        <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
+        <div className="space-y-4">
+          <div className={`grid grid-cols-2 ${isOwner ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3.5 tabular-nums`}>
+            <div className="bg-white p-4 rounded-2xl border border-stone-200/90">
+              <div className="text-[11px] text-stone-500 font-medium">Pegawai Aktif</div>
+              <div className="text-xl font-extrabold text-emerald-700 mt-1">
+                {state.employees.filter((e) => e.status === 'Aktif').length} / {state.employees.length} Staf
+              </div>
+            </div>
+            <div className="bg-white p-4 rounded-2xl border border-stone-200/90">
+              <div className="text-[11px] text-stone-500 font-medium">Divisi Operasional</div>
+              <div className="text-xl font-extrabold text-stone-900 mt-1">
+                {new Set(state.employees.map((e) => e.division || 'Manajemen')).size} Divisi
+              </div>
+            </div>
+            <div className="bg-white p-4 rounded-2xl border border-stone-200/90">
+              <div className="text-[11px] text-stone-500 font-medium">Sudah Absen Hari Ini</div>
+              <div className="text-xl font-extrabold text-stone-900 mt-1">
+                {checkedInIds.size} Staf
+              </div>
+            </div>
+            {isOwner && (
+              <div className="bg-white p-4 rounded-2xl border border-stone-200/90">
+                <div className="text-[11px] text-stone-500 font-medium">Estimasi Payroll / Bln</div>
+                <div className="text-xl font-extrabold text-stone-900 mt-1">
+                  {formatRupiah(
+                    state.employees
+                      .filter((e) => e.status === 'Aktif')
+                      .reduce((s, e) => s + e.monthlySalary, 0)
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
           <div className="px-5 py-3.5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 className="font-bold text-sm text-stone-900">
-                Daftar Akun Pegawai, Divisi & Jadwal Kerja
+                Daftar Akun Pegawai, Divisi &amp; Jadwal Kerja
               </h4>
               <p className="text-[11px] text-stone-500">
                 Setiap pegawai memiliki akun login (username + PIN), jadwal shift, serta akses peran masing-masing.
               </p>
             </div>
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => setShowPins((v) => !v)}
+                className="px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-[11px] font-semibold inline-flex items-center gap-1.5"
+              >
+                {showPins ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                {showPins ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+              </button>
+            )}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-stone-200 text-stone-500 bg-stone-50/80">
-                  <th className="py-3 px-4 font-medium">Nama & Kontak</th>
-                  {isOwner && <th className="py-3 px-3 font-medium">Akun & PIN</th>}
-                  <th className="py-3 px-3 font-medium">Divisi & Jabatan</th>
-                  <th className="py-3 px-3 font-medium">Jadwal Shift & Hari</th>
+                  <th className="py-3 px-4 font-medium">Nama &amp; Kontak</th>
+                  {isOwner && <th className="py-3 px-3 font-medium">Akun &amp; PIN</th>}
+                  <th className="py-3 px-3 font-medium">Divisi &amp; Jabatan</th>
+                  <th className="py-3 px-3 font-medium">Jadwal Shift &amp; Hari</th>
                   {isOwner && <th className="py-3 px-3 font-medium text-right">Gaji / Bln</th>}
                   <th className="py-3 px-3 font-medium text-center">Status</th>
                   {isOwner && <th className="py-3 px-4 font-medium text-right">Aksi</th>}
@@ -381,25 +498,39 @@ export function ModulePegawai({
               <tbody className="divide-y divide-stone-100 tabular-nums">
                 {scheduleEmployees.map((emp) => {
                   const isCurrent = emp.id === activeEmployeeId;
+                  const initials = emp.name
+                    .split(' ')
+                    .slice(0, 2)
+                    .map((w) => w[0]?.toUpperCase() || '')
+                    .join('');
                   return (
                     <tr key={emp.id} className={isCurrent ? 'bg-emerald-50/40' : 'hover:bg-stone-50'}>
                       <td className="py-3 px-4">
-                        <div className="font-semibold text-stone-900 flex items-center gap-1.5">
-                          <span>{emp.name}</span>
-                          {isCurrent && (
-                            <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                              Saya
-                            </span>
-                          )}
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-[11px] flex items-center justify-center shrink-0">
+                            {initials}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-stone-900 flex items-center gap-1.5">
+                              <span>{emp.name}</span>
+                              {isCurrent && (
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                  Saya
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-stone-400">{emp.phone}</div>
+                          </div>
                         </div>
-                        <div className="text-[11px] text-stone-400">{emp.phone}</div>
                       </td>
                       {isOwner && (
                         <td className="py-3 px-3">
                           <div className="font-mono text-[11px] font-semibold text-stone-800">
                             @{emp.username || emp.name.toLowerCase().replace(/\s+/g, '.')}
                           </div>
-                          <div className="text-[10px] text-stone-400">PIN: {emp.pin || '1234'}</div>
+                          <div className="text-[10px] text-stone-400 font-mono">
+                            PIN: {showPins ? emp.pin || '1234' : '••••'}
+                          </div>
                         </td>
                       )}
                       <td className="py-3 px-3">
@@ -463,6 +594,7 @@ export function ModulePegawai({
             </table>
           </div>
         </div>
+        </div>
       )}
 
       {/* TAB 2: ABSENSI HARIAN */}
@@ -487,64 +619,150 @@ export function ModulePegawai({
             </div>
           </div>
 
-          {/* Form Check-In Cepat */}
-          <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-3">
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-emerald-700" />
-              <h4 className="font-bold text-sm text-stone-900">Catat Absensi Masuk (Check-In)</h4>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const targetEmpId = isOwner ? attEmpId : activeEmployee?.id || attEmpId;
-                onClockIn(targetEmpId, attStatus, attNote);
-                setAttNote('');
-              }}
-              className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs"
-            >
-              {isOwner ? (
-                <select
-                  value={attEmpId}
-                  onChange={(e) => setAttEmpId(e.target.value)}
-                  className="px-3 py-2 rounded-xl border border-stone-300 bg-white font-medium"
-                >
-                  {state.employees.map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.name} — {emp.division || emp.roleLabel}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <div className="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 font-semibold text-stone-800 flex items-center">
-                  {activeEmployee?.name}
+          {/* Form Check-In Cepat Anti-Manipulasi */}
+          {(() => {
+            const targetEmpId = isOwner ? attEmpId : activeEmployee?.id || attEmpId;
+            const selectedAttEmp = state.employees.find((e) => e.id === targetEmpId);
+            const alreadyToday = attendances.find(
+              (a) => a.employeeId === targetEmpId && a.date === today
+            );
+            const liveShift = selectedAttEmp
+              ? detectShiftStatus(selectedAttEmp.shift)
+              : { status: 'Hadir' as const, shiftStart: null, lateMinutes: 0 };
+            const needPin = !(isOwner && ownerDirectAtt);
+
+            return (
+              <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                    <h4 className="font-bold text-sm text-stone-900">
+                      Absensi Masuk Terverifikasi (Anti-Manipulasi)
+                    </h4>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    {liveShift.shiftStart && (
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full font-semibold ${
+                          liveShift.status === 'Hadir'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border border-amber-200'
+                        }`}
+                      >
+                        Jadwal {liveShift.shiftStart} · Otomatis:{' '}
+                        {liveShift.status === 'Hadir'
+                          ? 'Hadir'
+                          : `Terlambat (+${liveShift.lateMinutes} mnt)`}
+                      </span>
+                    )}
+                    {isOwner && (
+                      <label className="inline-flex items-center gap-1.5 text-stone-600 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={ownerDirectAtt}
+                          onChange={(e) => setOwnerDirectAtt(e.target.checked)}
+                          className="accent-emerald-700 rounded"
+                        />
+                        <span>Catat langsung (Pemilik)</span>
+                      </label>
+                    )}
+                  </div>
                 </div>
-              )}
-              <select
-                value={attStatus}
-                onChange={(e) => setAttStatus(e.target.value as AttendanceRecord['status'])}
-                className="px-3 py-2 rounded-xl border border-stone-300 bg-white font-medium"
-              >
-                <option value="Hadir">Hadir (Tepat Waktu)</option>
-                <option value="Terlambat">Terlambat</option>
-                <option value="Izin">Izin</option>
-                <option value="Sakit">Sakit</option>
-                <option value="Alpha">Alpha</option>
-              </select>
-              <input
-                type="text"
-                value={attNote}
-                onChange={(e) => setAttNote(e.target.value)}
-                placeholder="Catatan shift / kesiapan area..."
-                className="px-3 py-2 rounded-xl border border-stone-300"
-              />
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold inline-flex items-center justify-center gap-1.5"
-              >
-                <UserCheck className="w-4 h-4" /> Absen Masuk
-              </button>
-            </form>
-          </div>
+
+                {alreadyToday ? (
+                  <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between">
+                    <span>
+                      <strong>{selectedAttEmp?.name}</strong> sudah absen hari ini pukul{' '}
+                      <strong>{alreadyToday.checkIn}</strong> ({alreadyToday.status}). Tidak bisa absen ganda.
+                    </span>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const ok = onClockIn(targetEmpId, attStatus, attNote, {
+                        pin: attPin,
+                        isOwnerOverride: isOwner && ownerDirectAtt,
+                      });
+                      if (ok) {
+                        setAttNote('');
+                        setAttPin('');
+                      }
+                    }}
+                    className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs"
+                  >
+                    {isOwner ? (
+                      <select
+                        value={attEmpId}
+                        onChange={(e) => setAttEmpId(e.target.value)}
+                        className="px-3 py-2 rounded-xl border border-stone-300 bg-white font-medium"
+                      >
+                        {state.employees.map((emp) => (
+                          <option key={emp.id} value={emp.id}>
+                            {emp.name} — {emp.division || emp.roleLabel}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <div className="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 font-semibold text-stone-800 flex items-center">
+                        {activeEmployee?.name}
+                      </div>
+                    )}
+                    <select
+                      value={attStatus}
+                      onChange={(e) => setAttStatus(e.target.value as AttendanceRecord['status'])}
+                      className="px-3 py-2 rounded-xl border border-stone-300 bg-white font-medium"
+                    >
+                      <option value="Hadir">
+                        Masuk Kerja ({isOwner && ownerDirectAtt ? 'Hadir' : `Auto: ${liveShift.status}`})
+                      </option>
+                      {isOwner && ownerDirectAtt && (
+                        <option value="Terlambat">Terlambat</option>
+                      )}
+                      <option value="Izin">Izin (Wajib catatan)</option>
+                      <option value="Sakit">Sakit (Wajib catatan)</option>
+                      {isOwner && <option value="Alpha">Alpha</option>}
+                    </select>
+                    <input
+                      type="text"
+                      value={attNote}
+                      onChange={(e) => setAttNote(e.target.value)}
+                      required={attStatus === 'Izin' || attStatus === 'Sakit'}
+                      placeholder={
+                        attStatus === 'Izin' || attStatus === 'Sakit'
+                          ? 'Alasan izin/sakit (wajib)...'
+                          : 'Catatan shift (opsional)...'
+                      }
+                      className="px-3 py-2 rounded-xl border border-stone-300"
+                    />
+                    {needPin ? (
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={6}
+                        required
+                        value={attPin}
+                        onChange={(e) => setAttPin(e.target.value)}
+                        placeholder="PIN 4-digit..."
+                        className="px-3 py-2 rounded-xl border border-stone-300 font-mono"
+                      />
+                    ) : (
+                      <div className="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-[11px] text-stone-500 flex items-center">
+                        Otorisasi Pemilik aktif
+                      </div>
+                    )}
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold inline-flex items-center justify-center gap-1.5"
+                    >
+                      <UserCheck className="w-4 h-4" /> Absen Masuk
+                    </button>
+                  </form>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Tabel Riwayat Absensi */}
           <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
@@ -598,7 +816,14 @@ export function ModulePegawai({
                         {!att.checkOut ? (
                           <button
                             type="button"
-                            onClick={() => onClockOut(att.id)}
+                            onClick={() => {
+                              if (isOwner) {
+                                onClockOut(att.id, { isOwnerOverride: true });
+                              } else {
+                                setClockOutPin('');
+                                setClockOutTarget(att);
+                              }
+                            }}
                             className="px-2.5 py-1 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-semibold inline-flex items-center gap-1"
                           >
                             <LogOut className="w-3 h-3" /> Pulang
@@ -656,34 +881,50 @@ export function ModulePegawai({
                     tasks.map((task, idx) => {
                       const isDone = !!empChecks[idx];
                       return (
-                        <label
+                        <div
                           key={`${emp.id}-task-${idx}`}
-                          className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition ${
+                          className={`flex items-start justify-between gap-2 p-2.5 rounded-xl border text-xs transition ${
                             isDone
-                              ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900 line-through'
+                              ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
                               : 'bg-stone-50/70 border-stone-200/80 text-stone-700 hover:bg-stone-100/70'
                           }`}
                         >
-                          <input
-                            type="checkbox"
-                            checked={isDone}
-                            onChange={() => {
-                              const next = tasks.map((_, i) =>
-                                i === idx ? !empChecks[i] : !!empChecks[i]
-                              );
-                              setCheckedTasks((prev) => ({ ...prev, [emp.id]: next }));
-                              if (latestAtt) {
-                                onUpdateAttendanceTasks(
-                                  latestAtt.id,
-                                  next.filter(Boolean).length,
-                                  tasks.length
+                          <label className="flex items-start gap-2.5 flex-1 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={isDone}
+                              onChange={() => {
+                                const next = tasks.map((_, i) =>
+                                  i === idx ? !empChecks[i] : !!empChecks[i]
                                 );
+                                setCheckedTasks((prev) => ({ ...prev, [emp.id]: next }));
+                                if (latestAtt) {
+                                  onUpdateAttendanceTasks(
+                                    latestAtt.id,
+                                    next.filter(Boolean).length,
+                                    tasks.length
+                                  );
+                                }
+                              }}
+                              className="mt-0.5 accent-emerald-700 rounded"
+                            />
+                            <span className={isDone ? 'line-through' : ''}>{task}</span>
+                          </label>
+                          {isOwner && (
+                            <button
+                              type="button"
+                              title="Hapus tugas"
+                              onClick={() =>
+                                onUpdateEmployee(emp.id, {
+                                  jobDesk: tasks.filter((_, i) => i !== idx),
+                                })
                               }
-                            }}
-                            className="mt-0.5 accent-emerald-700 rounded"
-                          />
-                          <span>{task}</span>
-                        </label>
+                              className="p-1 text-stone-400 hover:text-rose-600 rounded"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       );
                     })
                   )}
@@ -691,32 +932,46 @@ export function ModulePegawai({
 
                 {/* Tambah Tugas Job Desk Cepat (Khusus Pemilik) */}
                 {isOwner && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const txt = (newTaskInput[emp.id] || '').trim();
-                      if (!txt) return;
-                      onUpdateEmployee(emp.id, { jobDesk: [...tasks, txt] });
-                      setNewTaskInput((prev) => ({ ...prev, [emp.id]: '' }));
-                    }}
-                    className="flex gap-2 pt-2 border-t border-stone-100"
-                  >
-                    <input
-                      type="text"
-                      value={newTaskInput[emp.id] || ''}
-                      onChange={(e) =>
-                        setNewTaskInput((prev) => ({ ...prev, [emp.id]: e.target.value }))
-                      }
-                      placeholder="Tambah tugas job desk baru..."
-                      className="flex-1 px-3 py-1.5 rounded-xl border border-stone-200 text-xs"
-                    />
-                    <button
-                      type="submit"
-                      className="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold"
+                  <div className="space-y-2 pt-2 border-t border-stone-100">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const txt = (newTaskInput[emp.id] || '').trim();
+                        if (!txt) return;
+                        onUpdateEmployee(emp.id, { jobDesk: [...tasks, txt] });
+                        setNewTaskInput((prev) => ({ ...prev, [emp.id]: '' }));
+                      }}
+                      className="flex gap-2"
                     >
-                      + Tugas
+                      <input
+                        type="text"
+                        value={newTaskInput[emp.id] || ''}
+                        onChange={(e) =>
+                          setNewTaskInput((prev) => ({ ...prev, [emp.id]: e.target.value }))
+                        }
+                        placeholder="Tambah tugas job desk baru..."
+                        className="flex-1 px-3 py-1.5 rounded-xl border border-stone-200 text-xs"
+                      />
+                      <button
+                        type="submit"
+                        className="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold"
+                      >
+                        + Tugas
+                      </button>
+                    </form>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const div = (emp.division || 'Waiters & Floor') as EmployeeDivision;
+                        const tpl = JOB_DESK_TEMPLATES[div] || [];
+                        const merged = Array.from(new Set([...tasks, ...tpl]));
+                        onUpdateEmployee(emp.id, { jobDesk: merged });
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800"
+                    >
+                      <Sparkles className="w-3 h-3" /> + Lengkapi dari Template {emp.division || 'Divisi'}
                     </button>
-                  </form>
+                  </div>
                 )}
               </div>
             );
@@ -1090,6 +1345,54 @@ export function ModulePegawai({
                   className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
                 >
                   Masuk
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Modal Verifikasi PIN Check-Out */}
+      {clockOutTarget && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-stone-200 space-y-3 text-xs">
+            <h3 className="font-bold text-sm text-stone-900">Konfirmasi Pulang (Check-Out)</h3>
+            <p className="text-[11px] text-stone-500">
+              Masukkan PIN 4-digit milik <strong>{clockOutTarget.employeeName}</strong> untuk mencatat jam pulang.
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const ok = onClockOut(clockOutTarget.id, { pin: clockOutPin });
+                if (ok) {
+                  setClockOutTarget(null);
+                  setClockOutPin('');
+                }
+              }}
+              className="space-y-3"
+            >
+              <input
+                type="password"
+                inputMode="numeric"
+                required
+                autoFocus
+                value={clockOutPin}
+                onChange={(e) => setClockOutPin(e.target.value)}
+                placeholder="PIN 4-digit..."
+                className="w-full px-3 py-2 border border-stone-300 rounded-xl font-mono"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setClockOutTarget(null)}
+                  className="px-3 py-1.5 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-3 py-1.5 rounded-xl bg-stone-900 text-white font-semibold"
+                >
+                  Catat Pulang
                 </button>
               </div>
             </form>

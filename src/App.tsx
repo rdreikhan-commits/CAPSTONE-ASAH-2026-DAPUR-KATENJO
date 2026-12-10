@@ -332,7 +332,7 @@ export function App() {
         <div className="space-y-6 overflow-y-auto no-scrollbar">
           <div className="flex items-center gap-3 px-2 pt-1">
             <img
-              src="/logo-katendjo.jpg"
+              src="/logo-dapoer-katendjo.png"
               alt="Logo Dapoer Katendjo"
               className="w-10 h-10 rounded-xl object-cover border border-emerald-400/50 shrink-0 shadow-sm"
             />
@@ -410,7 +410,7 @@ export function App() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <img
-                    src="/logo-katendjo.jpg"
+                    src="/logo-dapoer-katendjo.png"
                     alt="Logo Dapoer Katendjo"
                     className="w-7 h-7 rounded-lg object-cover border border-emerald-500/40"
                   />
@@ -588,6 +588,7 @@ export function App() {
           {activeTab === 'pelanggan_supplier' && (
             <ModulePelangganSupplier
               state={state}
+              onAddSupplier={(sup) => store.addSupplier(sup, activeActorName, activeRole)}
               onPayDebt={(supId, amt, method) =>
                 store.paySupplierDebt(supId, amt, method, activeActorName, activeRole)
               }
@@ -603,9 +604,17 @@ export function App() {
                 store.updateOrderStatus(id, st, activeActorName, activeRole)
               }
               onSubmitPosOrder={store.submitOrder}
+              onAppendOrderItems={store.appendOrderItems}
+              onAdjustOpenBillItem={store.adjustOpenBillItem}
+              onCancelOpenBill={store.cancelOpenBill}
+              onSettleOrder={store.settleOrderPayment}
               onAddShiftReconciliation={store.addShiftReconciliation}
               onAddCashExpense={(e) =>
                 store.addLedgerEntry(e, activeActorName, activeRole)
+              }
+              onAddReservation={(b) => store.addReservation(b, activeActorName, activeRole)}
+              onUpdateReservationStatus={(id, st) =>
+                store.updateReservationStatus(id, st, activeActorName, activeRole)
               }
             />
           )}
@@ -646,10 +655,16 @@ export function App() {
               onAddEmployee={store.addEmployee}
               onUpdateEmployee={store.updateEmployee}
               onToggleEmployeeStatus={store.toggleEmployeeStatus}
-              onClockIn={(empId, status, note) =>
-                store.clockInEmployee(empId, status, note, activeActorName, activeRole)
+              onClockIn={(empId, status, note, options) =>
+                store.clockInEmployee(empId, status, note, activeActorName, activeRole, options)
               }
-              onClockOut={store.clockOutEmployee}
+              onClockOut={(attendanceId, options) =>
+                store.clockOutEmployee(attendanceId, {
+                  ...options,
+                  actorName: activeActorName,
+                  actorRole: activeRole,
+                })
+              }
               onUpdateAttendanceTasks={store.updateAttendanceTasks}
             />
           )}

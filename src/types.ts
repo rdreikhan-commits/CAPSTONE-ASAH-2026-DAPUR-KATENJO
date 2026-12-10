@@ -88,6 +88,7 @@ export interface PromoVoucher {
   totalDiscountGiven: number;
   active: boolean;
   targetSegment: string;
+  bannerImage?: string;
 }
 
 export interface OrderItem {
@@ -112,6 +113,7 @@ export interface Order {
   total: number;
   promoCode: string;
   payment: string;
+  paymentStatus?: 'PAID' | 'UNPAID';
   status: OrderStatus;
   notes: string;
 }
@@ -314,6 +316,24 @@ export interface DiningTable {
   desc: string;
 }
 
+export interface ReservationBooking {
+  id: string;
+  type: 'Reservasi Meja' | 'Catering / Paket Acara';
+  customerName: string;
+  phone: string;
+  eventName: string;
+  eventDate: string;
+  eventTime: string;
+  tableOrArea: string;
+  packageName: string;
+  paxCount: number;
+  estimatedTotal: number;
+  dpAmount: number;
+  status: 'Booking' | 'DP Masuk' | 'Dikonfirmasi' | 'Selesai' | 'Batal';
+  notes?: string;
+  createdAt: string;
+}
+
 export interface AppState {
   ingredients: Ingredient[];
   menus: MenuItem[];
@@ -338,4 +358,5 @@ export interface AppState {
   aiHistory?: AiInsightRecord[];
   dsInsights?: DataSciencePredictions;
   tables?: DiningTable[];
+  reservations?: ReservationBooking[];
 }

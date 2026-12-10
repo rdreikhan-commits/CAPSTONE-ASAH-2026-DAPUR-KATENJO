@@ -1,0 +1,18 @@
+{
+  "name": "Dapoer Katendjo POS & ERP",
+  "short_name": "Dapoer Katendjo",
+  "description": "Aplikasi Kasir POS, Dapur, Inventori & Keuangan Dapoer Katendjo",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#f6f3ee",
+  "theme_color": "#047857",
+  "icons": [
+    {
+      "src": "/logo-dapoer-katendjo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

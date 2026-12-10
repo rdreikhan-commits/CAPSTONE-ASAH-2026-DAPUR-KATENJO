@@ -1,16 +1,46 @@
-import React, { useState } from 'react';
-import { ShieldCheck, Truck, Users, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  Download,
+  FileSpreadsheet,
+  Info,
+  MessageCircle,
+  Plus,
+  Printer,
+  Search,
+  Truck,
+  Users,
+  X,
+} from 'lucide-react';
 import { formatGram, formatRupiah } from '../../lib/accounting';
 import type { AppState } from '../../types';
 
 interface ModulePelangganSupplierProps {
   state: AppState;
+  onAddSupplier: (sup: {
+    name: string;
+    category: string;
+    contact: string;
+    paymentTerm: string;
+  }) => void;
   onPayDebt: (supplierId: string, amount: number, method: string) => void;
 }
 
-export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSupplierProps) {
+export function ModulePelangganSupplier({
+  state,
+  onAddSupplier,
+  onPayDebt,
+}: ModulePelangganSupplierProps) {
   const [subTab, setSubTab] = useState<'pelanggan' | 'supplier'>('pelanggan');
   const [payModalOpen, setPayModalOpen] = useState(false);
+  const [addSupOpen, setAddSupOpen] = useState(false);
+
+  const [custSearch, setCustSearch] = useState('');
+  const [custSegment, setCustSegment] = useState('Semua');
+
+  const [supName, setSupName] = useState('');
+  const [supCategory, setSupCategory] = useState('Bahan Baku & Sembako');
+  const [supContact, setSupContact] = useState('');
+  const [supTerm, setSupTerm] = useState('Tempo 7 Hari');
 
   const [paySupplierId, setPaySupplierId] = useState(
     state.suppliers.find((s) => s.outstandingDebt > 0)?.id || state.suppliers[0]?.id || ''
@@ -19,6 +49,67 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
   const [payMethod, setPayMethod] = useState('Transfer Bank');
 
   const totalDebt = state.suppliers.reduce((s, sup) => s + sup.outstandingDebt, 0);
+
+  const filteredCustomers = useMemo(() => {
+    const q = custSearch.trim().toLowerCase();
+    return state.customers.filter((c) => {
+      if (custSegment !== 'Semua' && c.segment !== custSegment) return false;
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        c.segment.toLowerCase().includes(q) ||
+        c.phoneMasked.toLowerCase().includes(q)
+      );
+    });
+  }, [state.customers, custSearch, custSegment]);
+
+  const exportCustomersExcelCsv = () => {
+    const headers = [
+      'Nama Pelanggan',
+      'Segmen',
+      'Kontak / Telepon',
+      'Jumlah Kunjungan',
+      'Total Belanja (Rp)',
+      'Poin Loyalitas',
+      'Status Diskon Member 20%',
+      'Terakhir Berkunjung',
+    ];
+    const rows = filteredCustomers.map((c) => [
+      `"${(c.name || '').replace(/"/g, '""')}"`,
+      `"${(c.segment || '').replace(/"/g, '""')}"`,
+      `"${(c.phoneMasked || '').replace(/"/g, '""')}"`,
+      c.visits,
+      c.totalSpent,
+      c.loyaltyPoints,
+      c.welcomeDiscountUsed ? 'Sudah Dipakai' : 'Tersedia',
+      `"${(c.lastVisit || '').replace(/"/g, '""')}"`,
+    ]);
+    const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `data-pelanggan-dapoer-katendjo-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const openWaFollowUp = (name: string, phoneMasked: string) => {
+    const digits = phoneMasked.replace(/[^0-9]/g, '');
+    const waPhone = digits.startsWith('0')
+      ? `62${digits.slice(1)}`
+      : digits.startsWith('62')
+      ? digits
+      : '';
+    const msg = encodeURIComponent(
+      `Halo Kak ${name}, terima kasih sudah berkunjung ke Dapoer Katendjo! Ada promo spesial untuk kunjungan berikutnya, yuk mampir lagi!`
+    );
+    const url =
+      waPhone.length >= 9 && !phoneMasked.includes('*')
+        ? `https://wa.me/${waPhone}?text=${msg}`
+        : `https://wa.me/?text=${msg}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <div className="space-y-5">
@@ -44,30 +135,75 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
           </button>
         </div>
 
-        <div className="flex items-center gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs no-print">
           <span className="text-stone-500">
             Total Utang Supplier:{' '}
             <strong className="text-red-700 tabular-nums">{formatRupiah(totalDebt)}</strong>
           </span>
-          {subTab === 'supplier' && totalDebt > 0 && (
-            <button
-              type="button"
-              onClick={() => setPayModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
-            >
-              Bayar Utang Supplier
-            </button>
+          {subTab === 'supplier' && (
+            <>
+              <button
+                type="button"
+                onClick={() => setAddSupOpen(true)}
+                className="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-semibold inline-flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" /> Tambah Supplier
+              </button>
+              {totalDebt > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPayModalOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
+                >
+                  Bayar Utang Supplier
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
 
       {subTab === 'pelanggan' ? (
-        <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
-          <div className="px-5 py-3 border-b border-stone-100 flex items-center gap-2 text-[11px] text-stone-500">
-            <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-            <span>
-              Privasi terlindungi: kontak disamarkan dan hanya dicatat atas persetujuan pelanggan.
-            </span>
+        <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden print-clean">
+          <div className="px-5 py-3.5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-3 no-print">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={custSearch}
+                  onChange={(e) => setCustSearch(e.target.value)}
+                  placeholder="Cari nama atau no. HP..."
+                  className="pl-8 pr-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 text-xs w-48 sm:w-56"
+                />
+              </div>
+              <select
+                value={custSegment}
+                onChange={(e) => setCustSegment(e.target.value)}
+                className="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-stone-50 text-xs font-medium text-stone-700"
+              >
+                <option value="Semua">Semua Segmen</option>
+                <option value="Umum">Umum</option>
+                <option value="Pelajar/Mahasiswa">Pelajar/Mahasiswa</option>
+                <option value="Komunitas">Komunitas</option>
+              </select>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={exportCustomersExcelCsv}
+                className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" /> Download Excel (.csv)
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Printer className="w-3.5 h-3.5" /> Download PDF / Cetak
+              </button>
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
@@ -75,16 +211,17 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
                 <tr className="border-b border-stone-200 text-stone-500 bg-stone-50/80">
                   <th className="py-3 px-4 font-medium">Nama Pelanggan</th>
                   <th className="py-3 px-3 font-medium">Segmen</th>
-                  <th className="py-3 px-3 font-medium">Kontak</th>
+                  <th className="py-3 px-3 font-medium">Kontak / No. HP</th>
                   <th className="py-3 px-3 font-medium text-right">Kunjungan</th>
                   <th className="py-3 px-3 font-medium text-right">Total Belanja</th>
                   <th className="py-3 px-3 font-medium text-right">Poin</th>
                   <th className="py-3 px-3 font-medium text-center">Diskon Member 20%</th>
-                  <th className="py-3 px-4 font-medium">Terakhir Berkunjung</th>
+                  <th className="py-3 px-3 font-medium">Terakhir Berkunjung</th>
+                  <th className="py-3 px-4 font-medium text-right no-print">Follow-Up</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 tabular-nums">
-                {state.customers.map((c) => (
+                {filteredCustomers.map((c) => (
                   <tr key={c.id} className="hover:bg-stone-50">
                     <td className="py-3 px-4 font-semibold text-stone-900">{c.name}</td>
                     <td className="py-3 px-3">
@@ -92,7 +229,7 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
                         {c.segment}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-stone-500">{c.phoneMasked}</td>
+                    <td className="py-3 px-3 font-mono text-[11px] text-stone-700">{c.phoneMasked}</td>
                     <td className="py-3 px-3 text-right font-medium">{c.visits}×</td>
                     <td className="py-3 px-3 text-right font-bold">{formatRupiah(c.totalSpent)}</td>
                     <td className="py-3 px-3 text-right font-bold text-emerald-800">
@@ -109,7 +246,16 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
                         {c.welcomeDiscountUsed ? 'Sudah Dipakai (1x)' : 'Tersedia'}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-stone-500">{c.lastVisit}</td>
+                    <td className="py-3 px-3 text-stone-500">{c.lastVisit}</td>
+                    <td className="py-3 px-4 text-right no-print">
+                      <button
+                        type="button"
+                        onClick={() => openWaFollowUp(c.name, c.phoneMasked)}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold inline-flex items-center gap-1"
+                      >
+                        <MessageCircle className="w-3 h-3" /> Follow-up WA
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -118,6 +264,18 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
         </div>
       ) : (
         <div className="space-y-5">
+          <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-emerald-950">
+            <Info className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <div className="font-bold">Cara Kerja Supplier, Pembelian Stok &amp; Utang</div>
+              <p className="text-[11px] text-emerald-900/90 leading-relaxed">
+                <strong>1. Tambah Supplier:</strong> Daftarkan pemasok bahan baku lewat tombol <em>+ Tambah Supplier</em>.{' '}
+                <strong>2. Belanja Bahan Baku:</strong> Input stok masuk dilakukan di menu <em>Produk &amp; Inventori → Restock</em>. Jika pembayaran dipilih <em>Tempo / Utang Supplier</em>, nominalnya otomatis tercatat sebagai <strong>Sisa Utang</strong>.{' '}
+                <strong>3. Pelunasan:</strong> Klik <em>Bayar</em> pada baris supplier atau tombol <em>Bayar Utang Supplier</em> untuk melunasi &amp; memotong saldo kas.
+              </p>
+            </div>
+          </div>
+
           <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
@@ -127,7 +285,8 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
                     <th className="py-3 px-3 font-medium">Kategori Bahan</th>
                     <th className="py-3 px-3 font-medium">Termin</th>
                     <th className="py-3 px-3 font-medium text-right">Total Pembelian</th>
-                    <th className="py-3 px-4 font-medium text-right">Sisa Utang</th>
+                    <th className="py-3 px-3 font-medium text-right">Sisa Utang</th>
+                    <th className="py-3 px-4 font-medium text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100 tabular-nums">
@@ -144,10 +303,27 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
                       <td className="py-3 px-3 text-right font-semibold">
                         {formatRupiah(s.totalPurchased)}
                       </td>
-                      <td className="py-3 px-4 text-right font-bold">
+                      <td className="py-3 px-3 text-right font-bold">
                         <span className={s.outstandingDebt > 0 ? 'text-red-700' : 'text-emerald-700'}>
                           {s.outstandingDebt > 0 ? formatRupiah(s.outstandingDebt) : 'Lunas'}
                         </span>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        {s.outstandingDebt > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPaySupplierId(s.id);
+                              setPayAmount(s.outstandingDebt);
+                              setPayModalOpen(true);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold"
+                          >
+                            Bayar
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-stone-400">—</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -266,6 +442,101 @@ export function ModulePelangganSupplier({ state, onPayDebt }: ModulePelangganSup
                   className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
                 >
                   Bayar Utang
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {addSupOpen && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-stone-200">
+            <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
+              <h3 className="font-bold text-sm text-stone-900">Tambah Supplier Baru</h3>
+              <button
+                type="button"
+                onClick={() => setAddSupOpen(false)}
+                className="p-1 text-stone-500 hover:text-stone-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!supName.trim()) return;
+                onAddSupplier({
+                  name: supName,
+                  category: supCategory,
+                  contact: supContact,
+                  paymentTerm: supTerm,
+                });
+                setSupName('');
+                setSupContact('');
+                setAddSupOpen(false);
+              }}
+              className="p-5 space-y-3 text-xs"
+            >
+              <div>
+                <label className="block font-semibold text-stone-700 mb-1">Nama Pemasok / Toko</label>
+                <input
+                  type="text"
+                  required
+                  value={supName}
+                  onChange={(e) => setSupName(e.target.value)}
+                  placeholder="Contoh: CV Kopi Garut Mandiri"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-stone-700 mb-1">Kategori Bahan</label>
+                <input
+                  type="text"
+                  value={supCategory}
+                  onChange={(e) => setSupCategory(e.target.value)}
+                  placeholder="Contoh: Biji Kopi, Susu, Ayam & Sembako"
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">No. HP / Kontak</label>
+                  <input
+                    type="text"
+                    value={supContact}
+                    onChange={(e) => setSupContact(e.target.value)}
+                    placeholder="0812-xxxx-xxxx"
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Termin Pembayaran</label>
+                  <select
+                    value={supTerm}
+                    onChange={(e) => setSupTerm(e.target.value)}
+                    className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                  >
+                    <option value="Tunai (COD)">Tunai (COD)</option>
+                    <option value="Tempo 7 Hari">Tempo 7 Hari</option>
+                    <option value="Tempo 14 Hari">Tempo 14 Hari</option>
+                    <option value="Tempo 30 Hari">Tempo 30 Hari</option>
+                  </select>
+                </div>
+              </div>
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAddSupOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
+                >
+                  Simpan Supplier
                 </button>
               </div>
             </form>

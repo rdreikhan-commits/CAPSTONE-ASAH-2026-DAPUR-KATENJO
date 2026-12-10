@@ -6921,7 +6921,9 @@ export const createInitialState = (): AppState => ({
       "jobDesk": [
         "Review laporan Laba Rugi, Arus Kas & Neraca harian",
         "Persetujuan belanja stok supplier & pengadaan aset",
-        "Evaluasi KPI mingguan seluruh divisi Kafe, Resto & Waiters"
+        "Evaluasi KPI mingguan seluruh divisi Kafe, Resto & Waiters",
+        "Audit selisih kas rekonsiliasi shift & pantau Open Bill belum lunas",
+        "Cek stok bahan kritis & kontrol waste etalase harian"
       ],
       "kpiTarget": "Margin bersih >= 20% & akurasi stok >= 98%",
       "kpiScore": 96
@@ -6940,9 +6942,11 @@ export const createInitialState = (): AppState => ({
       "monthlySalary": 1900000,
       "phone": "0852-****-3318",
       "jobDesk": [
-        "Buka kasir & hitung modal laci awal shift",
-        "Layani transaksi tunai, QRIS & verifikasi pesanan meja",
-        "Tutup kasir & rekonsiliasi selisih kas shift pagi"
+        "Buka kasir, hitung modal laci awal shift & cek koneksi printer/QRIS",
+        "Layani transaksi tunai, QRIS, Open Bill & verifikasi pesanan meja",
+        "Catat pengeluaran kas kecil operasional laci kasir secara real-time",
+        "Pastikan seluruh Open Bill sudah dilunasi sebelum pergantian shift",
+        "Tutup kasir, hitung uang fisik & rekonsiliasi selisih kas shift pagi"
       ],
       "kpiTarget": "Selisih kas Rp 0 & kecepatan checkout < 90 detik",
       "kpiScore": 94
@@ -6961,9 +6965,11 @@ export const createInitialState = (): AppState => ({
       "monthlySalary": 1950000,
       "phone": "0819-****-7740",
       "jobDesk": [
-        "Kalibrasi mesin espresso & cek stok bahan kafe per gram",
-        "Racik minuman Coffee, Milk Base & Mocktail sesuai BOM",
-        "Closing bar, sanitasi alat & rekap kas shift malam"
+        "Kalibrasi mesin espresso, grinder & cek stok bahan kafe per gram",
+        "Racik minuman Coffee, Milk Base & Mocktail sesuai resep BOM",
+        "Jaga kecepatan saji minuman < 4 menit & kebersihan meja bar",
+        "Catat pemakaian bahan & laporkan stok menipis sebelum jam sibuk",
+        "Closing bar, backflush mesin espresso, sanitasi alat & rekap kas malam"
       ],
       "kpiTarget": "Ketepatan resep BOM 100% & waktu saji < 4 menit",
       "kpiScore": 92
@@ -6982,9 +6988,11 @@ export const createInitialState = (): AppState => ({
       "monthlySalary": 2100000,
       "phone": "0878-****-9021",
       "jobDesk": [
-        "Masak batch menu etalase Resto sebelum jam makan siang",
-        "Kontrol masa simpan etalase (maks 6 jam) & catat waste",
-        "Stock opname bahan mentah dapur di akhir shift"
+        "Prep bahan baku & masak batch menu etalase Resto sebelum jam makan siang",
+        "Pastikan plating & porsi masakan sesuai standar gramasi resep",
+        "Kontrol masa simpan etalase (maks 6 jam) & catat waste bila ada sisa",
+        "Jaga kebersihan area kompor, chiller & peralatan masak selama shift",
+        "Stock opname bahan mentah dapur & matikan gas/peralatan saat closing"
       ],
       "kpiTarget": "Waste etalase < 3% & zero kehabisan stok jam sibuk",
       "kpiScore": 91
@@ -7003,9 +7011,11 @@ export const createInitialState = (): AppState => ({
       "monthlySalary": 1750000,
       "phone": "0821-****-4412",
       "jobDesk": [
+        "Cek kesiapan meja, nomor QR self-order, tisu & alat makan sebelum buka",
         "Sambut pelanggan, arahkan ke meja & bantu scan QR self-order",
-        "Antar pesanan makanan & minuman dari dapur/bar ke meja",
-        "Clear-up meja, sanitasi area lantai 1 & cek kebersihan toilet"
+        "Antar pesanan makanan & minuman dari dapur/bar ke meja < 2 menit",
+        "Clear-up meja kotor segera setelah tamu selesai & sanitasi permukaan",
+        "Jaga kebersihan area lantai 1, cek kondisi toilet & rapikan kursi"
       ],
       "kpiTarget": "Waktu antar pesanan < 2 menit & rating keramahan >= 4.8",
       "kpiScore": 95
@@ -7024,9 +7034,11 @@ export const createInitialState = (): AppState => ({
       "monthlySalary": 1750000,
       "phone": "0857-****-8823",
       "jobDesk": [
-        "Antar pesanan area lantai 2 & semi-outdoor dengan cepat",
-        "Pastikan meja bersih, tisu/alat makan lengkap & Wi-Fi nyaman",
-        "Bantu closing area semi-outdoor & kunci akses lantai 2"
+        "Handover kondisi meja & Open Bill aktif dari waiters shift pagi",
+        "Antar pesanan area lantai 2 & semi-outdoor dengan cepat & ramah",
+        "Pastikan meja bersih, tisu/alat makan lengkap & informasi Wi-Fi tersedia",
+        "Pantau kebutuhan tamu (tambah pesanan/bill) & koordinasi ke kasir",
+        "Closing area semi-outdoor, matikan lampu/AC & kunci akses lantai 2"
       ],
       "kpiTarget": "Zero komplain keterlambatan meja & kebersihan area 98%",
       "kpiScore": 89
