@@ -1,0 +1,6 @@
+[Unit]
+Description=Dapoer Katendjo - backup data
+
+[Service]
+Type=oneshot
+ExecStart=%h/deploy/dapoer-katendjo/app/deploy/katendjo backup

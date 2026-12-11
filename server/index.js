@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createInitialState } from './defaultState.js';
+import { createStore } from './store.js';
+import { createRateLimiter } from './rateLimit.js';
 import {
   askChatbot,
   classifyExpense,
@@ -37,7 +39,10 @@ try {
 }
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const SEED_DB_FILE = path.join(ROOT_DIR, 'data', 'db.json');
-const DATA_DIR = IS_VERCEL ? path.join('/tmp', 'dapoer-katendjo-data') : path.join(ROOT_DIR, 'data');
+// DATA_DIR memisahkan data produksi dari folder kode
+const DATA_DIR = IS_VERCEL
+  ? path.join('/tmp', 'dapoer-katendjo-data')
+  : process.env.DATA_DIR || path.join(ROOT_DIR, 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
@@ -46,34 +51,20 @@ const isDev = process.argv.includes('--dev');
 // Mode dev selalu 3001 karena proxy Vite mengarah ke sana (PORT di .env hanya untuk `npm start`)
 const API_PORT = isDev ? 3001 : Number(process.env.PORT || 3500);
 
-async function ensureDb() {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  try {
-    const raw = await fs.readFile(DB_FILE, 'utf-8');
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed.aiHistory)) parsed.aiHistory = [];
-    return parsed;
-  } catch {
-    let initial = { ...createInitialState(), aiHistory: [] };
-    if (IS_VERCEL) {
-      try {
-        const seedRaw = await fs.readFile(SEED_DB_FILE, 'utf-8');
-        const seedParsed = JSON.parse(seedRaw);
-        if (!Array.isArray(seedParsed.aiHistory)) seedParsed.aiHistory = [];
-        initial = seedParsed;
-      } catch {
-        // fallback ke createInitialState()
-      }
+async function createSeed() {
+  if (IS_VERCEL) {
+    try {
+      const seed = JSON.parse(await fs.readFile(SEED_DB_FILE, 'utf-8'));
+      if (!Array.isArray(seed.aiHistory)) seed.aiHistory = [];
+      return seed;
+    } catch {
+      // fallback ke createInitialState()
     }
-    await fs.writeFile(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
-    return initial;
   }
+  return { ...createInitialState(), aiHistory: [] };
 }
 
-async function saveDb(state) {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(DB_FILE, JSON.stringify(state, null, 2), 'utf-8');
-}
+const { load: ensureDb, save: saveDb } = createStore(DB_FILE, createSeed);
 
 const app = express();
 const allowedOrigins = process.env.CORS_ORIGIN
@@ -210,8 +201,12 @@ v1.post('/ai/finance-narrative', validateBody(financeNarrativeSchema), async (re
   }
 });
 
-// Chatbot model lokal. Pembeli hanya mendapat data katalog; pemilik wajib menyertakan OWNER_CHAT_KEY.
-v1.post('/chat/customer', validateBody(customerChatSchema), async (req, res, next) => {
+// Chatbot. Pembeli hanya mendapat data katalog; pemilik wajib menyertakan OWNER_CHAT_KEY.
+// Tiap pesan bisa memanggil model berbayar, jadi dibatasi per IP (CHAT_RATE_PER_MIN, bawaan 12/menit).
+// Pembatas dipasang sebelum cek kunci pemilik, sekaligus menghambat tebak-tebakan kunci.
+const chatLimit = () => createRateLimiter({ max: Number(process.env.CHAT_RATE_PER_MIN) || 12 });
+
+v1.post('/chat/customer', chatLimit(), validateBody(customerChatSchema), async (req, res, next) => {
   try {
     const state = await ensureDb();
     res.json({ ok: true, ...(await askChatbot('customer', req.body, state)) });
@@ -232,7 +227,7 @@ function requireOwnerKey(req, res, next) {
   next();
 }
 
-v1.post('/chat/owner', requireOwnerKey, validateBody(ownerChatSchema), async (req, res, next) => {
+v1.post('/chat/owner', chatLimit(), requireOwnerKey, validateBody(ownerChatSchema), async (req, res, next) => {
   try {
     const state = await ensureDb();
     res.json({ ok: true, ...(await askChatbot('owner', req.body, state)) });
@@ -346,7 +341,7 @@ if (!isDev && !IS_VERCEL) {
 }
 
 if (!IS_VERCEL) {
-  app.listen(API_PORT, '0.0.0.0', () => {
+  app.listen(API_PORT, process.env.HOST || '0.0.0.0', () => {
     console.log(`[Dapoer Katendjo API] running at http://localhost:${API_PORT}`);
     if (isDev) {
       const viteBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';

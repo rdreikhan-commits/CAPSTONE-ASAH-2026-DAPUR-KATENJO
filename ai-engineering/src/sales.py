@@ -5,14 +5,36 @@ tidak pernah oleh model bahasa.
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 from contextlib import closing
 from datetime import date, timedelta
 
 from parsing import DRINK_GROUPS, Period, fmt_date, month_period
 
-# Bukan menu: rokok titipan dan baris "CUSTOM" tanpa nama
-NOT_MENU = "grp != 'KONSINYASI' AND item NOT IN ('CUSTOM', 'ADDITIONAL', 'ES', 'ES BATU')"
+# Bukan menu: rokok titipan, jasa/sewa, kemasan, tambahan, dan baris "CUSTOM" tanpa nama.
+# Tetap dihitung di omzet, hanya tidak ikut peringkat menu.
+NON_MENU_ITEMS = ("CUSTOM", "ES", "ES BATU", "CIKI", "KARAOKE", "EKSTEN JAM", "CHARGE", "SEWA BUFFET",
+                  "KANTONG", "PLASTIK", "BOX", "BOX KONI GARUT")
+
+
+def menu_only(column: str = "") -> str:
+    """Klausa SQL untuk membuang baris non-menu."""
+    names = ", ".join(f"'{n}'" for n in NON_MENU_ITEMS)
+    return (f"{column}grp != 'KONSINYASI' AND {column}item NOT IN ({names}) "
+            f"AND {column}item NOT LIKE 'ADDITIONAL%'")
+
+
+NOT_MENU = menu_only()
+# kata pertanyaan yang tidak pernah dianggap nama menu
+NOT_MENU_WORDS = set(
+    "penjualan jual terjual dijual omzet pendapatan ringkasan ringkas performa data info total jumlah porsi "
+    "berapa banyak laku laris order transaksi pelanggan belanja rata menu item makanan minuman kategori "
+    "bulan minggu hari tahun tanggal tgl jam lalu ini kemarin kemaren terakhir belakang sampai hingga dari "
+    "januari februari maret april mei juni juli agustus september oktober november desember "
+    "yang dan di ke untuk dengan sama atau apa apakah gimana bagaimana kalau kalo terus coba tolong dong "
+    "saya aku kita kami sudah udah ada saran bandingkan banding dibanding naik turun cek lihat nya sih ya "
+    "per es".split())
 BIG_ORDER = 960_000  # sekitar persentil 99 nilai order (katering/rombongan)
 WEEKDAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 
@@ -39,6 +61,26 @@ class SalesData:
         self.path = path
         first, last = self._q("SELECT MIN(day), MAX(day) FROM sales")[0]
         self.first, self.last = date.fromisoformat(first), date.fromisoformat(last)
+        self._items = None
+
+    @property
+    def items(self) -> list[str]:
+        if self._items is None:
+            self._items = [r[0] for r in self._q(f"SELECT item FROM sales WHERE {NOT_MENU} "
+                                                 "GROUP BY item HAVING SUM(qty) > 0")]
+        return self._items
+
+    def menu_words(self, text: str) -> list[str]:
+        """Kata di `text` yang menunjuk satu menu (semuanya ada pada minimal satu nama item)."""
+        picked, matches = [], [set(i.lower().replace("-", " ").split()) for i in self.items]
+        for word in re.findall(r"[a-z0-9]+", text.lower()):
+            if word in NOT_MENU_WORDS or word.isdigit() or word in picked:
+                continue
+            narrowed = [m for m in matches if word in m]
+            if narrowed:
+                picked.append(word)
+                matches = narrowed
+        return picked
 
     def _q(self, sql: str, params=()):
         # koneksi read-only per query: aman dipakai antar thread FastAPI
@@ -74,7 +116,7 @@ class SalesData:
             # minggu dibandingkan dengan hari yang sama minggu sebelumnya
             end = p.end - timedelta(days=7) if p.kind == "week" else p.start - timedelta(days=1)
             start = end - timedelta(days=days - 1)
-            prev = Period(start, end, f"{fmt_date(start)} - {fmt_date(end)}")
+            prev = Period(start, end, fmt_date(start) if start == end else f"{fmt_date(start)} - {fmt_date(end)}")
         return prev if prev.start >= self.first else None
 
     def no_data(self, p: Period) -> str:
@@ -158,6 +200,34 @@ class SalesData:
                          f"sama sekali di periode ini, di antaranya: {names}.")
         return "\n".join(lines)
 
+    def item_sales(self, p: Period, words=None, category=None, compare: Period | None = None, limit=8) -> str:
+        """Penjualan satu menu (semua variannya) atau satu kategori."""
+        def pick(period):
+            sold = self._by_item(period, None if words else category)
+            if words:
+                sold = {i: v for i, v in sold.items() if set(words) <= set(i.lower().replace("-", " ").split())}
+            return sold
+
+        label = " ".join(words).title() if words else f"kategori {category[0]}"
+        now = pick(p)
+        qty, amount = sum(q for q, _ in now.values()), sum(a for _, a in now.values())
+        prev = compare or self.previous(p)
+        before = pick(prev) if prev else None
+        lines = [f"Penjualan {label} {p.label}:"]
+        if qty <= 0:
+            lines.append("- Tidak ada yang terjual pada periode ini.")
+        else:
+            lines.append(f"- Total: {num(qty)} porsi, {rp(amount)}")
+            rows = sorted(((i, v) for i, v in now.items() if v[0] > 0), key=lambda kv: (-kv[1][0], kv[0]))
+            if len(rows) > 1:
+                lines += [f"- {i.title()}: {num(q)} porsi, {rp(a)}" for i, (q, a) in rows[:limit]]
+                if len(rows) > limit:
+                    lines.append(f"- dan {len(rows) - limit} menu lain.")
+        if before is not None:
+            old = sum(q for q, _ in before.values())
+            lines.append(f"Pembanding {prev.label}: {num(old)} porsi ({change(qty, old)}).")
+        return "\n".join(lines)
+
     def trend(self, p: Period, category=None, limit=5) -> str:
         prev = self.previous(p)
         if not prev:
@@ -193,7 +263,7 @@ class SalesData:
         base = ("FROM sales a JOIN sales b ON a.order_no=b.order_no AND a.item<b.item "
                 "WHERE a.day BETWEEN ? AND ? AND a.qty>0 AND b.qty>0 "
                 "AND a.item!='NASI PUTIH' AND b.item!='NASI PUTIH' "
-                "AND a.grp!='KONSINYASI' AND b.grp!='KONSINYASI' AND a.item!='CUSTOM' AND b.item!='CUSTOM'")
+                f"AND {menu_only('a.')} AND {menu_only('b.')}")
         params = list(self._range(p))
         words = menu.upper().split()
         if words:

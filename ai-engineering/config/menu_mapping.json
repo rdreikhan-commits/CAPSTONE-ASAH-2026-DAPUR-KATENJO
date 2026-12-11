@@ -748,6 +748,87 @@
       "olsera_items": [
         "INDOMIE"
       ]
+    },
+    {
+      "app_menu_id": "mkn_21",
+      "app_menu_name": "Sayur Sop Ayam",
+      "olsera_items": [
+        "SAYUR SOP AYAM"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_39",
+      "app_menu_name": "Sambel Goreng Tempe",
+      "olsera_items": [
+        "SAMBAL GORENG TEMPE - PORSI",
+        "SAMBAL GORENG TEMPE - RAMES"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_41",
+      "app_menu_name": "Karedok Campur",
+      "olsera_items": [
+        "KAREDOK DAN PENCOK - KAREDOK CAMPUR",
+        "KAREDOK CAMPUR"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_43",
+      "app_menu_name": "Pencok Kacang Panjang",
+      "olsera_items": [
+        "KAREDOK DAN PENCOK - PENCOK KACANG PANJANG"
+      ]
+    },
+    {
+      "app_menu_id": "des_12",
+      "app_menu_name": "Risoles",
+      "olsera_items": [
+        "RISOLES"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_61",
+      "app_menu_name": "Sambal Terasi Ulek",
+      "olsera_items": [
+        "SAMBAL TERASI ULEK"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_66",
+      "app_menu_name": "Nasi Liwet",
+      "olsera_items": [
+        "NASI LIWET"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_68",
+      "app_menu_name": "Pepes Tahu",
+      "olsera_items": [
+        "PEPES TAHU"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_73",
+      "app_menu_name": "Pindang Ikan Tsunami",
+      "olsera_items": [
+        "PINDANG TSUNAMI",
+        "PINDANG IKAN TSUNAMI"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_80",
+      "app_menu_name": "Bakwan Sayur (Bala-Bala)",
+      "olsera_items": [
+        "BAKWAN SAYUR",
+        "BALA BALA"
+      ]
+    },
+    {
+      "app_menu_id": "mkn_81",
+      "app_menu_name": "Sate Maranggi Sapi",
+      "olsera_items": [
+        "SATE MARANGGI SAPI"
+      ]
     }
   ]
-}
+}

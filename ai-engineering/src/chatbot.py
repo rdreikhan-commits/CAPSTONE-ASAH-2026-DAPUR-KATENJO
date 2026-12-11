@@ -1,10 +1,12 @@
-"""Chatbot Dapoer Katendjo dengan model lokal (Ollama), dua persona terpisah.
+"""Chatbot Dapoer Katendjo dengan model bahasa (OpenRouter atau Ollama, lihat llm.py), dua persona terpisah.
 
 Alur: pertanyaan -> model memilih SATU fungsi -> kode menjalankan fungsi dan menyusun jawaban.
-Model tidak pernah menulis angka, harga, atau nama menu di jawaban. Pembeli tidak punya
-fungsi apa pun yang membaca data penjualan.
+Bila tidak ada fungsi yang cocok (sapaan, obrolan), model menjawab sendiri dengan gaya santai.
+Model tidak pernah menulis data usaha (angka penjualan, harga, promo, jam buka, nama menu): data selalu
+ditulis kode, dan obrolan yang menyebutnya dibuang. Pertanyaan umum di luar usaha boleh dijawab model.
+Pembeli tidak punya fungsi apa pun yang membaca data penjualan.
 
-Bila Ollama mati/lambat, pemilihan fungsi jatuh ke aturan kata kunci.
+Bila model mati/lambat/anggaran habis, pemilihan fungsi jatuh ke aturan kata kunci.
 """
 from __future__ import annotations
 
@@ -12,32 +14,15 @@ import difflib
 import json
 import logging
 import os
+import random
 import re
-import urllib.request
 from datetime import date
 
-from parsing import parse_budget, parse_periods, parse_sales_category
-from sales import SalesData, rp
+from llm import Ollama  # noqa: F401  (tetap bisa di-import dari sini oleh skrip dan tes)
+from parsing import mentions_date, parse_budget, parse_periods, parse_sales_category
+from sales import NOT_MENU_WORDS, SalesData, fmt_date, rp
 
 log = logging.getLogger("chatbot")
-
-
-class Ollama:
-    def __init__(self, url=None, model=None, timeout=None):
-        self.url = (url or os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")).rstrip("/")
-        self.model = model or os.getenv("OLLAMA_MODEL", "qwen3.5:2b")
-        self.timeout = float(timeout or os.getenv("OLLAMA_TIMEOUT", "60"))
-
-    def chat(self, messages: list[dict], tools: list[dict] | None = None, num_predict: int = 160) -> dict:
-        body = {"model": self.model, "messages": messages, "stream": False, "think": False,
-                "keep_alive": "30m",
-                "options": {"temperature": 0, "num_ctx": 4096, "num_predict": num_predict}}
-        if tools:
-            body["tools"] = tools
-        req = urllib.request.Request(f"{self.url}/api/chat", data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            return json.load(resp)["message"]
 
 
 def _tool(name: str, description: str, properties: dict | None = None, required=()):
@@ -49,8 +34,10 @@ def _tool(name: str, description: str, properties: dict | None = None, required=
 CUSTOMER_TOOLS = [
     _tool("cari_menu", "Mencari menu dan harga. Untuk pertanyaan 'ada ... tidak', 'harga ...', 'menu ... apa saja'.",
           {"kata_kunci": {"type": "string", "description": "jenis atau nama menu, mis. 'kopi', 'ayam bakar'"}}),
-    _tool("lihat_promo", "Daftar promo, diskon, voucher, dan poin member yang berlaku."),
-    _tool("info_outlet", "Jam buka, alamat, fasilitas (wifi, musala, parkir), dan nomor WhatsApp."),
+    _tool("lihat_promo", "Promo, diskon, potongan harga (termasuk untuk mahasiswa/pelajar), voucher, "
+          "dan poin member."),
+    _tool("info_outlet", "Info tempat: jam buka, alamat, suasana, cocok untuk nugas, wifi, musala, parkir, "
+          "WhatsApp."),
     _tool("rekomendasi_menu", "Saran menu favorit atau pelengkap bila pembeli bingung memilih.",
           {"menu": {"type": "string", "description": "menu yang ingin dicarikan pelengkapnya, boleh kosong"}}),
     _tool("siapkan_pesanan", "Memasukkan menu ke pesanan. Hanya bila pembeli ingin memesan/membeli.",
@@ -60,20 +47,32 @@ CUSTOMER_TOOLS = [
 ]
 
 OWNER_TOOLS = [
-    _tool("ringkasan_penjualan", "Omzet, jumlah order, rata-rata belanja, dan perbandingan antar periode."),
+    _tool("ringkasan_penjualan", "Omzet, jumlah order, rata-rata belanja, dan perbandingan antar periode. "
+          "Juga penjualan satu menu atau kategori tertentu, mis. 'penjualan gepuk', 'berapa kopi terjual'.",
+          {"menu": {"type": "string", "description": "nama menu yang ditanyakan, kosong bila keseluruhan"}}),
     _tool("menu_terlaris", "Peringkat menu: paling laku, paling banyak menghasilkan, atau paling sepi."),
     _tool("tren_menu", "Menu yang penjualannya naik atau turun dibanding periode sebelumnya."),
     _tool("waktu_ramai", "Jam dan hari paling ramai, untuk jadwal pegawai dan persiapan."),
     _tool("pasangan_menu", "Menu yang sering dibeli bersamaan, untuk paket bundling.",
           {"menu": {"type": "string", "description": "nama menu tertentu, boleh kosong"}}),
-    _tool("daftar_promo", "Daftar promo yang sedang berjalan di aplikasi."),
+    _tool("daftar_promo", "Apa pun tentang promo atau voucher: mana yang aktif, sudah dipakai berapa kali, "
+          "dan total diskonnya."),
 ]
 
+# Dipanggil model bila pesan bukan permintaan data; tanpa fungsi ini model cenderung memaksakan fungsi data
+CHAT_TOOL = _tool("ngobrol", "Sapaan, terima kasih, pujian, curhat, pertanyaan tentang kamu, atau topik di luar "
+                  "rumah makan.")
+CUSTOMER_TOOLS.append(CHAT_TOOL)
+OWNER_TOOLS.append(CHAT_TOOL)
+
+# Awalnya disetel untuk qwen3.5:4b lokal. Bila ganti model, jalankan ulang scripts/11_eval_chatbot.py.
 PROMPTS = {
-    "customer": "Anda asisten pemesanan Dapoer Katendjo. Panggil satu fungsi yang paling sesuai dengan "
-                "pesan pembeli. Jika pesan hanya sapaan atau di luar topik rumah makan, jawab tanpa fungsi.",
-    "owner": "Anda asisten bisnis pemilik Dapoer Katendjo. Panggil satu fungsi yang paling sesuai. "
-             "Periode dan kategori sudah dibaca sistem. Jika di luar topik bisnis, jawab tanpa fungsi.",
+    "customer": "Anda memilah pesan pembeli Dapoer Katendjo. Selalu panggil tepat satu fungsi. Pakai fungsi data "
+                "HANYA bila pembeli meminta informasi menu, harga, promo, tempat, saran, atau memesan; selain itu "
+                "panggil ngobrol.",
+    "owner": "Anda memilah pesan pemilik Dapoer Katendjo. Selalu panggil tepat satu fungsi. Pakai fungsi data "
+             "HANYA bila pemilik meminta data penjualan, menu, waktu ramai, atau promo; selain itu panggil ngobrol. "
+             "Periode dan kategori sudah dibaca sistem.",
 }
 HELP = {
     "customer": "Halo! Saya bisa bantu cari menu dan harga, cek promo, info jam buka, memberi rekomendasi, "
@@ -86,15 +85,89 @@ KEYWORDS = {
                  (r"\bjam\b|\bbuka\b|tutup|alamat|lokasi|di ?mana|wifi|musala|parkir|whatsapp|\bwa\b", "info_outlet"),
                  (r"\b(pesan|order|beli)\b", None),  # butuh model untuk membaca isi pesanan
                  (r"rekomend|saran|bingung|enak|favorit|best ?seller|terlaris", "rekomendasi_menu"),
-                 (r"menu|harga|\bada\b|\bcari\b", "cari_menu")],
+                 (r"menu|harga|\bada\b|\bcari\b|minuman|makanan|\bkopi\b|\bjus\b|di ?bawah|budget", "cari_menu")],
     "owner": [(r"promo|diskon|voucher", "daftar_promo"),
               (r"\bjam\b|ramai|hari apa", "waktu_ramai"),
               (r"bersama|barengan|pasangan|bundl|kombinasi", "pasangan_menu"),
               (r"\bnaik\b|\bturun\b|tren|menurun|meningkat", "tren_menu"),
               (r"terlaris|laris|\blaku\b|sepi|favorit", "menu_terlaris"),
-              (r"omzet|penjualan|pendapatan|\border\b|transaksi|ringkas|performa|bandingkan", "ringkasan_penjualan")],
+              (r"omzet|penjualan|pendapatan|terjual|\border\b|transaksi|ringkas|performa|bandingkan",
+               "ringkasan_penjualan")],
 }
+# ---------- obrolan bebas ----------
+# Hasil uji coba pada qwen3.5:4b: di 0.3 jawaban nyaris sama tiap kali, di 0.8 mulai janggal
+CHAT_TOKENS = 220  # cukup untuk 2-3 kalimat penjelasan umum; jawaban lebih panjang dipotong safe_chat
+CHAT_OPTIONS = {"temperature": 0.6, "top_p": 0.9, "top_k": 20, "presence_penalty": 0.5}
+STYLE = ("Gaya bicara: santai, hangat, sopan, bahasa Indonesia sehari-hari. Panggil \"Kak\". "
+         "Jawab singkat, 1-3 kalimat. Jawab dulu isi pesannya, baru tawarkan bantuan bila pas. "
+         "Selalu pakai bahasa Indonesia; bahasa daerahmu belum lancar, katakan terus terang bila diminta.\n"
+         "Tentang kamu: asisten AI (model bahasa), bukan manusia. Detail teknis modelmu kamu tidak tahu.\n"
+         "Pertanyaan umum di luar rumah makan (pengetahuan umum, penjelasan singkat, hitung-hitungan sederhana, "
+         "saran sehari-hari, hiburan ringan) boleh kamu jawab sebisamu dengan singkat dan jujur. "
+         "Bila tidak yakin, atau butuh informasi terkini (berita, cuaca, skor, kurs), katakan terus terang "
+         "kamu tidak yakin; jangan mengarang.\n"
+         "Soal usaha ini jangan menyebut harga, promo, jam buka, atau nama menu dari ingatanmu. Saat mengobrol "
+         "kamu tidak melihat data apa pun, jadi jangan menilai atau menebak kondisi usaha.")
+CHAT_PROMPTS = {
+    "customer": "Kamu asisten virtual Dapoer Katendjo, rumah makan Sunda dan kafe di Garut. Kamu sedang "
+                "mengobrol dengan pembeli.\nKamu hanya bisa bantu: mencari menu dan harga, info promo, jam buka "
+                "dan fasilitas, rekomendasi, dan menyiapkan pesanan.\n"
+                "Kamu tidak bisa membuat atau memproses pesanan: pesanan baru masuk setelah pembeli checkout sendiri. "
+                "Jangan pernah bilang pesanan sedang diproses, disiapkan, atau diantar.\n" + STYLE,
+    "owner": "Kamu asisten penjualan Dapoer Katendjo, rumah makan Sunda dan kafe di Garut. Kamu sedang "
+             "mengobrol dengan pemiliknya.\nKamu hanya bisa bantu: omzet dan penjualan, menu laris atau sepi, "
+             "tren, jam ramai, pasangan menu, dan promo.\n" + STYLE,
+}
+CHAT_EXAMPLES = {
+    "customer": [("kamu model apa?", "Saya asisten AI-nya Dapoer Katendjo, Kak. Soal detail teknis modelnya "
+                                     "saya kurang tahu."),
+                 ("makasih ya", "Sama-sama, Kak! Selamat menikmati."),
+                 ("lagi gabut nih", "Wah, pas banget buat nongkrong santai, Kak. Mau saya carikan teman ngobrolnya "
+                                    "alias camilan atau minuman?"),
+                 ("ibu kota jepang apa?", "Tokyo, Kak. Lagi kepikiran liburan ke sana?"),
+                 ("siapa juara piala dunia tahun ini?", "Waduh, soal berita terbaru saya kurang yakin, Kak. "
+                                                        "Coba cek situs berita ya.")],
+    "owner": [("kamu model apa?", "Saya asisten AI-nya Dapoer Katendjo, Kak. Angka penjualan dihitung sistem, "
+                                  "bukan ditebak model."),
+              ("bisa bikinkan saya kopi?", "Waduh, itu di luar kemampuan saya, Kak. Saya cuma bisa bantu lihat data "
+                                           "penjualan dan promo."),
+              ("makasih ya", "Sama-sama, Kak! Kalau mau cek yang lain tinggal bilang saja."),
+              ("capek banget hari ini", "Semangat, Kak, jangan lupa istirahat. Kalau mau, saya bantu cek datanya "
+                                        "biar Kakak tidak perlu repot."),
+              ("apa bedanya omzet sama laba?", "Omzet itu total uang masuk dari penjualan, Kak, sedangkan laba "
+                                               "itu sisanya setelah dikurangi semua biaya."),
+              ("siapa juara piala dunia tahun ini?", "Waduh, soal berita terbaru saya kurang yakin, Kak. Coba cek "
+                                                     "situs berita ya.")],
+}
+# Pesan yang seluruhnya basa-basi, atau pertanyaan tentang asisten: langsung diobrolkan tanpa memilih fungsi
+SMALL_WORDS = set("halo hai hallo pagi siang sore malam selamat assalamualaikum makasih terima kasih thanks "
+                  "ok oke okay sip siap mantap keren bagus wah good nice kak min ya yaa banyak dong deh juga "
+                  "banget sekali hehe haha wkwk".split())
+ABOUT_BOT = r"\b(kamu|anda) (itu )?(siapa|apa|model)\b|\bsiapa (kamu|anda)\b|\bbisa (bantu )?apa\b|\bdata(nya)?\b.{0,20}\baman\b"
+
+
+def is_small_talk(message: str) -> bool:
+    words = _tokens(message)
+    return bool(re.search(ABOUT_BOT, message.lower())) or bool(words) and set(words) <= SMALL_WORDS
+
+
+# Jawaban data: pembuka santai + data dari kode + tawaran lanjutan
+OPENERS = {"customer": ["Siap, Kak!", "Oke, Kak.", "Boleh, Kak."],
+           "owner": ["Siap, Kak. Sudah saya cek.", "Oke, ini hasilnya, Kak.", "Ini yang saya temukan, Kak."]}
+NEGATIVE = r"^(Maaf|Tidak|Belum|Tanggalnya|Mau pesan)"
+OFFERS = {  # fungsi -> (tawaran, fungsi bila pemilik menjawab "boleh")
+    "ringkasan_penjualan": ("Mau lihat menu apa saja yang paling laku di periode ini?", "menu_terlaris"),
+    "menu_terlaris": ("Mau saya cek juga menu yang penjualannya naik atau turun?", "tren_menu"),
+    "tren_menu": ("Mau saya carikan pasangan menu yang bisa dijadikan paket?", "pasangan_menu"),
+    "waktu_ramai": ("Mau sekalian lihat ringkasan penjualannya?", "ringkasan_penjualan"),
+    "pasangan_menu": ("Mau lihat juga menu yang paling laku?", "menu_terlaris"),
+}
+YES = r"^\W*(iya+|ya+|boleh|mau|ok|oke|okay|lanjut|gas|silakan|yuk)(\W+(dong|deh|kak|boleh|lanjut|silakan))*\W*$"
+ORDER_INTENT = r"\b(pesan|order|beli|tambah(in|kan)?)\b"
+ORDER_UNREAD = ("Maaf, saya belum bisa membaca pesanan itu lewat chat. Coba tulis lagi, mis. "
+                "\"pesan 2 es teh manis\", atau tambahkan langsung dari katalog menu.")
 ADVICE = r"saran|sebaiknya|strategi|harus|perlu|bagaimana cara|gimana cara|\bide\b|kenapa|mengapa"
+REFERS_BACK = r"\b(itu|tadi|tersebut)\b"
 FOLLOWUP = r"^\s*(kalau|kalo|gimana|bagaimana kalau|terus|lalu|dan|yang)\b"
 
 
@@ -108,11 +181,13 @@ def keyword_route(role: str, message: str):
 def select_tool(llm, role: str, message: str, history: list[dict]):
     """(nama_fungsi, argumen) pilihan model, atau None bila model tidak memanggil fungsi."""
     messages = [{"role": "system", "content": PROMPTS[role]}]
-    messages += [{"role": h["role"], "content": h["content"][:300]} for h in history[-4:]]
+    # Riwayat hanya untuk pertanyaan lanjutan; bila selalu dikirim, model terbawa topik sebelumnya
+    if re.search(FOLLOWUP, message.lower()) or re.search(REFERS_BACK, message.lower()):
+        messages += [{"role": h["role"], "content": h["content"][:300]} for h in history[-4:]]
     messages.append({"role": "user", "content": message})
     tools = CUSTOMER_TOOLS if role == "customer" else OWNER_TOOLS
     calls = llm.chat(messages, tools).get("tool_calls") or []
-    names = {t["function"]["name"] for t in tools}
+    names = {t["function"]["name"] for t in tools} - {"ngobrol"}  # "ngobrol" = tidak ada fungsi data
     for call in calls:
         fn = call.get("function", {})
         args = fn.get("arguments") or {}
@@ -124,6 +199,83 @@ def select_tool(llm, role: str, message: str, history: list[dict]):
         if fn.get("name") in names:
             return fn["name"], args if isinstance(args, dict) else {}
     return None
+
+
+# Klaim bahwa ada tindakan yang sudah/sedang dilakukan; chatbot tidak bisa memesan atau memesankan meja
+FALSE_ACTION = (r"\b(pesanan|order|pesenan|meja|reservasi)\w*\b[^.!?]{0,60}?\b(di ?proses|di ?buat|di ?siapkan|"
+                r"di ?masak|di ?antar|di ?kirim|di ?terima|di ?catat|di ?booking|masuk)\w*|"
+                r"\b(sedang|sudah|akan|segera) (saya |kami )?(proses|siapkan|buatkan|antar|catat|booking)\w*|"
+                r"\btinggal (di)?ambil\b|\bsudah siap\b|\bsiap (di)?(santap|saji\w*|minum|nikmati|ambil|antar)\b")
+# Pembeli: keadaan pesanan hanya boleh dijelaskan oleh kode, tidak oleh model
+ORDER_WORDS = r"\b(pesanan|pesenan|keranjang|check ?out|di ?bikin|di ?pikin)\w*"
+ORDER_STATUS = r"\b(pesanan|pesenan)(ku|\s+(saya|aku|gue|gw))\b|\bstatus pesanan\b|\b(sudah|udah) (di ?)?pesan\b"
+# Tepat setelah ringkasan pesanan, basa-basi dijawab kode: di momen ini model paling sering mengira pesanan sudah jadi
+ORDER_PREVIEW = "memasukkan ke keranjang"
+ORDER_REMINDER = ("Sama-sama, Kak! Jangan lupa tekan \"Masukkan ke keranjang\" lalu checkout, supaya pesanannya "
+                  "benar-benar masuk.")
+ORDER_STATUS_REPLY = ("Chat ini belum membuat pesanan apa pun, Kak. Pesanan baru masuk setelah menunya ada di keranjang "
+                      "dan Kakak checkout. Sesudah itu statusnya bisa dilihat di Status Pesanan.")
+
+
+# Kata yang menandakan klaim tentang usaha; angka di kalimat seperti ini bisa jadi karangan model
+BUSINESS_TERMS = (r"\b(harga|promo|diskon|voucher|poin|member|menu|pesanan|order|omzet|penjualan|stok|buka|tutup|"
+                  r"ongkir|biaya|gratis|potongan|cashback|porsi|laba|untung)\b")
+MAX_CHAT_CHARS = 480
+# Harga selalu ditolak, ditulis apa pun: "Rp5.000", "rp 5000", "5rb", "lima ribu", "rupiah"
+CURRENCY = (r"\brp\b|\brp\.?\s*\d|\brupiah\b|\b\d[\d.,]*\s*(rb|ribu|juta|jt)\b|"
+            r"\b(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|belas|puluh|ratus) (ribu|juta)\b")
+
+
+def safe_chat(text: str, names=()) -> str | None:
+    """Obrolan model dipakai bila tidak memuat harga, nama menu, klaim tindakan, atau angka soal usaha.
+
+    Angka biasa (tahun, hitungan, fakta umum) boleh; angka yang berdampingan dengan istilah usaha ditolak
+    karena model tidak melihat data apa pun saat mengobrol.
+    """
+    text = re.sub(r"\s*\n\s*", " ", (text or "").replace("**", "")).strip()
+    if len(text) > MAX_CHAT_CHARS:  # terlalu panjang: ambil kalimat utuh yang muat
+        text = text[: max((m.end() for m in re.finditer(r"[.!?]", text[:MAX_CHAT_CHARS])), default=0)].strip()
+    low = text.lower()
+    if re.search(FALSE_ACTION, low):
+        return None
+    if not text or re.search(CURRENCY, low) or re.search(r"[\u3000-\u9fff]", low):
+        return None
+    if re.search(r"\d", re.sub(r"3[.,]5", "", low)) and re.search(BUSINESS_TERMS, low):
+        return None
+    if any(" " in n and n.lower() in low for n in names):  # nama satu kata terlalu umum untuk disaring
+        return None
+    return text
+
+
+def converse(llm, role: str, message: str, history: list[dict], names=()) -> str | None:
+    messages = [{"role": "system", "content": CHAT_PROMPTS[role]}]
+    for question, answer in CHAT_EXAMPLES[role]:
+        messages += [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
+    for h in history[-4:]:
+        # jawaban berisi data tidak diteruskan supaya model tidak mengulanginya dengan keliru
+        content = h["content"][:300]
+        if h["role"] == "assistant" and re.search(r"\d", content):
+            content = "(Data sudah ditampilkan.)"
+        messages.append({"role": h["role"], "content": content})
+    messages.append({"role": "user", "content": message})
+    # menu yang sudah disebut pengguna sendiri boleh diulang
+    said = " ".join([h["content"] for h in history if h["role"] == "user"] + [message]).lower()
+    names = [n for n in names if n.lower() not in said]
+    try:
+        reply = llm.chat(messages, num_predict=CHAT_TOKENS, options=CHAT_OPTIONS)
+    except Exception as e:
+        log.warning("model gagal mengobrol: %s", e)
+        return None
+    text = safe_chat(reply.get("content", ""), names)
+    if text and role == "customer" and re.search(ORDER_WORDS, text.lower()):
+        return None
+    return text
+
+
+def friendly(role: str, text: str, offer: str = "") -> str:
+    if re.match(NEGATIVE, text):
+        return text
+    return "\n".join(filter(None, [random.choice(OPENERS[role]), text, offer]))
 
 
 def _result(reply, tool=None, source="none", actions=None, advice=None):
@@ -282,8 +434,11 @@ def safe_advice(advice: str, facts: str) -> str | None:
 
 
 class Chatbot:
-    def __init__(self, llm, sales: SalesData | None = None, recommender=None, mapping=None, today=None):
+    def __init__(self, llm, sales: SalesData | None = None, recommender=None, mapping=None, today=None,
+                 advice: bool | None = None):
         self.llm, self.sales, self.recommender = llm, sales, recommender
+        # Saran tulisan model dimatikan secara bawaan: model 2B pernah membalik arah data (turun disebut naik)
+        self.advice = os.getenv("OWNER_CHAT_ADVICE") == "1" if advice is None else advice
         self.mapping = mapping or []
         self._today = today
 
@@ -293,19 +448,43 @@ class Chatbot:
         return date.fromisoformat(str(fixed)) if fixed else date.today()
 
     def _choose(self, role, message, history):
+        if is_small_talk(message):
+            return None, "none"
         try:
             choice = select_tool(self.llm, role, message, history)
-            if choice:
-                return choice, "model"
-        except Exception as e:  # Ollama mati, timeout, respons rusak
-            log.warning("model lokal gagal: %s", e)
+        except Exception as e:  # model mati, timeout, anggaran habis, respons rusak
+            log.warning("model gagal memilih fungsi: %s", e)
+            choice = keyword_route(role, message)
+            return choice, "keyword" if choice else "none"
+        if choice:
+            return choice, "model"
+        # Model sengaja tidak memanggil fungsi: itu dipercaya, kecuali untuk promo (kata kuncinya tidak ambigu)
         choice = keyword_route(role, message)
-        return choice, "keyword" if choice else "none"
+        if choice and choice[0] in ("lihat_promo", "daftar_promo"):
+            return choice, "keyword"
+        return None, "none"
+
+    @staticmethod
+    def _fallback(role: str, message: str) -> str:
+        """Bila obrolan model tidak bisa dipakai: basa-basi cukup dibalas singkat, sisanya diberi petunjuk."""
+        if not is_small_talk(message):
+            return HELP[role]
+        thanks = re.search(r"makasih|terima ?kasih|thanks", message.lower())
+        return f"{'Sama-sama' if thanks else 'Siap'}, Kak! Kalau ada yang mau ditanyakan, tinggal bilang saja."
 
     def customer(self, message: str, history: list[dict], catalog: dict, cart: list[str]) -> dict:
+        if re.search(ORDER_STATUS, message.lower()):
+            return _result(ORDER_STATUS_REPLY)
         choice, source = self._choose("customer", message, history)
         if not choice:
-            return _result(HELP["customer"])
+            if re.search(ORDER_INTENT, message.lower()):
+                return _result(ORDER_UNREAD)
+            last = next((h["content"] for h in reversed(history) if h["role"] == "assistant"), "")
+            if ORDER_PREVIEW in last and is_small_talk(message):
+                return _result(ORDER_REMINDER)
+            names = [m["name"] for m in catalog.get("menus", [])]
+            chat = converse(self.llm, "customer", message, history, names)
+            return _result(chat, source="chat") if chat else _result(self._fallback("customer", message))
         name, args = choice
         menus = [m for m in catalog.get("menus", []) if m.get("available", True)]
         catalog = {**catalog, "menus": menus}
@@ -320,30 +499,51 @@ class Chatbot:
             reply = recommend_text(args, catalog, cart, self.recommender, self.mapping)
         else:
             reply, actions = prepare_order(args, menus)
-        return _result(reply, name, source, actions)
+        return _result(friendly("customer", reply), name, source, actions)
 
     def owner(self, message: str, history: list[dict], promos: list[dict]) -> dict:
-        choice, source = self._choose("owner", message, history)
+        accepted = self._accepted_offer(message, history)
+        if accepted:
+            choice, source = (accepted, {}), "offer"
+        else:
+            choice, source = self._choose("owner", message, history)
         wants_advice = bool(re.search(ADVICE, message.lower()))
         if not choice:
             if not wants_advice:
-                return _result(HELP["owner"])
+                names = [i.title() for i in self.sales.items] if self.sales else []
+                chat = converse(self.llm, "owner", message, history, names)
+                return _result(chat, source="chat") if chat else _result(self._fallback("owner", message))
             choice = ("ringkasan_penjualan", {})
         name, args = choice
         if name == "daftar_promo":
             facts = owner_promo_text(promos)
         else:
-            facts = self._sales_facts(name, args, message, history)
-        advice = self._advise(message, facts) if wants_advice else None
-        return _result(facts, name, source, advice=advice)
+            facts = self._sales_facts(name, args, message, history, accepted=bool(accepted))
+        advice = self._advise(message, facts) if wants_advice and self.advice else None
+        offer = OFFERS.get(name, ("",))[0]
+        return _result(friendly("owner", facts, offer), name, source, advice=advice)
 
-    def _sales_facts(self, name, args, message, history) -> str:
+    @staticmethod
+    def _accepted_offer(message: str, history: list[dict]) -> str | None:
+        """Fungsi yang ditawarkan di jawaban terakhir, bila pemilik mengiyakan."""
+        last = next((h["content"] for h in reversed(history) if h["role"] == "assistant"), "")
+        if not re.search(YES, message.lower()):
+            return None
+        return next((tool for offer, tool in OFFERS.values() if last.rstrip().endswith(offer)), None)
+
+    def _sales_facts(self, name, args, message, history, accepted=False) -> str:
         s = self.sales
         text, periods = message, parse_periods(message, self.today)
         previous = next((h["content"] for h in reversed(history) if h["role"] == "user"), "")
-        if previous and re.search(FOLLOWUP, message.lower()):  # "kalau bulan lalu?" mewarisi konteks
+        if accepted:  # "boleh": tetap di periode yang sedang dibahas
+            periods = next((p for h in reversed(history) if h["role"] == "user"
+                            if (p := parse_periods(h["content"], self.today))), [])
+        elif previous and re.search(FOLLOWUP, message.lower()):  # "kalau bulan lalu?" mewarisi konteks
             text = f"{previous} {message}"
             periods = periods or parse_periods(previous, self.today)
+        if not periods and mentions_date(message):
+            return (f"Tanggalnya tidak bisa saya baca. Contoh: \"1 desember\", \"1-5 desember\", atau "
+                    f"\"5/12\". Data tersedia {fmt_date(s.first)} - {fmt_date(s.last)}.")
         asked = periods or [s.default_period()]
         clipped = [s.clip(p) for p in asked[:2]]
         for original, p in zip(asked, clipped):
@@ -364,7 +564,22 @@ class Chatbot:
             return s.busy_times(period)
         if name == "pasangan_menu":
             return s.pairs(period, str(args.get("menu") or "").strip())
+        words = s.menu_words(message) or (s.menu_words(text) if text != message else [])
+        generic = {"kopi", "coffee", "teh", "tea", "jus", "juice", "paket", "dessert", "cemilan", "camilan"}
+        if words and not (category and set(words) <= generic):
+            return s.item_sales(period, words=words, compare=compare)
+        if category:
+            return s.item_sales(period, category=category, compare=compare)
+        unknown = self._unknown_menu(str(args.get("menu") or ""), message)
+        if unknown:
+            return f"Tidak ada menu \"{unknown}\" di data penjualan."
         return s.summary(period, compare)
+
+    def _unknown_menu(self, argument: str, message: str) -> str:
+        """Nama menu yang ditanyakan tetapi tidak ada di data, supaya tidak dijawab dengan total."""
+        named = re.search(r"(?:penjualan|omzet)\s+(?:menu\s+)?([a-z]+)", message.lower())
+        words = [w for w in _tokens(argument) if w in _tokens(message)] or ([named[1]] if named else [])
+        return " ".join(w for w in words if w not in NOT_MENU_WORDS and not w.isdigit())
 
     def _advise(self, question: str, facts: str) -> str | None:
         prompt = ("Anda konsultan usaha rumah makan. Berdasarkan DATA, beri paling banyak 2 saran tindakan "
@@ -374,6 +589,6 @@ class Chatbot:
                                    {"role": "user", "content": f"DATA:\n{facts}\n\nPertanyaan: {question}"}],
                                   num_predict=220)
         except Exception as e:
-            log.warning("model lokal gagal memberi saran: %s", e)
+            log.warning("model gagal memberi saran: %s", e)
             return None
         return safe_advice(reply.get("content", ""), facts)

@@ -39,7 +39,7 @@ Seluruh request `POST` dan `PUT` divalidasi menggunakan **Joi** (`server/validat
   - **Error Handling**: `400` jika validasi Joi gagal; `502` / `503` dengan pesan error jelas jika layanan Gen AI gagal/timeout.
 - `GET /api/v1/ai/history` → Mengambil riwayat hasil Gen AI yang tersimpan persisten di database (`db.aiHistory`).
 
-### Chatbot model lokal
+### Chatbot (model bahasa lewat OpenRouter; tanpa kunci atau saat anggaran habis memakai kata kunci)
 - `POST /api/v1/chat/customer` → `{ "message": "pesan 2 es teh", "history": [], "cart": ["des_7"] }`
 - `POST /api/v1/chat/owner` (header `X-Owner-Key`) → `{ "message": "omzet bulan lalu", "history": [] }`
 - **Response (`200 OK`)**:
@@ -50,10 +50,11 @@ Seluruh request `POST` dan `PUT` divalidasi menggunakan **Joi** (`server/validat
     "advice": null,
     "actions": [{ "type": "add_to_cart", "items": [{ "menuId": "tea_1", "name": "Es Teh Manis", "qty": 2, "price": 8000 }] }],
     "tool": "siapkan_pesanan",
-    "source": "model | keyword | none"
+    "source": "model | keyword | chat | offer | none"
   }
   ```
-- `message` maksimal 300 karakter, `history` maksimal 10 giliran. `401` kunci pemilik salah; `503` layanan belum aktif.
+- `source`: `model` = model memilih fungsi; `keyword` = aturan kata kunci (model tidak tersedia); `chat` = jawaban obrolan/pertanyaan umum dari model; `offer` = lanjutan dari tawaran sebelumnya ("boleh"); `none` = jawaban bawaan.
+- `message` maksimal 300 karakter, `history` maksimal 10 giliran. `401` kunci pemilik salah; `429` terlalu banyak pesan (batas per IP, header `Retry-After`); `503` layanan belum aktif.
 
 ## 3. Integrasi Tim Data Science
 - `GET /api/v1/analytics/predictions` → Mengambil hasil prediksi permintaan menu 7 hari (`demandForecast`) dan estimasi stok habis (`restockAlerts`).
