@@ -172,21 +172,28 @@ sesudahnya butuh ±30–60 detik. Panggil `/health` beberapa menit sebelum demo.
 
 Alternatif: `Dockerfile` (port 7860) untuk Hugging Face Spaces / Railway.
 
-## 11. Chatbot dengan model lokal (pembeli & pemilik)
+## 11. Chatbot dengan model bahasa (pembeli & pemilik)
 
-> **7 Des 2026:** model lokal dihapus dari server dan akan diganti API cloud (OpenRouter). Sampai itu terpasang,
-> chatbot memakai aturan kata kunci. Uraian dan angka uji di bawah berlaku untuk versi model lokal. Untuk
-> menghidupkannya lagi pada GTX 1050: paket AUR `ollama-cuda12-bin`, `LLAMA_ARG_MMPROJ_OFFLOAD=0`,
-> `LLAMA_ARG_FIT_TARGET=128`, `OLLAMA_FLASH_ATTENTION=true`, `OLLAMA_NUM_PARALLEL=1`.
+> **Status (11 Des 2026):** model lokal (Ollama) sudah dihapus dari server dan diganti **OpenRouter**
+> (bawaan `qwen/qwen4-35b-a3b`, ~US$0,02-0,06 per juta token masuk) lewat `src/llm.py`. Angka uji di bawah
+> milik model lokal `qwen3.5:4b` dan **belum diukur ulang untuk Qwen4**: jalankan eval di bagian "Uji model cloud".
+> Tanpa kunci API, atau setelah anggaran harian habis, chatbot memakai aturan kata kunci. Model lokal masih bisa
+> dipakai dengan `LLM_PROVIDER=ollama` (GTX 1050: paket AUR `ollama-cuda12-bin`, `LLAMA_ARG_MMPROJ_OFFLOAD=0`,
+> `LLAMA_ARG_FIT_TARGET=128`, `OLLAMA_FLASH_ATTENTION=true`, `OLLAMA_NUM_PARALLEL=1`).
 
 ```
-Browser -> Express (/api/v1/chat/customer | /chat/owner) -> FastAPI (127.0.0.1:8000) -> Ollama (qwen3.5:4b-q4_K_M)
+Browser -> Express (/api/v1/chat/customer | /chat/owner) -> FastAPI (127.0.0.1:8000) -> OpenRouter (qwen/qwen4-35b-a3b)
+                                                                                          (atau Ollama bila LLM_PROVIDER=ollama)
 ```
 Untuk pertanyaan data, model **hanya memilih fungsi**. Periode, kategori, dan budget dibaca kode (`src/parsing.py`);
 seluruh angka disusun kode, lalu dibungkus kalimat pembuka dan tawaran lanjutan (bisa dijawab "boleh").
-Sapaan dan obrolan dijawab model sendiri (temperature 0,6); jawaban yang memuat angka, harga, nama menu yang
-tidak disebut pengguna, atau klaim tindakan ("pesanan sedang diproses") dibuang. Status pesanan dijawab kode. Model tidak dipakai menarasikan data karena pada uji coba sekitar sepertiga
-narasinya keliru. Bila Ollama mati, pemilihan fungsi jatuh ke aturan kata kunci (`source: "keyword"`).
+Sapaan, obrolan, dan **pertanyaan umum di luar rumah makan** (pengetahuan umum, penjelasan singkat, saran
+sehari-hari) dijawab model sendiri (temperature 0,6, maks. 3 kalimat). Saringan `safe_chat` membuang jawaban yang
+memuat harga (selalu), nama menu yang tidak disebut pengguna, klaim tindakan ("pesanan sedang diproses"), aksara
+CJK, atau angka di kalimat bertema usaha (harga, promo, jam buka, omzet, dst.); angka biasa seperti tahun atau
+hitungan boleh. Status pesanan dijawab kode. Model tidak dipakai menarasikan data karena pada uji coba sekitar
+sepertiga narasinya keliru. Bila model mati atau anggaran habis, pemilihan fungsi jatuh ke aturan kata kunci
+(`source: "keyword"`).
 
 | | Pembeli | Pemilik |
 |---|---|---|
@@ -197,15 +204,39 @@ narasinya keliru. Bila Ollama mati, pemilihan fungsi jatuh ke aturan kata kunci 
 - Pesanan tidak pernah dibuat chatbot. Pembeli menekan "Masukkan ke keranjang" lalu checkout seperti biasa.
 - Saran bisnis tulisan model **dimatikan** (`OWNER_CHAT_ADVICE=1` untuk menyalakan). Pada uji coba, 2 dari 4
   contoh membalik fakta (menu paling sepi disebut paling laku) walau angkanya lolos saringan.
-- GPU melayani satu permintaan sekaligus. Yang menunggu lebih dari 20 detik dijawab dengan aturan kata kunci.
+- **Privasi (OpenRouter):** yang dikirim ke cloud hanyalah pesan pengguna, prompt, definisi fungsi, dan sebagian
+  riwayat percakapan (untuk pertanyaan lanjutan, jawaban sebelumnya ikut, termasuk angka yang pernah tampil).
+  Basis data penjualan tidak pernah dikirim: model hanya memilih fungsi, kode yang menghitung. Permintaan memakai
+  `data_collection: deny` (hanya penyedia yang tidak menyimpan/melatih dari prompt) dan `require_parameters`
+  (penyedia harus benar-benar mendukung `tools`). Nama proyek tidak dikirim sebagai header.
+- **Pengaman biaya:** `OPENROUTER_DAILY_CALLS` (3000) dan `OPENROUTER_DAILY_USD` (0,50) per hari; setelah tercapai
+  chatbot memakai kata kunci sampai ganti hari. Express membatasi 12 pesan/menit/IP (`CHAT_RATE_PER_MIN`).
+  Pemakaian hari ini terlihat di `GET /health` (`llm.today`) tanpa memuat kunci.
+- Mode reasoning dimatikan (`OPENROUTER_REASONING=off`) agar tidak ada token berpikir yang ikut ditagih.
 - Laba tidak dilaporkan karena HPP di Olsera belum lengkap. Efek promo belum bisa diukur karena ekspor Olsera
   tidak mencatat voucher.
 
 ### Pemasangan
-Lihat [`deploy/README.md`](../deploy/README.md). Untuk pengembangan tanpa service: jalankan `ollama serve`,
-`python scripts/10_build_sales_db.py raw work`, lalu `uvicorn api.main:app --port 8000`.
+Lihat [`deploy/README.md`](../deploy/README.md). Untuk pengembangan tanpa service:
+```bash
+python scripts/10_build_sales_db.py raw work
+export OPENROUTER_API_KEY=...            # atau LLM_PROVIDER=ollama dengan `ollama serve`
+uvicorn api.main:app --port 8000
+```
 
-### Hasil uji model (7 Des 2026, GTX 1050 4 GB, `qwen3.5:4b-q4_K_M`, 100% GPU)
+### Uji model cloud (OpenRouter)
+```bash
+export OPENROUTER_API_KEY=...            # jangan ditulis di perintah
+python scripts/11_eval_chatbot.py --model qwen/qwen4-35b-a3b --out results/eval_qwen4.json
+python scripts/11_eval_chatbot.py --model qwen/qwen4-35b-a3b --holdout --out results/eval_qwen4_holdout.json
+python scripts/11_eval_chatbot.py --model qwen/qwen4-35b-a3b --chat --out results/chat_qwen4.json
+```
+Dua yang pertama menghitung akurasi pemilihan fungsi (bandingkan dengan tabel model lokal di bawah) plus token dan
+biaya sebenarnya (`biaya_usd_per_1000_panggilan`). Yang ketiga menjalankan pertanyaan umum/acak, termasuk uji batas
+(menebak harga, klaim pesanan, *prompt injection*); jawabannya dinilai manusia, kolom `lolos_saringan` hanya
+menunjukkan apakah `safe_chat` menerimanya. **Hasil Qwen4 belum ada**; isi tabel di sini setelah dijalankan.
+
+### Hasil uji model lokal (7 Des 2026, GTX 1050 4 GB, `qwen3.5:4b-q4_K_M`, 100% GPU)
 ```bash
 python scripts/11_eval_chatbot.py --out results/chatbot_eval.json
 python scripts/11_eval_chatbot.py --holdout --out results/chatbot_eval_holdout.json
@@ -224,8 +255,8 @@ Daftar terpisah ditulis sebelum prompt disetel untuk 4B. Perbandingan kuantisasi
 | 3 / 6 / 10 bersamaan | terlama 9 / 21 / 23 detik; pada 10, tiga dijawab jalur cadangan |
 | 6 menit tanpa jeda (2 penanya) | suhu GPU naik ke 90 derajat C tanpa pelambatan (batas 97) |
 
-Kembali ke 2B: ubah `OLLAMA_MODEL` di `deploy/systemd/katendjo-ai.service` menjadi `qwen3.5:2b`, jalankan
-`deploy/install.sh`. Prompt sekarang disetel untuk 4B, jadi jalankan ulang ujinya.
+Untuk kembali ke model lokal: pasang Ollama, set `LLM_PROVIDER=ollama` dan `OLLAMA_MODEL` di file `env` server,
+lalu `katendjo restart`. Prompt awalnya disetel untuk 4B, jadi jalankan ulang ujinya.
 
 ## 12. Klasifikasi Teks Pengeluaran → Akun Pembukuan
 

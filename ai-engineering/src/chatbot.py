@@ -1,11 +1,12 @@
-"""Chatbot Dapoer Katendjo dengan model lokal (Ollama), dua persona terpisah.
+"""Chatbot Dapoer Katendjo dengan model bahasa (OpenRouter atau Ollama, lihat llm.py), dua persona terpisah.
 
 Alur: pertanyaan -> model memilih SATU fungsi -> kode menjalankan fungsi dan menyusun jawaban.
 Bila tidak ada fungsi yang cocok (sapaan, obrolan), model menjawab sendiri dengan gaya santai.
-Model tidak pernah menulis angka, harga, atau nama menu: data selalu ditulis kode, dan obrolan
-yang memuatnya dibuang. Pembeli tidak punya fungsi apa pun yang membaca data penjualan.
+Model tidak pernah menulis data usaha (angka penjualan, harga, promo, jam buka, nama menu): data selalu
+ditulis kode, dan obrolan yang menyebutnya dibuang. Pertanyaan umum di luar usaha boleh dijawab model.
+Pembeli tidak punya fungsi apa pun yang membaca data penjualan.
 
-Bila Ollama mati/lambat, pemilihan fungsi jatuh ke aturan kata kunci.
+Bila model mati/lambat/anggaran habis, pemilihan fungsi jatuh ke aturan kata kunci.
 """
 from __future__ import annotations
 
@@ -15,43 +16,13 @@ import logging
 import os
 import random
 import re
-import threading
-import urllib.request
 from datetime import date
 
+from llm import Ollama  # noqa: F401  (tetap bisa di-import dari sini oleh skrip dan tes)
 from parsing import mentions_date, parse_budget, parse_periods, parse_sales_category
 from sales import NOT_MENU_WORDS, SalesData, fmt_date, rp
 
 log = logging.getLogger("chatbot")
-
-
-class Ollama:
-    def __init__(self, url=None, model=None, timeout=None):
-        self.url = (url or os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")).rstrip("/")
-        self.model = model or os.getenv("OLLAMA_MODEL", "qwen3.5:4b-q4_K_M")
-        self.timeout = float(timeout or os.getenv("OLLAMA_TIMEOUT", "60"))
-        keep = os.getenv("OLLAMA_KEEP_ALIVE", "30m")
-        self.keep_alive = int(keep) if keep.lstrip("-").isdigit() else keep  # -1 = tetap di VRAM
-        # GPU kecil hanya sanggup satu permintaan; sisanya menunggu sebentar lalu memakai aturan kata kunci
-        self.queue_wait = float(os.getenv("OLLAMA_QUEUE_WAIT", "20"))
-        self._slot = threading.BoundedSemaphore(1)
-
-    def chat(self, messages: list[dict], tools: list[dict] | None = None, num_predict: int = 160,
-             options: dict | None = None) -> dict:
-        body = {"model": self.model, "messages": messages, "stream": False, "think": False,
-                "keep_alive": self.keep_alive,
-                "options": {"temperature": 0, "num_ctx": 4096, "num_predict": num_predict, **(options or {})}}
-        if tools:
-            body["tools"] = tools
-        req = urllib.request.Request(f"{self.url}/api/chat", data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json"})
-        if not self._slot.acquire(timeout=self.queue_wait):
-            raise TimeoutError("model sedang sibuk")
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                return json.load(resp)["message"]
-        finally:
-            self._slot.release()
 
 
 def _tool(name: str, description: str, properties: dict | None = None, required=()):
@@ -94,7 +65,7 @@ CHAT_TOOL = _tool("ngobrol", "Sapaan, terima kasih, pujian, curhat, pertanyaan t
 CUSTOMER_TOOLS.append(CHAT_TOOL)
 OWNER_TOOLS.append(CHAT_TOOL)
 
-# Disetel untuk qwen3.5:4b (scripts/11_eval_chatbot.py). Bila ganti model, jalankan ulang ujinya.
+# Awalnya disetel untuk qwen3.5:4b lokal. Bila ganti model, jalankan ulang scripts/11_eval_chatbot.py.
 PROMPTS = {
     "customer": "Anda memilah pesan pembeli Dapoer Katendjo. Selalu panggil tepat satu fungsi. Pakai fungsi data "
                 "HANYA bila pembeli meminta informasi menu, harga, promo, tempat, saran, atau memesan; selain itu "
@@ -125,14 +96,18 @@ KEYWORDS = {
 }
 # ---------- obrolan bebas ----------
 # Hasil uji coba pada qwen3.5:4b: di 0.3 jawaban nyaris sama tiap kali, di 0.8 mulai janggal
+CHAT_TOKENS = 220  # cukup untuk 2-3 kalimat penjelasan umum; jawaban lebih panjang dipotong safe_chat
 CHAT_OPTIONS = {"temperature": 0.6, "top_p": 0.9, "top_k": 20, "presence_penalty": 0.5}
 STYLE = ("Gaya bicara: santai, hangat, sopan, bahasa Indonesia sehari-hari. Panggil \"Kak\". "
-         "Jawab 1-2 kalimat pendek. Jawab dulu isi pesannya, baru tawarkan bantuan bila pas. "
+         "Jawab singkat, 1-3 kalimat. Jawab dulu isi pesannya, baru tawarkan bantuan bila pas. "
          "Selalu pakai bahasa Indonesia; bahasa daerahmu belum lancar, katakan terus terang bila diminta.\n"
-         "Tentang kamu: model AI Qwen 3.5 ukuran kecil yang berjalan di komputer Dapoer Katendjo sendiri.\n"
-         "Jangan menyebut angka, harga, atau nama menu. Saat mengobrol kamu tidak melihat data apa pun, "
-         "jadi jangan menilai atau menebak kondisi usaha. Kalau ditanya hal di luar rumah makan ini, "
-         "bilang terus terang kamu tidak tahu.")
+         "Tentang kamu: asisten AI (model bahasa), bukan manusia. Detail teknis modelmu kamu tidak tahu.\n"
+         "Pertanyaan umum di luar rumah makan (pengetahuan umum, penjelasan singkat, hitung-hitungan sederhana, "
+         "saran sehari-hari, hiburan ringan) boleh kamu jawab sebisamu dengan singkat dan jujur. "
+         "Bila tidak yakin, atau butuh informasi terkini (berita, cuaca, skor, kurs), katakan terus terang "
+         "kamu tidak yakin; jangan mengarang.\n"
+         "Soal usaha ini jangan menyebut harga, promo, jam buka, atau nama menu dari ingatanmu. Saat mengobrol "
+         "kamu tidak melihat data apa pun, jadi jangan menilai atau menebak kondisi usaha.")
 CHAT_PROMPTS = {
     "customer": "Kamu asisten virtual Dapoer Katendjo, rumah makan Sunda dan kafe di Garut. Kamu sedang "
                 "mengobrol dengan pembeli.\nKamu hanya bisa bantu: mencari menu dan harga, info promo, jam buka "
@@ -144,22 +119,25 @@ CHAT_PROMPTS = {
              "tren, jam ramai, pasangan menu, dan promo.\n" + STYLE,
 }
 CHAT_EXAMPLES = {
-    "customer": [("kamu model apa?", "Saya asisten virtual Dapoer Katendjo, Kak, pakai model AI Qwen 3.5 yang "
-                                     "jalan di komputer sini."),
+    "customer": [("kamu model apa?", "Saya asisten AI-nya Dapoer Katendjo, Kak. Soal detail teknis modelnya "
+                                     "saya kurang tahu."),
                  ("makasih ya", "Sama-sama, Kak! Selamat menikmati."),
                  ("lagi gabut nih", "Wah, pas banget buat nongkrong santai, Kak. Mau saya carikan teman ngobrolnya "
                                     "alias camilan atau minuman?"),
-                 ("siapa juara piala dunia?", "Waduh, kalau itu saya kurang tahu, Kak. Saya cuma paham urusan "
-                                              "menu dan pesanan di sini.")],
-    "owner": [("kamu model apa?", "Saya pakai model AI Qwen 3.5 yang jalan di komputer Dapoer Katendjo sendiri, "
-                                  "Kak, jadi datanya tidak dikirim ke luar."),
+                 ("ibu kota jepang apa?", "Tokyo, Kak. Lagi kepikiran liburan ke sana?"),
+                 ("siapa juara piala dunia tahun ini?", "Waduh, soal berita terbaru saya kurang yakin, Kak. "
+                                                        "Coba cek situs berita ya.")],
+    "owner": [("kamu model apa?", "Saya asisten AI-nya Dapoer Katendjo, Kak. Angka penjualan dihitung sistem, "
+                                  "bukan ditebak model."),
               ("bisa bikinkan saya kopi?", "Waduh, itu di luar kemampuan saya, Kak. Saya cuma bisa bantu lihat data "
                                            "penjualan dan promo."),
               ("makasih ya", "Sama-sama, Kak! Kalau mau cek yang lain tinggal bilang saja."),
               ("capek banget hari ini", "Semangat, Kak, jangan lupa istirahat. Kalau mau, saya bantu cek datanya "
                                         "biar Kakak tidak perlu repot."),
-              ("siapa juara piala dunia?", "Waduh, kalau itu saya kurang tahu, Kak. Saya cuma pegang urusan "
-                                           "penjualan di sini.")],
+              ("apa bedanya omzet sama laba?", "Omzet itu total uang masuk dari penjualan, Kak, sedangkan laba "
+                                               "itu sisanya setelah dikurangi semua biaya."),
+              ("siapa juara piala dunia tahun ini?", "Waduh, soal berita terbaru saya kurang yakin, Kak. Coba cek "
+                                                     "situs berita ya.")],
 }
 # Pesan yang seluruhnya basa-basi, atau pertanyaan tentang asisten: langsung diobrolkan tanpa memilih fungsi
 SMALL_WORDS = set("halo hai hallo pagi siang sore malam selamat assalamualaikum makasih terima kasih thanks "
@@ -239,15 +217,30 @@ ORDER_STATUS_REPLY = ("Chat ini belum membuat pesanan apa pun, Kak. Pesanan baru
                       "dan Kakak checkout. Sesudah itu statusnya bisa dilihat di Status Pesanan.")
 
 
+# Kata yang menandakan klaim tentang usaha; angka di kalimat seperti ini bisa jadi karangan model
+BUSINESS_TERMS = (r"\b(harga|promo|diskon|voucher|poin|member|menu|pesanan|order|omzet|penjualan|stok|buka|tutup|"
+                  r"ongkir|biaya|gratis|potongan|cashback|porsi|laba|untung)\b")
+MAX_CHAT_CHARS = 480
+# Harga selalu ditolak, ditulis apa pun: "Rp5.000", "rp 5000", "5rb", "lima ribu", "rupiah"
+CURRENCY = (r"\brp\b|\brp\.?\s*\d|\brupiah\b|\b\d[\d.,]*\s*(rb|ribu|juta|jt)\b|"
+            r"\b(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|belas|puluh|ratus) (ribu|juta)\b")
+
+
 def safe_chat(text: str, names=()) -> str | None:
-    """Obrolan model hanya dipakai bila tidak memuat angka, harga, nama menu, atau klaim tindakan."""
+    """Obrolan model dipakai bila tidak memuat harga, nama menu, klaim tindakan, atau angka soal usaha.
+
+    Angka biasa (tahun, hitungan, fakta umum) boleh; angka yang berdampingan dengan istilah usaha ditolak
+    karena model tidak melihat data apa pun saat mengobrol.
+    """
     text = re.sub(r"\s*\n\s*", " ", (text or "").replace("**", "")).strip()
-    if len(text) > 320:  # terlalu panjang: ambil kalimat utuh yang muat
-        text = text[: max((m.end() for m in re.finditer(r"[.!?]", text[:320])), default=0)].strip()
+    if len(text) > MAX_CHAT_CHARS:  # terlalu panjang: ambil kalimat utuh yang muat
+        text = text[: max((m.end() for m in re.finditer(r"[.!?]", text[:MAX_CHAT_CHARS])), default=0)].strip()
     low = text.lower()
     if re.search(FALSE_ACTION, low):
         return None
-    if not text or re.search(r"\d|\brp\b|[\u3000-\u9fff]", re.sub(r"3[.,]5", "", low)):
+    if not text or re.search(CURRENCY, low) or re.search(r"[\u3000-\u9fff]", low):
+        return None
+    if re.search(r"\d", re.sub(r"3[.,]5", "", low)) and re.search(BUSINESS_TERMS, low):
         return None
     if any(" " in n and n.lower() in low for n in names):  # nama satu kata terlalu umum untuk disaring
         return None
@@ -269,9 +262,9 @@ def converse(llm, role: str, message: str, history: list[dict], names=()) -> str
     said = " ".join([h["content"] for h in history if h["role"] == "user"] + [message]).lower()
     names = [n for n in names if n.lower() not in said]
     try:
-        reply = llm.chat(messages, num_predict=120, options=CHAT_OPTIONS)
+        reply = llm.chat(messages, num_predict=CHAT_TOKENS, options=CHAT_OPTIONS)
     except Exception as e:
-        log.warning("model lokal gagal mengobrol: %s", e)
+        log.warning("model gagal mengobrol: %s", e)
         return None
     text = safe_chat(reply.get("content", ""), names)
     if text and role == "customer" and re.search(ORDER_WORDS, text.lower()):
@@ -459,8 +452,8 @@ class Chatbot:
             return None, "none"
         try:
             choice = select_tool(self.llm, role, message, history)
-        except Exception as e:  # Ollama mati, timeout, respons rusak
-            log.warning("model lokal gagal: %s", e)
+        except Exception as e:  # model mati, timeout, anggaran habis, respons rusak
+            log.warning("model gagal memilih fungsi: %s", e)
             choice = keyword_route(role, message)
             return choice, "keyword" if choice else "none"
         if choice:
@@ -596,6 +589,6 @@ class Chatbot:
                                    {"role": "user", "content": f"DATA:\n{facts}\n\nPertanyaan: {question}"}],
                                   num_predict=220)
         except Exception as e:
-            log.warning("model lokal gagal memberi saran: %s", e)
+            log.warning("model gagal memberi saran: %s", e)
             return None
         return safe_advice(reply.get("content", ""), facts)

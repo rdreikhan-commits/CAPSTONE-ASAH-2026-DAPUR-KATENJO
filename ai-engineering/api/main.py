@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from chatbot import Chatbot, Ollama  # noqa: E402
+from chatbot import Chatbot  # noqa: E402
 from expense_classifier import load_softmax  # noqa: E402
 from financial_narrative import (  # noqa: E402
     FinancialMetrics,
@@ -23,6 +23,7 @@ from financial_narrative import (  # noqa: E402
     generate_narrative,
     order_by_severity,
 )
+from llm import make_llm  # noqa: E402
 from recommender import load_itemknn  # noqa: E402
 from sales import SalesData  # noqa: E402
 from upgrade import UpgradeRules, parent_of  # noqa: E402
@@ -104,7 +105,8 @@ class RecommendationResponse(BaseModel):
 def health():
     return {"status": "ok" if MODEL else "model_unavailable", "model_version": META.get("model_version"),
             "upgrade_rules": len(UPGRADES.by_from), "error": LOAD_ERROR,
-            "expense_model_version": EXPENSE_META.get("model_version"), "expense_error": EXPENSE_LOAD_ERROR}
+            "expense_model_version": EXPENSE_META.get("model_version"), "expense_error": EXPENSE_LOAD_ERROR,
+            "llm": LLM.describe()}  # tanpa kunci; berisi penyedia, model, dan pemakaian hari ini
 
 
 class ExpenseClassifyRequest(BaseModel):
@@ -220,8 +222,8 @@ def recommend(req: RecommendationRequest):
     )
 
 
-# ================= Chatbot (model lokal via Ollama) =================
-LLM = Ollama()
+# ================= Chatbot (model bahasa lewat llm.py) =================
+LLM = make_llm()  # OpenRouter bila OPENROUTER_API_KEY ada, selain itu Ollama; LLM_PROVIDER=none mematikan
 try:
     MAPPING = json.loads(MENU_MAPPING.read_text(encoding="utf-8"))["mapping"]
 except Exception:  # tanpa pemetaan, chatbot tetap jalan tanpa rekomendasi
