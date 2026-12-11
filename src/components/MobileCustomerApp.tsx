@@ -584,7 +584,7 @@ export function MobileCustomerApp({
     <div className="min-h-screen w-full bg-[#F4F7F6] flex flex-col">
       <div className="w-full flex-1 flex flex-col min-h-screen">
         {/* Header: branding + dine-in location + account */}
-        <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200/70 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-20 pt-3.5 pb-3">
+        <header className="relative z-50 bg-white/95 backdrop-blur-xs border-b border-slate-200/70 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-20 pt-3.5 pb-3">
           <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <img
