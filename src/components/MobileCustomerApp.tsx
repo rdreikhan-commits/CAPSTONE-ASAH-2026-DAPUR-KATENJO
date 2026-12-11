@@ -87,6 +87,7 @@ export function MobileCustomerApp({
   const [category, setCategory] = useState<'Semua' | MenuItem['category']>('Semua');
   const [search, setSearch] = useState('');
   const [hideUnavailable, setHideUnavailable] = useState(false);
+  const [showTableDropdown, setShowTableDropdown] = useState(false);
   const [sortBy, setSortBy] = useState<'default' | 'price-asc' | 'price-desc'>('default');
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [promoIndex, setPromoIndex] = useState(0);
@@ -595,21 +596,46 @@ export function MobileCustomerApp({
                 <h1 className="font-bold text-sm text-slate-900 leading-none truncate">
                   {state.settings.name}
                 </h1>
-                <div className="relative mt-1 inline-flex items-center gap-1 max-w-[180px] sm:max-w-none">
-                  <span className="text-[11px] text-slate-500 truncate">{tableLoc}</span>
-                  <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
-                  <select
-                    value={tableLoc}
-                    onChange={(e) => setTableLoc(e.target.value)}
+                <div className="relative mt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowTableDropdown((v) => !v)}
                     aria-label="Pilih lokasi duduk"
-                    className="absolute inset-0 opacity-0 cursor-pointer"
+                    aria-expanded={showTableDropdown}
+                    className="inline-flex items-center gap-1 max-w-[180px] sm:max-w-none text-left"
                   >
-                    {availableTables.map((t) => (
-                      <option key={t.id} value={t.name}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
+                    <span className="text-[11px] text-slate-500 truncate">{tableLoc}</span>
+                    <ChevronDown
+                      className={`w-3 h-3 text-slate-400 shrink-0 transition-transform ${
+                        showTableDropdown ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {showTableDropdown && (
+                    <>
+                      <div className="fixed inset-0 z-30" onClick={() => setShowTableDropdown(false)} />
+                      <div className="absolute left-0 top-full mt-2 w-56 max-h-72 overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-xl z-40 p-1.5 text-xs">
+                        {availableTables.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => {
+                              setTableLoc(t.name);
+                              setShowTableDropdown(false);
+                            }}
+                            className={`w-full text-left px-3 py-2 rounded-xl font-medium transition ${
+                              t.name === tableLoc
+                                ? 'bg-[#0B5D3B] text-white'
+                                : 'text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            {t.name}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
