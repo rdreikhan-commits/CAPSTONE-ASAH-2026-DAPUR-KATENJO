@@ -14,7 +14,6 @@ import {
   ExternalLink,
   FileSpreadsheet,
   Globe,
-  Handshake,
   Landmark,
   LayoutDashboard,
   LogOut,
@@ -35,6 +34,7 @@ import {
 import { MobileCustomerApp } from './components/MobileCustomerApp';
 import { StaffLoginPage } from './components/StaffLoginPage';
 import { ToastViewport } from './components/ui/Toast';
+import { AsistenDapoer } from './components/admin/AsistenDapoer';
 import { ModuleDasbor } from './components/admin/ModuleDasbor';
 import { ModuleLaporanKeuangan } from './components/admin/ModuleLaporanKeuangan';
 import { ModuleMarketing } from './components/admin/ModuleMarketing';
@@ -49,7 +49,13 @@ import { ModuleProdukInventori } from './components/admin/ModuleProdukInventori'
 import { ModuleTransaksi } from './components/admin/ModuleTransaksi';
 import { useKatendjoStore } from './hooks/useKatendjoStore';
 import { getRemainingGram } from './lib/accounting';
-import type { AdminModuleKey, UserRole } from './types';
+import {
+  extractApiError,
+  fetchDataSciencePredictions,
+  fetchGenAiHistory,
+  requestGenAiRecommendation,
+} from './lib/apiClient';
+import type { AdminModuleKey, AiInsightRecord, DataSciencePredictions, UserRole } from './types';
 
 interface NavItem {
   key: AdminModuleKey;
@@ -75,7 +81,7 @@ const ADMIN_MODULES: NavItem[] = [
     icon: Package,
     allowedRoles: ['PEMILIK', 'DAPUR'],
     title: 'Produk & Inventori',
-    subtitle: 'Katalog menu terpusat, stok bahan per gram, dan perhitungan HPP resep',
+    subtitle: '',
   },
   {
     key: 'marketing',
@@ -249,6 +255,57 @@ export function App() {
   );
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [sidebarHidden, setSidebarHidden] = useState(false);
+
+  // Asisten Dapoer: dimuat di level App agar pop-up-nya tersedia di semua halaman admin,
+  // bukan cuma saat berada di tab Dasbor.
+  const [dsData, setDsData] = useState<DataSciencePredictions | null>(state.dsInsights || null);
+  const [dsError, setDsError] = useState('');
+  const [aiHistory, setAiHistory] = useState<AiInsightRecord[]>(state.aiHistory || []);
+  const [aiPrompt, setAiPrompt] = useState('Menu apa yang paling potensial untuk promo minggu ini?');
+  const [aiFocus, setAiFocus] = useState<'sales' | 'stock' | 'promo' | 'finance'>('sales');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [pred, hist] = await Promise.all([
+          fetchDataSciencePredictions(),
+          fetchGenAiHistory(),
+        ]);
+        if (active) {
+          setDsData(pred);
+          setAiHistory(hist);
+          setDsError('');
+        }
+      } catch (err) {
+        if (active) setDsError(extractApiError(err, 'Gagal memuat prediksi Data Science.'));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAskGenAi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!aiPrompt.trim()) return;
+    setAiLoading(true);
+    setAiError('');
+    try {
+      const res = await requestGenAiRecommendation({
+        prompt: aiPrompt.trim(),
+        focus: aiFocus,
+      });
+      setAiHistory(res.history);
+      setAiPrompt('');
+    } catch (err) {
+      setAiError(extractApiError(err, 'Layanan Gen AI gagal merespons.'));
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -860,18 +917,15 @@ export function App() {
                   ? `Selamat datang, ${activeActorName} 👋`
                   : activeNavMeta.title}
               </h1>
-              <p className="text-xs text-slate-500 hidden sm:block">
-                {activeTab === 'dasbor'
-                  ? 'Berikut ringkasan bisnis Dapoer Katendjo Anda'
-                  : activeNavMeta.subtitle}
-              </p>
+              {activeTab !== 'dasbor' && activeNavMeta.subtitle && (
+                <p className="text-xs text-slate-500 hidden sm:block">{activeNavMeta.subtitle}</p>
+              )}
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {activeRole === 'PEMILIK' ? (
               <div className="flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 text-xs">
-                <Handshake className="w-3.5 h-3.5 text-emerald-800" />
                 <select
                   value={activeRole}
                   onChange={(e) => handleRoleChange(e.target.value as UserRole)}
@@ -887,7 +941,6 @@ export function App() {
               </div>
             ) : (
               <div className="flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 text-xs font-bold text-emerald-900">
-                <Handshake className="w-3.5 h-3.5 text-emerald-800" />
                 <span>{activeActorName}</span>
                 <span className="px-1.5 py-0.5 rounded bg-emerald-200/70 text-[10px]">{activeRole}</span>
               </div>
@@ -915,6 +968,8 @@ export function App() {
               onUpdateOrderStatus={(id, st) =>
                 store.updateOrderStatus(id, st, activeActorName, activeRole)
               }
+              dsData={dsData}
+              dsError={dsError}
             />
           )}
 
@@ -1057,6 +1112,18 @@ export function App() {
           )}
         </main>
       </div>
+
+      <AsistenDapoer
+        canChatBebas={activeRole === 'PEMILIK'}
+        aiHistory={aiHistory}
+        aiPrompt={aiPrompt}
+        aiFocus={aiFocus}
+        aiLoading={aiLoading}
+        aiError={aiError}
+        setAiPrompt={setAiPrompt}
+        setAiFocus={setAiFocus}
+        onAskGenAi={handleAskGenAi}
+      />
 
       <ToastViewport toast={toast} />
     </div>

@@ -117,7 +117,7 @@ export function FinanceBarChart({
         {legend}
         <div className="flex gap-2 items-stretch">
           <div
-            className="flex flex-col justify-between text-[10px] text-slate-400 py-1 pr-1 text-right tabular-nums select-none"
+            className="w-9 shrink-0 flex flex-col justify-between text-[10px] text-slate-400 py-1 pr-1 text-right tabular-nums select-none"
             style={{ height: chartHeightPx + 16 }}
           >
             {ticks.map((t) => (
@@ -205,18 +205,21 @@ export function FinanceBarChart({
             </div>
           </div>
         )}
-        <div
-          className="grid gap-3 px-2"
-          style={{ gridTemplateColumns: `repeat(${monthlySeries.length}, minmax(64px, 1fr))` }}
-        >
-          {monthlySeries.map((m) => (
-            <span
-              key={m.key}
-              className="text-[10px] sm:text-[11px] font-semibold text-slate-700 text-center truncate"
-            >
-              {m.label}
-            </span>
-          ))}
+        <div className="flex gap-2">
+          <div className="w-9 shrink-0" />
+          <div
+            className="flex-1 grid gap-3 px-2"
+            style={{ gridTemplateColumns: `repeat(${monthlySeries.length}, minmax(64px, 1fr))` }}
+          >
+            {monthlySeries.map((m) => (
+              <span
+                key={m.key}
+                className="text-[10px] sm:text-[11px] font-semibold text-slate-700 text-center truncate"
+              >
+                {m.label}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
     );

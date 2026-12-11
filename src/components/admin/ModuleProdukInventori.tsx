@@ -110,6 +110,16 @@ export function ModuleProdukInventori({
     () => state.ingredients.filter((ing) => ing.unitType !== 'RESTO').length,
     [state.ingredients]
   );
+  const lowStockBreakdown = useMemo(() => {
+    let cafe = 0;
+    let resto = 0;
+    for (const ing of state.ingredients) {
+      if (getRemainingGram(ing) > ing.minGram) continue;
+      if (ing.unitType === 'RESTO') resto++;
+      else cafe++;
+    }
+    return { cafe, resto };
+  }, [state.ingredients]);
 
   const cafeIngredients = useMemo(() => {
     const q = ingSearch.toLowerCase();
@@ -298,6 +308,11 @@ export function ModuleProdukInventori({
           <div>
             <div className="text-[11px] text-stone-500">Stok Menipis</div>
             <div className="text-base font-extrabold text-stone-900">{summary.lowStockCount} bahan</div>
+            {summary.lowStockCount > 0 && (
+              <div className="text-[10px] text-stone-400 mt-0.5">
+                {lowStockBreakdown.cafe} Kafe &middot; {lowStockBreakdown.resto} Resto
+              </div>
+            )}
           </div>
         </div>
         <div className="bg-white p-4 rounded-2xl border border-stone-200/90 flex items-center gap-3">
@@ -311,7 +326,7 @@ export function ModuleProdukInventori({
                 summary.lowStockCount === 0 ? 'text-emerald-700' : 'text-amber-600'
               }`}
             >
-              {summary.lowStockCount === 0 ? 'Aman' : 'Waspada'}
+              {summary.lowStockCount === 0 ? 'Aman' : 'Perlu Restock'}
             </div>
           </div>
         </div>
@@ -498,7 +513,7 @@ export function ModuleProdukInventori({
             <div className="px-5 py-3.5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="text-xs font-bold text-stone-900">
-                  1. Etalase Makanan Siap Jual ({summary.totalEtalaseRemainQty} porsi tersedia)
+                  1. Etalase Makanan Siap Jual
                 </span>
                 <p className="text-[11px] text-stone-500 mt-0.5">
                   Bahan mentah dimasak menjadi porsi etalase (aset matang). Saat terjual, porsi etalase terpotong dan baru diakui sebagai HPP. Sisa tidak terjual dicatat sebagai Waste.
@@ -600,7 +615,7 @@ export function ModuleProdukInventori({
             <div className="px-5 py-3.5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="text-xs font-bold text-stone-800">
-                  2. Gudang Bahan Mentah Resto ({restoIngredients.length} SKU Dapur)
+                  2. Gudang Bahan Mentah Resto
                 </span>
                 <p className="text-[11px] text-stone-500 mt-0.5">
                   Bahan mentah terpotong saat tombol &ldquo;Masak&rdquo; dijalankan untuk mengisi Etalase Resto.

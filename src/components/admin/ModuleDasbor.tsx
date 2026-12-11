@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -21,17 +21,9 @@ import {
   formatRupiah,
   getRemainingGram,
 } from '../../lib/accounting';
-import {
-  extractApiError,
-  fetchDataSciencePredictions,
-  fetchGenAiHistory,
-  requestGenAiRecommendation,
-} from '../../lib/apiClient';
 import { FinanceBarChart, type MonthlyFinanceBar } from '../Charts';
-import { AsistenDapoer } from './AsistenDapoer';
 import type {
   AdminModuleKey,
-  AiInsightRecord,
   AppState,
   DataSciencePredictions,
   MenuCategory,
@@ -47,6 +39,8 @@ interface ModuleDasborProps {
   role: UserRole;
   onNavigate: (tab: AdminModuleKey) => void;
   onUpdateOrderStatus: (orderId: string, nextStatus: OrderStatus) => void;
+  dsData: DataSciencePredictions | null;
+  dsError: string;
 }
 
 export function ModuleDasbor({
@@ -54,6 +48,8 @@ export function ModuleDasbor({
   role,
   onNavigate,
   onUpdateOrderStatus,
+  dsData,
+  dsError,
 }: ModuleDasborProps) {
   const [period, setPeriod] = useState<PeriodFilter>('month');
   const [topMenuCat, setTopMenuCat] = useState<'Semua' | MenuCategory>('Semua');
@@ -61,69 +57,6 @@ export function ModuleDasbor({
     'ALL'
   );
 
-  // Integrasi Data Science & Gen AI Backend
-  const [dsData, setDsData] = useState<DataSciencePredictions | null>(state.dsInsights || null);
-  const [dsError, setDsError] = useState('');
-  const [aiHistory, setAiHistory] = useState<AiInsightRecord[]>(state.aiHistory || []);
-  const [aiPrompt, setAiPrompt] = useState('Menu apa yang paling potensial untuk promo minggu ini?');
-  const [aiFocus, setAiFocus] = useState<'sales' | 'stock' | 'promo' | 'finance'>('sales');
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState('');
-
-  const loadDsAndHistory = useCallback(async () => {
-    setDsError('');
-    try {
-      const [pred, hist] = await Promise.all([
-        fetchDataSciencePredictions(),
-        fetchGenAiHistory(),
-      ]);
-      setDsData(pred);
-      setAiHistory(hist);
-    } catch (err) {
-      setDsError(extractApiError(err, 'Gagal memuat prediksi Data Science.'));
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const [pred, hist] = await Promise.all([
-          fetchDataSciencePredictions(),
-          fetchGenAiHistory(),
-        ]);
-        if (active) {
-          setDsData(pred);
-          setAiHistory(hist);
-          setDsError('');
-        }
-      } catch (err) {
-        if (active) setDsError(extractApiError(err, 'Gagal memuat prediksi Data Science.'));
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleAskGenAi = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!aiPrompt.trim()) return;
-    setAiLoading(true);
-    setAiError('');
-    try {
-      const res = await requestGenAiRecommendation({
-        prompt: aiPrompt.trim(),
-        focus: aiFocus,
-      });
-      setAiHistory(res.history);
-      setAiPrompt('');
-    } catch (err) {
-      setAiError(extractApiError(err, 'Layanan Gen AI gagal merespons.'));
-    } finally {
-      setAiLoading(false);
-    }
-  };
   const fin = computeFinancialStatements(state, period);
   const canViewFinance = role === 'PEMILIK';
 
@@ -331,12 +264,7 @@ export function ModuleDasbor({
               <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
                 <BarChart3 className="w-4 h-4" />
               </div>
-              <div>
-                <h3 className="font-bold text-sm text-slate-900">Ringkasan Penjualan &amp; Beban</h3>
-                <p className="text-[11px] text-slate-500">
-                  Perbandingan omzet, HPP bahan baku, dan beban operasional
-                </p>
-              </div>
+              <h3 className="font-bold text-sm text-slate-900">Ringkasan Penjualan &amp; Beban</h3>
             </div>
 
             <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
@@ -618,15 +546,8 @@ export function ModuleDasbor({
           </div>
 
           {dsError ? (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center justify-between gap-2">
-              <span>{dsError}</span>
-              <button
-                type="button"
-                onClick={loadDsAndHistory}
-                className="shrink-0 font-semibold text-red-700 hover:text-red-900 underline"
-              >
-                Coba Lagi
-              </button>
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
+              {dsError}
             </div>
           ) : !dsData ? (
             <div className="text-xs text-slate-400 py-4">Memuat prediksi model Data Science...</div>
@@ -678,7 +599,7 @@ export function ModuleDasbor({
               </div>
               {dsData.restockAlerts && dsData.restockAlerts.length > 0 && (
                 <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
-                  <span className="font-bold">Rekomendasi Restock DS:</span>{' '}
+                  <span className="font-bold">Rekomendasi Restock:</span>{' '}
                   {dsData.restockAlerts.slice(0, 2).map((r, i) => (
                     <span key={r.ingId}>
                       {i > 0 && <span className="text-amber-300 mx-2">|</span>}
@@ -692,18 +613,6 @@ export function ModuleDasbor({
           )}
         </div>
       </div>
-
-      <AsistenDapoer
-        canChatBebas={role === 'PEMILIK'}
-        aiHistory={aiHistory}
-        aiPrompt={aiPrompt}
-        aiFocus={aiFocus}
-        aiLoading={aiLoading}
-        aiError={aiError}
-        setAiPrompt={setAiPrompt}
-        setAiFocus={setAiFocus}
-        onAskGenAi={handleAskGenAi}
-      />
     </div>
   );
 }
