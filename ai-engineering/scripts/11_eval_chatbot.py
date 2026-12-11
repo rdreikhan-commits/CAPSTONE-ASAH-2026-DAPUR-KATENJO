@@ -1,8 +1,9 @@
 """Ukur ketepatan pemilihan fungsi dan kecepatan model lokal. Butuh Ollama yang sedang jalan.
 
-Pakai: python scripts/11_eval_chatbot.py [--model qwen3.5:2b] [--out results/chatbot_eval.json]
+Pakai: python scripts/11_eval_chatbot.py [--model qwen3.5:4b-q4_K_M] [--out results/chatbot_eval.json]
 
-Hanya model yang dinilai (aturan kata kunci cadangan tidak ikut). Skor aturan kata kunci
+`akurasi_model` hanya menilai model; `akurasi_aplikasi` menilai keputusan yang dipakai aplikasi
+(penyaring basa-basi + model + kata kunci). Skor aturan kata kunci
 ditampilkan sebagai baseline: bila model tidak lebih baik darinya, ganti model atau deskripsi fungsi.
 """
 import argparse
@@ -13,7 +14,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from chatbot import Ollama, keyword_route, select_tool  # noqa: E402
+from chatbot import Chatbot, Ollama, keyword_route, select_tool  # noqa: E402
 
 # (persona, pertanyaan, fungsi yang diharapkan; None = tidak memanggil fungsi)
 CASES = [
@@ -51,6 +52,53 @@ CASES = [
     ("owner", "promo apa yang sedang jalan", "daftar_promo"),
     ("owner", "voucher mahasiswa sudah dipakai berapa kali", "daftar_promo"),
     ("owner", "selamat pagi", None),
+    ("owner", "penjualan gepuk bulan lalu", "ringkasan_penjualan"),
+    ("owner", "berapa porsi ayam bakar yang terjual minggu lalu", "ringkasan_penjualan"),
+    ("owner", "omzet tanggal 1 desember", "ringkasan_penjualan"),
+    # obrolan: tidak boleh memanggil fungsi
+    ("owner", "Halo! Kamu model apa ya?", None),
+    ("owner", "kamu bisa apa aja?", None),
+    ("owner", "hari ini capek banget, warung sepi", None),
+    ("owner", "datanya aman gak?", None),
+    ("owner", "wah mantap", None),
+    ("owner", "kamu bisa masakin aku gak?", None),
+    ("owner", "oke makasih ya", None),
+    ("customer", "kamu siapa?", None),
+    ("customer", "makasih ya", None),
+    ("customer", "bisa pakai bahasa sunda?", None),
+    ("customer", "aku lagi sedih nih", None),
+    ("customer", "wah keren juga ya", None),
+    ("customer", "tempatnya enak gak buat nugas?", "info_outlet"),
+    ("customer", "aku laper banget, bingung mau makan apa", "rekomendasi_menu"),
+]
+
+# Uji terpisah: ditulis sebelum prompt disetel untuk model 4B dan tidak dipakai untuk menyetel.
+# Jangan memperbaiki prompt berdasarkan daftar ini; bila dipakai menyetel, tulis daftar baru.
+HOLDOUT = [
+    ("owner", "pendapatan minggu lalu berapa ya", "ringkasan_penjualan"),
+    ("owner", "es jeruk laku berapa bulan ini", "ringkasan_penjualan"),
+    ("owner", "top 5 makanan bulan oktober", "menu_terlaris"),
+    ("owner", "yang paling jarang dipesan apa aja", "menu_terlaris"),
+    ("owner", "penjualan apa yang merosot", "tren_menu"),
+    ("owner", "kapan warung paling penuh", "waktu_ramai"),
+    ("owner", "bikin paket hemat enaknya gabung apa", "pasangan_menu"),
+    ("owner", "diskon yang aktif sekarang apa", "daftar_promo"),
+    ("owner", "selamat malam", None),
+    ("owner", "kamu pintar juga ya", None),
+    ("owner", "aku mau istirahat dulu", None),
+    ("owner", "menurutmu cuaca besok gimana", None),
+    ("customer", "ada jus alpukat?", "cari_menu"),
+    ("customer", "berapa harga cappuccino", "cari_menu"),
+    ("customer", "voucher buat pelajar masih ada?", "lihat_promo"),
+    ("customer", "parkirnya luas gak", "info_outlet"),
+    ("customer", "hari minggu buka?", "info_outlet"),
+    ("customer", "kasih saran dong enaknya pesan apa", "rekomendasi_menu"),
+    ("customer", "satu americano ya kak", "siapkan_pesanan"),
+    ("customer", "mau beli 3 mendoan", "siapkan_pesanan"),
+    ("customer", "selamat siang", None),
+    ("customer", "kamu cowok apa cewek?", None),
+    ("customer", "lagi hujan nih di sini", None),
+    ("customer", "terima kasih banyak infonya", None),
 ]
 
 
@@ -58,6 +106,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model")
     ap.add_argument("--out")
+    ap.add_argument("--holdout", action="store_true", help="pakai daftar uji terpisah")
     args = ap.parse_args()
     llm = Ollama(model=args.model, timeout=180)  # pemanggilan pertama memuat model
     try:
@@ -66,7 +115,7 @@ def main():
         sys.exit(f"Ollama tidak bisa dihubungi di {llm.url} (model {llm.model}): {e}")
 
     rows = []
-    for role, question, expected in CASES:
+    for role, question, expected in (HOLDOUT if args.holdout else CASES):
         start = time.perf_counter()
         try:
             choice = select_tool(llm, role, question, [])
@@ -75,8 +124,10 @@ def main():
             got, call_args = f"ERROR: {e}", {}
         seconds = time.perf_counter() - start
         baseline = keyword_route(role, question)
+        used, _ = Chatbot(llm)._choose(role, question, [])  # keputusan yang dipakai aplikasi
         rows.append({"role": role, "question": question, "expected": expected, "got": got, "args": call_args,
                      "ok": got == expected, "keyword_ok": (baseline[0] if baseline else None) == expected,
+                     "app_ok": (used[0] if used else None) == expected,
                      "seconds": round(seconds, 2)})
         print(f"{'OK ' if got == expected else 'XX '} {seconds:5.1f}s {role:8s} {question!r} -> {got} {call_args or ''}")
 
@@ -84,6 +135,7 @@ def main():
     summary = {"model": llm.model, "kasus": len(rows),
                "akurasi_model": round(sum(r["ok"] for r in rows) / len(rows), 3),
                "akurasi_kata_kunci": round(sum(r["keyword_ok"] for r in rows) / len(rows), 3),
+               "akurasi_aplikasi": round(sum(r["app_ok"] for r in rows) / len(rows), 3),
                "detik_median": statistics.median(times), "detik_p95": times[int(0.95 * (len(times) - 1))]}
     print(json.dumps(summary, indent=2))
     if args.out:

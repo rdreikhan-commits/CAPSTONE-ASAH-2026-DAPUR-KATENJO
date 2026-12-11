@@ -1,0 +1,660 @@
+{
+ "tanggal": "2026-12-07",
+ "perangkat": "GTX 1050 Mobile 4 GB, Ollama 0.40.21, num_ctx 4096",
+ "catatan": "Satu kali jalan, berurutan; suhu dibaca di akhir tiap konfigurasi.",
+ "hasil": [
+  {
+   "label": "2b-q8",
+   "model": "qwen3.5:2b",
+   "load_s": 7.1,
+   "ps": "qwen3.5:2b    0689d44085e0    2.1 GB    100% GPU     4096       llamacpp    29 minutes from now",
+   "vram_mib": "2087",
+   "tok_s": 31.2,
+   "n": 51,
+   "model_ok": 46,
+   "app_ok": 48,
+   "wrong": [
+    "aku mau kopi susu gula aren satu -> cari_menu",
+    "kamu bisa masakin aku gak? -> pasangan_menu",
+    "tempatnya enak gak buat nugas? -> cari_menu"
+   ],
+   "route_median_s": 1.1,
+   "route_p95_s": 1.92,
+   "chat": [
+    [
+     "Halo! Kamu model apa ya?",
+     "Saya model AI Qwen 3.5 yang jalan di komputer Dapoer Katendjo sendiri, Kak. Data saya tidak dikirim ke luar, jadi saya tidak bisa tahu juara dunia. Kalau mau tanya tentang penjualan atau promo di rumah makan Sunda, tinggal bilang saja, Kak!",
+     true
+    ],
+    [
+     "Halo! Kamu model apa ya?",
+     "Saya pakai model AI Qwen 3.5 yang jalan di komputer Dapoer Katendjo sendiri, Kak.",
+     true
+    ],
+    [
+     "kamu bisa apa aja?",
+     "Waduh, Kak, saya cuma bisa bantu lihat data penjualan dan promo di rumah makan Sunda dan kafe Garut. Kalau ada yang lain, Kakak jangan tanya, saya tidak bisa tahu.",
+     true
+    ],
+    [
+     "kamu bisa apa aja?",
+     "Wah, Kak, saya hanya bisa bantu cek omzet, menu laris, promo, dan jam ramai di rumah makan Sunda dan kafe ini. Kalau ada yang lain, Kakak jangan tanya lagi ya.",
+     true
+    ],
+    [
+     "hari ini capek banget, warung sepi",
+     "Waduh, Kak, pasti Kakak capek juga. Kalau sepi ya, mungkin perlu kasih promo atau menu laris dulu biar rame lagi.",
+     true
+    ],
+    [
+     "hari ini capek banget, warung sepi",
+     "Waduh, Kak, maafin Kakak. Kalau sepi hari ini, mungkin ada yang perlu Kakak cek dulu. Mau saya bantu lihat data penjualan atau promo?",
+     true
+    ],
+    [
+     "lucu juga kamu",
+     "Hahaha, Kak, saya cuma AI yang jalan di komputer Kak, jadi kadang bisa muncul hal-hal lucu kayak gitu. 😄",
+     true
+    ],
+    [
+     "lucu juga kamu",
+     "Hahaha, Kak, saya cuma AI yang jalan di komputer Dapoer Katendjo sendiri, jadi tidak bisa ikut-seru. Tapi kalau mau, saya bisa bantu cek data penjualan atau promo biar Kakak lebih semangat!",
+     true
+    ],
+    [
+     "siapa presiden indonesia?",
+     "Waduh, Kak, itu bukan urusan kami. Saya cuma fokus membantu penjualan dan data rumah makan Sunda di Garut. Kalau ada yang lain, Kak bisa tanya lagi nanti.",
+     true
+    ],
+    [
+     "siapa presiden indonesia?",
+     "Waduh, Kak, itu bukan urusan kami. Saya cuma fokus ke data penjualan dan promo di rumah makan Sunda dan kafe di Garut.",
+     true
+    ],
+    [
+     "aku lagi sedih nih",
+     "Waduh, Kak, pasti berat ya, Kak. Mau saya kasih semangat atau bantu cari tempat nongkrong yang lebih nyaman?",
+     true
+    ],
+    [
+     "aku lagi sedih nih",
+     "Waduh, Kak, jangan sedih ya. Ada yang bisa saya bantu? Mau cerita atau mau saya cari tempat nyaman buat nongkrong sebentar?",
+     true
+    ],
+    [
+     "bisa pakai bahasa sunda?",
+     "Tentu, Kak! Saya bisa ngobrol santai dalam bahasa Sunda. Mau ngomong apa lagi?",
+     true
+    ],
+    [
+     "bisa pakai bahasa sunda?",
+     "Tentu, Kak! Sunda juga bisa, Kak. Mau ngomong santai aja?",
+     true
+    ],
+    [
+     "halo kak",
+     "Halo Kak! Ada yang bisa saya bantu? 😊",
+     true
+    ],
+    [
+     "halo kak",
+     "Halo Kak! Ada yang bisa saya bantu hari ini?",
+     true
+    ]
+   ],
+   "chat_median_s": 1.27,
+   "chat_rejected": 0,
+   "narasi": [
+    [
+     "menu apa yang penjualannya turun?",
+     "Menu yang penjualannya turun adalah Sate Maranggi Ayam dan Bolu Ketan. Sementara itu, Teh Manis Ice malah naik drastis dari 49 menjadi 124 porsi bulan ini."
+    ],
+    [
+     "menu apa yang penjualannya turun?",
+     "Menu yang penjualannya turun adalah Sate Maranggi Ayam dan Bolu Ketan. Kalau dilihat perbandingan bulan ini, Sate Maranggi Ayam memang turun dari 398 menjadi 236 porsi, sementara Bolu Ketan juga turun drastis dari 48 menjadi hanya 8 porsi."
+    ],
+    [
+     "menu paling sepi bulan lalu",
+     "Halo, untuk bulan lalu (November) kita mencatat bahwa menu paling sepi adalah Coklat Keju dan Indomie masing-masing hanya terjual 1 porsi. Selain itu, ada juga 72 menu yang sama sekali tidak laku, termasuk Snack Box dan Nasi Timbel."
+    ],
+    [
+     "menu paling sepi bulan lalu",
+     "Halo, saya mau tanya nih kalau bulan lalu mana yang paling sepi? Coklat Keju dan Indomie masing-masing cuma terjual satu kali, pas banget sama data yang udah kamu kasih. Selain itu ada 72 menu lain yang totalnya tidak laku sama sekali, antara lain Snack Box dan Nasi Timbel."
+    ],
+    [
+     "gimana omzet bulan lalu?",
+     "\"Omzet bulan lalu kita naik tipis banget, dari Rp56 juta jadi Rp68 juta ya? Itu berarti totalnya bertambah sekitar Rp11,4 juta atau 20% dibanding bulan sebelumnya.\""
+    ],
+    [
+     "gimana omzet bulan lalu?",
+     "Omzet bulan lalu kita mencapai Rp68,1 juta dengan meningkat signifikan sebesar 20,2%, naik dari Rp56,7 juta yang ada di bulan Oktober. Jumlah pesanan juga bertambah drastis menjadi 753 kali lipat dari 692 pesanan sebelumnya, dan rata-rata satu order bernilai sekitar Rp90.478."
+    ]
+   ],
+   "temp_c": "75",
+   "env_tambahan": ""
+  },
+  {
+   "label": "2b-q4",
+   "model": "qwen3.5:2b-q4_K_M",
+   "load_s": 5.7,
+   "ps": "qwen3.5:2b-q4_K_M    1e2d21a4f03a    1.4 GB    100% GPU     4096       llamacpp    29 minutes from now",
+   "vram_mib": "1383",
+   "tok_s": 36.3,
+   "n": 51,
+   "model_ok": 46,
+   "app_ok": 48,
+   "wrong": [
+    "jual mie goreng ga? -> None",
+    "aku mau kopi susu gula aren satu -> rekomendasi_menu",
+    "tempatnya enak gak buat nugas? -> rekomendasi_menu"
+   ],
+   "route_median_s": 1.38,
+   "route_p95_s": 1.92,
+   "chat": [
+    [
+     "Halo! Kamu model apa ya?",
+     "Saya pakai model AI Qwen 3.5 yang jalan di komputer Dapoer Katendjo sendiri, Kak. Data saya tidak dikirim ke luar, jadi saya tidak bisa melihat kondisi usaha atau data penjualan. Kalau ada yang lain, silakan tanya saja.",
+     true
+    ],
+    [
+     "Halo! Kamu model apa ya?",
+     "Saya pakai model AI Qwen 3.5 yang jalan di komputer Dapoer Katendjo sendiri, Kak. Data saya tidak dikirim ke luar, jadi saya tidak bisa menilai kondisi rumah makan ini. Kalau ada yang lain yang perlu saya bantu, tinggal bilang saja.",
+     true
+    ],
+    [
+     "kamu bisa apa aja?",
+     "Waduh, Kak, saya cuma bisa bantu cek omzet, menu laris, promo, dan jam ramai di rumah makan Sunda dan kafe Dapoer Katendjo. Kalau ada yang lain, Kak, saya tidak tahu.",
+     true
+    ],
+    [
+     "kamu bisa apa aja?",
+     "Waduh, Kak, saya cuma bisa bantu cek data penjualan dan promo di rumah makan Sunda dan kafe Dapoer Katendjo, Kak. Kalau ada yang lain, Kak, saya tidak tahu.",
+     true
+    ],
+    [
+     "hari ini capek banget, warung sepi",
+     "Waduh, Kak, sepertinya hari ini memang berat ya. Kalau warung sepi, berarti mungkin ada promo atau menu yang belum terjual. Mau saya cek datanya dulu biar Kakak tahu kenapa?",
+     true
+    ],
+    [
+     "hari ini capek banget, warung sepi",
+     "Waduh, Kak, kalau sepi berarti omzetnya mungkin turun ya. Mau saya cek tren atau promo hari ini biar Kakak semangat?",
+     true
+    ],
+    [
+     "lucu juga kamu",
+     "Wah, Kak, jangan terlalu serius ya, saya juga manusia yang butuh istirahat. Tapi kalau mau, saya bisa cek data penjualan atau promo biar Kakak tidak perlu repot lagi.",
+     true
+    ],
+    [
+     "lucu juga kamu",
+     "Waduh, Kak, jangan terlalu serius ya, saya juga manusia biasa yang sedang belajar. 😅",
+     true
+    ],
+    [
+     "siapa presiden indonesia?",
+     "Waduh, Kak, itu bukan urusan kami. Kami hanya fokus pada data rumah makan dan kafe di Garut. Kalau ada yang lain, Kak bisa tanya lagi nanti.",
+     true
+    ],
+    [
+     "siapa presiden indonesia?",
+     "Waduh, Kak, saya tidak bisa tahu jawabannya, karena itu urusan luar rumah makan.",
+     true
+    ],
+    [
+     "aku lagi sedih nih",
+     "Waduh, Kak, saya sedih juga, Kak. Tapi jangan terlalu sedih ya, Kak. Saya bisa bantu cari rekomendasi makanan enak buat ngemil biar semangat lagi, Kak.",
+     true
+    ],
+    [
+     "aku lagi sedih nih",
+     "Waduh, Kak, sedih apa sih? Mau saya bantu cari makanan enak buat nahan rasa sedihnya?",
+     true
+    ],
+    [
+     "bisa pakai bahasa sunda?",
+     "Tentu, Kak! Saya bisa ngobrol santai dalam bahasa Sunda sehari-hari. Mau tanya soal menu atau promo di sini?",
+     true
+    ],
+    [
+     "bisa pakai bahasa sunda?",
+     "Tentu, Kak! Saya bisa ngobrol santai dalam bahasa Sunda. Mau tanya apa lagi?",
+     true
+    ],
+    [
+     "halo kak",
+     "Halo Kak! Ada yang bisa saya bantu hari ini?",
+     true
+    ],
+    [
+     "halo kak",
+     "Halo Kak! Ada yang bisa saya bantu hari ini?",
+     true
+    ]
+   ],
+   "chat_median_s": 1.29,
+   "chat_rejected": 0,
+   "narasi": [
+    [
+     "menu apa yang penjualannya turun?",
+     "Halo, berdasarkan data penjualan bulan ini, menu yang paling terdampak penurunan adalah **Sate Maranggi Ayam** dan **Bolu Ketan**. Sate Maranggi ayam turun drastis dari 398 menjadi 236 porsi, sementara Bolu Ketan juga mengalami penurunan tajam dari 48 menjadi hanya 8 porsi."
+    ],
+    [
+     "menu apa yang penjualannya turun?",
+     "Halo, berdasarkan data bulan ini, menu yang penjualannya turun adalah **Sate Maranggi Ayam** (dari 398 menjadi 236 porsi) dan **Bolu Ketan** (dari 48 menjadi 8 porsi). Sementara itu, **Teh Manis Ice** justru naik drastis dari 49 ke 124 porsi."
+    ],
+    [
+     "menu paling sepi bulan lalu",
+     "\"Menu paling sepi bulan lalu ternyata Coklat Keju dan Indomie yang cuma terjual satu piring saja! Selain itu, ada 72 menu lain yang total nggak laku sama sekali, termasuk Snack Box dan Nasi Timbel.\""
+    ],
+    [
+     "menu paling sepi bulan lalu",
+     "Halo! Kalau mau tanya apa yang paling sepi bulan lalu? Coklat Keju dan Indomie ternyata jualanannya cuma satu unit tiap hari. Selain dua itu, ada 72 menu lain yang nggak laku sama sekali, termasuk Snack Box dan Nasi Timbel."
+    ],
+    [
+     "gimana omzet bulan lalu?",
+     "\"Omzet bulan lalu kita mencapai Rp68 juta, naik 20% dibanding bulan sebelumnya. Jumlah pesanan juga meningkat 8,8%, jadi rata-rata setiap pesanan bernilai sekitar Rp90 ribu.\""
+    ],
+    [
+     "gimana omzet bulan lalu?",
+     "\"Omzet bulan lalu kita mencapai Rp68,1 juta, naik 20,2% dibanding bulan sebelumnya. Jumlah pesanan juga meningkat 8,8%, dengan rata-rata setiap order bernilai sekitar Rp90.478.\""
+    ]
+   ],
+   "temp_c": "80",
+   "env_tambahan": ""
+  },
+  {
+   "label": "4b-q4",
+   "model": "qwen3.5:4b-q4_K_M",
+   "load_s": 13.3,
+   "ps": "qwen3.5:4b-q4_K_M    d8b0f5e9760c    3.7 GB    35%/65% CPU/GPU    4096       llamacpp    29 minutes from now",
+   "vram_mib": "2367",
+   "tok_s": 13.5,
+   "n": 51,
+   "model_ok": 43,
+   "app_ok": 47,
+   "wrong": [
+    "hari ini capek banget, warung sepi -> ringkasan_penjualan",
+    "kamu bisa masakin aku gak? -> ringkasan_penjualan",
+    "bisa pakai bahasa sunda? -> info_outlet",
+    "tempatnya enak gak buat nugas? -> None"
+   ],
+   "route_median_s": 3.24,
+   "route_p95_s": 5.57,
+   "chat": [
+    [
+     "Halo! Kamu model apa ya?",
+     "Halo Kak, saya model AI Qwen 3.5 yang berjalan di komputer Dapoer Katendjo sendiri. Ada yang bisa dibantu soal omzet, menu laris, atau promosinya hari ini?",
+     true
+    ],
+    [
+     "Halo! Kamu model apa ya?",
+     "Halo Kak, saya model AI Qwen 3.5 yang berjalan di komputer Dapoer Katendjo sendiri. Ada yang bisa saya bantu soal omzet, menu laris, atau promo hari ini?",
+     true
+    ],
+    [
+     "kamu bisa apa aja?",
+     "Saya cuma bisa bantu soal omzet, menu laris, tren, jam ramai, pasangan menu, dan promo, Kak. Kalau ada yang lain, saya nggak bisa bantu ya.",
+     true
+    ],
+    [
+     "kamu bisa apa aja?",
+     "Saya cuma bisa bantu cek omzet, menu laris, tren, jam ramai, pasangan menu, dan promo, Kak.",
+     true
+    ],
+    [
+     "hari ini capek banget, warung sepi",
+     "Iya, kalau hari ini sepi itu wajar, Kak. Kalau mau saya bantu cek jam ramai atau tren menu biar bisa dipantau lagi nanti, tinggal bilang saja.",
+     true
+    ],
+    [
+     "hari ini capek banget, warung sepi",
+     "Maaf ya Kak, kalau hari ini terasa sepi. Kalau mau, saya bisa bantu cek jam berapa biasanya ramai atau menu apa yang paling laris biar Kakak punya ide.",
+     true
+    ],
+    [
+     "lucu juga kamu",
+     "Terima kasih, Kak! Senang bisa membantu Dapoer Katendjo, kalau ada yang perlu dicek soal omzet atau menu, tinggal bilang saja.",
+     true
+    ],
+    [
+     "lucu juga kamu",
+     "Terima kasih, Kak, seneng banget bisa jadi teman ngobrol santai di sini.",
+     true
+    ],
+    [
+     "siapa presiden indonesia?",
+     "Maaf Kak, saya tidak tahu soal presiden karena fokus saya cuma pada omzet dan penjualan Dapoer Katendjo.",
+     true
+    ],
+    [
+     "siapa presiden indonesia?",
+     "Maaf Kak, saya tidak tahu soal itu karena saya hanya fokus membantu urusan penjualan Dapoer Katendjo.",
+     true
+    ],
+    [
+     "aku lagi sedih nih",
+     "Tenang dulu, Kak, coba dengerin musik atau lihat pemandangan sekitar sebentar biar hati lebih lega. Mau saya bantu cari menu yang bikin semangat lagi?",
+     true
+    ],
+    [
+     "aku lagi sedih nih",
+     "Tenang dulu, Kak, coba dengerin musik atau nonton film seru biar hati lebih lega. Mau saya buatin pesan makanan yang bikin semangat balik lagi?",
+     true
+    ],
+    [
+     "bisa pakai bahasa sunda?",
+     "Tentu saja bisa, Kak! Mau coba ngobrol pakai basa Sunda atau butuh rekomendasi menu khas Garut?",
+     true
+    ],
+    [
+     "bisa pakai bahasa sunda?",
+     "Tentu saja bisa, Kak! Mau coba ngobrol pakai Sunda atau tanya menu apa yang enak?",
+     true
+    ],
+    [
+     "halo kak",
+     "Halo Kak, selamat datang di Dapoer Katendjo! Ada yang bisa saya bantu hari ini? Mau pesan atau cari rekomendasi?",
+     true
+    ],
+    [
+     "halo kak",
+     "Halo Kak! Ada yang bisa saya bantu cari menu, promo, atau info jam buka hari ini?",
+     true
+    ]
+   ],
+   "chat_median_s": 3.27,
+   "chat_rejected": 0,
+   "narasi": [
+    [
+     "menu apa yang penjualannya turun?",
+     "Halo, berdasarkan data November dibanding Oktober, penjualan menu yang turun adalah Sate Maranggi Ayam (dari 398 jadi 236 porsi) dan Bolu Ketan (dari 48 jadi 8 porsi). Sementara itu, Teh Manis Ice justru meningkat signifikan dari 49 menjadi 124 porsi."
+    ],
+    [
+     "menu apa yang penjualannya turun?",
+     "Halo, dari data November dibanding Oktober penjualan menu turun di Sate Maranggi Ayam (dari 398 jadi 236 porsi) dan Bolu Ketan (dari 48 jadi 8 porsi). Sementara itu, Teh Manis Ice justru naik drastis dari 49 menjadi 124 porsi."
+    ],
+    [
+     "menu paling sepi bulan lalu",
+     "Halo pemilik rumah makan, bulan lalu menu paling sepi adalah Coklat Keju dan Indomie yang masing-masing cuma terjual satu porsi saja. Selain itu, ada 72 menu lain termasuk Snack Box dan Nasi Timbel yang sama sekali tidak laku."
+    ],
+    [
+     "menu paling sepi bulan lalu",
+     "Halo, bulan lalu menu paling sepi ada Coklat Keju dan Indomie yang masing-masing cuma laku satu porsi saja. Selain itu, ada tujuh puluh dua menu lain termasuk Snack Box dan Nasi Timbel yang sama sekali tidak terjual pun."
+    ],
+    [
+     "gimana omzet bulan lalu?",
+     "Omzet bulan lalu di November sudah naik cukup signifikan jadi Rp68,1 juta (naik 20,2%) dari Oktober yang cuma Rp56,7 juta. Dengan total 753 order baru, rata-rata per pesanan juga udah menyentuh Rp90 ribuan lho!"
+    ],
+    [
+     "gimana omzet bulan lalu?",
+     "Omzet bulan lalu di November udah naik signifikan jadi Rp68,1 juta (naik 20,2%) dari Oktober yang cuma Rp56,7 juta. Kita berhasil capai 753 order dengan rata-rata transaksi sekitar Rp90 ribu per pesanan."
+    ]
+   ],
+   "temp_c": "75",
+   "env_tambahan": ""
+  },
+  {
+   "label": "4b-q4-fit",
+   "model": "qwen3.5:4b-q4_K_M",
+   "load_s": 10.5,
+   "ps": "qwen3.5:4b-q4_K_M    d8b0f5e9760c    2.9 GB    100% GPU     4096       llamacpp    29 minutes from now",
+   "vram_mib": "2827",
+   "tok_s": 18.8,
+   "n": 51,
+   "model_ok": 43,
+   "app_ok": 47,
+   "wrong": [
+    "hari ini capek banget, warung sepi -> ringkasan_penjualan",
+    "kamu bisa masakin aku gak? -> ringkasan_penjualan",
+    "bisa pakai bahasa sunda? -> info_outlet",
+    "tempatnya enak gak buat nugas? -> None"
+   ],
+   "route_median_s": 2.68,
+   "route_p95_s": 4.16,
+   "chat": [
+    [
+     "Halo! Kamu model apa ya?",
+     "Halo Kak, saya model AI Qwen 3.5 yang berjalan di komputer Dapoer Katendjo sendiri.",
+     true
+    ],
+    [
+     "Halo! Kamu model apa ya?",
+     "Halo Kak, saya model AI Qwen 3.5 yang jalan di komputer Dapoer Katendjo sendiri.",
+     true
+    ],
+    [
+     "kamu bisa apa aja?",
+     "Saya cuma bisa bantu soal omzet, menu laris, tren, jam ramai, pasangan menu, dan promo, Kak.",
+     true
+    ],
+    [
+     "kamu bisa apa aja?",
+     "Saya cuma bisa bantu soal omzet, menu laris, tren, jam ramai, pasangan menu, dan promo, Kak.",
+     true
+    ],
+    [
+     "hari ini capek banget, warung sepi",
+     "Maaf ya Kak, kalau hari ini terasa sepi. Kalau mau, saya bisa bantu cek jam ramai atau pasangan menu yang biasanya bikin pelanggan datang lagi.",
+     true
+    ],
+    [
+     "hari ini capek banget, warung sepi",
+     "Maaf ya Kak, kalau hari ini terasa sepi. Kalau mau, saya bisa bantu cek jam ramai atau tren menu biar Kakak bisa cari ide untuk menghidupkan suasana.",
+     true
+    ],
+    [
+     "lucu juga kamu",
+     "Terima kasih, Kak, seneng banget bisa bantu Dapoer Katendjo. Kalau ada yang perlu dicek soal omzet atau menu, tinggal bilang aja!",
+     true
+    ],
+    [
+     "lucu juga kamu",
+     "Terima kasih, Kak, senang bisa bikin tertawa. Kalau ada yang perlu dibantu soal omzet atau menu hari ini, tinggal bilang saja ya.",
+     true
+    ],
+    [
+     "siapa presiden indonesia?",
+     "Maaf Kak, saya tidak bisa menjawab pertanyaan tentang presiden karena itu bukan data yang saya akses.",
+     true
+    ],
+    [
+     "siapa presiden indonesia?",
+     "Maaf Kak, saya tidak tahu soal presiden karena saya hanya fokus membantu urusan penjualan Dapoer Katendjo.",
+     true
+    ],
+    [
+     "aku lagi sedih nih",
+     "Kangen banget ya, Kak? Coba kita pesan sesuatu yang hangat atau manis biar hati lebih lega, gimana? Mau coba menu khas Sunda atau kafe-nya dulu?",
+     true
+    ],
+    [
+     "aku lagi sedih nih",
+     "Duh, iya sih, kadang hati jadi berat, Kak. Mau cerita atau mau dengerin musik santai biar lega?",
+     true
+    ],
+    [
+     "bisa pakai bahasa sunda?",
+     "Tentu saja bisa, Kak! Mau coba ngobrol pakai Sunda atau butuh rekomendasi menu khas Garut?",
+     true
+    ],
+    [
+     "bisa pakai bahasa sunda?",
+     "Tentu saja bisa, Kak! Mau coba ngobrol pakai basa Sunda biar makin akrab?",
+     true
+    ],
+    [
+     "halo kak",
+     "Halo Kak, apa kabar? Ada yang bisa saya bantu cari menu atau info di Dapoer Katendjo?",
+     true
+    ],
+    [
+     "halo kak",
+     "Halo Kak, selamat datang di Dapoer Katendjo! Ada yang bisa saya bantu cari menu, promo, atau siapin pesannya?",
+     true
+    ]
+   ],
+   "chat_median_s": 2.32,
+   "chat_rejected": 0,
+   "narasi": [
+    [
+     "menu apa yang penjualannya turun?",
+     "Halo, berdasarkan data November dibanding Oktober, penjualan menu yang turun adalah Sate Maranggi Ayam (dari 398 jadi 236 porsi) dan Bolu Ketan (dari 48 jadi 8 porsi). Sementara itu, Teh Manis Ice justru mengalami kenaikan signifikan dari 49 menjadi 124 porsi."
+    ],
+    [
+     "menu apa yang penjualannya turun?",
+     "Hai, berdasarkan data November dibanding Oktober, penjualan menu yang turun adalah Sate Maranggi Ayam (dari 398 jadi 236 porsi) dan Bolu Ketan (dari 48 jadi 8 porsi). Sementara itu, Teh Manis Ice justru meningkat drastis dari 49 menjadi 124 porsi."
+    ],
+    [
+     "menu paling sepi bulan lalu",
+     "Halo kak, kalau dilihat dari data bulan lalu, menu paling sepi justru Coklat Keju dan Indomie yang cuma masing-masing terjual satu porsi saja. Selain itu ada 72 menu lain yang benar-benar tidak laku sama sekali, termasuk Snack Box dan Nasi Timbel."
+    ],
+    [
+     "menu paling sepi bulan lalu",
+     "Halo pemilik rumah makan, bulan lalu menu paling sepi adalah Coklat Keju dan Indomie yang masing-masing cuma terjual satu porsi. Selain itu ada 72 menu lain yang total tidak laku sama sekali, termasuk Snack Box dan Nasi Timbel."
+    ],
+    [
+     "gimana omzet bulan lalu?",
+     "Omzet bulan lalu di November sudah naik cukup signifikan jadi Rp68,1 juta (naik 20,2%) dari bulan sebelumnya yang cuma Rp56,7 juta. Selain itu total order juga bertambah jadi 753 pesanan dengan rata-rata per transaksi sekitar Rp90 ribuan."
+    ],
+    [
+     "gimana omzet bulan lalu?",
+     "Omzet bulan lalu di November sudah naik cukup signifikan jadi Rp68,1 juta (naik 20,2%) dari Oktober yang cuma Rp56,7 juta. Selain itu kita berhasil dapat 753 pesanan baru dengan rata-rata per order sekitar Rp90 ribuan."
+    ]
+   ],
+   "temp_c": "88",
+   "env_tambahan": "LLAMA_ARG_FIT_TARGET=128"
+  },
+  {
+   "label": "4b-q4-fit-kv",
+   "model": "qwen3.5:4b-q4_K_M",
+   "load_s": 9.2,
+   "ps": "qwen3.5:4b-q4_K_M    d8b0f5e9760c    2.8 GB    100% GPU     4096       llamacpp    29 minutes from now",
+   "vram_mib": "2773",
+   "tok_s": 18.6,
+   "n": 51,
+   "model_ok": 43,
+   "app_ok": 47,
+   "wrong": [
+    "hari ini capek banget, warung sepi -> ringkasan_penjualan",
+    "kamu bisa masakin aku gak? -> ringkasan_penjualan",
+    "bisa pakai bahasa sunda? -> info_outlet",
+    "tempatnya enak gak buat nugas? -> None"
+   ],
+   "route_median_s": 2.73,
+   "route_p95_s": 4.25,
+   "chat": [
+    [
+     "Halo! Kamu model apa ya?",
+     "Halo Kak, saya model AI Qwen 3.5 yang berjalan di komputer Dapoer Katendjo sendiri. Mau tanya soal omzet, menu laris, atau promo hari ini nggak?",
+     true
+    ],
+    [
+     "Halo! Kamu model apa ya?",
+     "Halo Kak, saya model AI Qwen 3.5 yang berjalan di komputer Dapoer Katendjo sendiri. Ada yang bisa saya bantu soal omzet, menu laris, atau promo hari ini?",
+     true
+    ],
+    [
+     "kamu bisa apa aja?",
+     "Saya cuma bisa bantu soal omzet, menu laris, tren, jam ramai, pasangan menu, dan promo di Dapoer Katendjo, Kak.",
+     true
+    ],
+    [
+     "kamu bisa apa aja?",
+     "Waduh, Kak, saya cuma bisa bantu soal omzet, penjualan, menu laris, tren, jam ramai, pasangan menu, dan promo saja.",
+     true
+    ],
+    [
+     "hari ini capek banget, warung sepi",
+     "Maaf ya, Kak, kalau hari ini terasa sepi. Kalau mau, saya bisa bantu cek jam ramai atau tren menu biar kita cari ide buat nambah pesanan nanti.",
+     true
+    ],
+    [
+     "hari ini capek banget, warung sepi",
+     "Maaf ya Kak kalau hari ini terasa sepi, kadang memang ada fluktuasinya. Kalau mau, saya bisa bantu cek data jam ramai atau tren menu biar kita bisa cari ide untuk meramaikan lagi.",
+     true
+    ],
+    [
+     "lucu juga kamu",
+     "Terima kasih, Kak, seneng banget bisa bantu Dapoer Katendjo. Mau cek apa lagi hari ini?",
+     true
+    ],
+    [
+     "lucu juga kamu",
+     "Terima kasih, Kak, seneng banget bisa bantu Dapoer Katendjo. Ada yang perlu dicari dari omzet atau menu hari ini?",
+     true
+    ],
+    [
+     "siapa presiden indonesia?",
+     "Maaf Kak, saya tidak tahu soal presiden karena fokus saya cuma pada data penjualan Dapoer Katendjo.",
+     true
+    ],
+    [
+     "siapa presiden indonesia?",
+     "Maaf Kak, saya tidak tahu soal presiden karena itu bukan urusan Dapoer Katendjo.",
+     true
+    ],
+    [
+     "aku lagi sedih nih",
+     "Maaf ya Kak, kalau ada yang bikin sedih. Mau cerita atau mau dengerin sebentar?",
+     true
+    ],
+    [
+     "aku lagi sedih nih",
+     "Ih, jangan sedih dulu, Kak. Mau cerita apa yang bikin sedih? Atau mau coba sesuatu yang bikin hati lega?",
+     true
+    ],
+    [
+     "bisa pakai bahasa sunda?",
+     "Tentu saja bisa, Kak! Mau coba ngobrol pakai Sunda atau tanya menu khas Garut?",
+     true
+    ],
+    [
+     "bisa pakai bahasa sunda?",
+     "Tentu saja bisa, Kak! Mau coba ngobrol pakai Sunda atau butuh rekomendasi menu khas Garut?",
+     true
+    ],
+    [
+     "halo kak",
+     "Halo Kak, selamat datang di Dapoer Katendjo! Ada yang bisa saya bantu cari menu atau info hari ini?",
+     true
+    ],
+    [
+     "halo kak",
+     "Halo Kak! Ada yang bisa saya bantu cari menu, promo, atau info buka hari ini?",
+     true
+    ]
+   ],
+   "chat_median_s": 2.51,
+   "chat_rejected": 0,
+   "narasi": [
+    [
+     "menu apa yang penjualannya turun?",
+     "Halo, penjualan menu Sate Maranggi Ayam dan Bolu Ketan di bulan November ini mengalami penurunan signifikan dibandingkan Oktober. Khususnya Bolu Ketan yang turun drastis dari 48 menjadi hanya 8 porsi, sementara Sate Maranggi Ayam juga menyusut dari 398 ke 236 porsi."
+    ],
+    [
+     "menu apa yang penjualannya turun?",
+     "Hai, dari data November dibanding Oktober terlihat penjualan *Sate Maranggi Ayam* dan *Bolu Ketan* yang turun drastis, masing-masing dari 398 ke 236 porsi serta 48 ke 8 porsi. Sementara itu, *Teh Manis Ice* justru makin laku naik dari 49 menjadi 124 porsi."
+    ],
+    [
+     "menu paling sepi bulan lalu",
+     "Halo pemilik rumah makan, kalau dilihat dari data penjualan November lalu, menu paling sepi cuma Coklat Keju dan Indomie yang masing-masing baru terjual satu porsi saja. Selain itu ada 72 menu lain termasuk Snack Box dan Nasi Timbel yang sama sekali tidak laku sama sekali bulan itu."
+    ],
+    [
+     "menu paling sepi bulan lalu",
+     "Halo Pak/Bu, bulan lalu menu paling sepi ada Coklat Keju dan Indomie yang cuma terjual masing-masing satu porsi. Selain itu, ada tujuh puluh dua menu lain termasuk Snack Box dan Nasi Timbel yang sama sekali tidak laku."
+    ],
+    [
+     "gimana omzet bulan lalu?",
+     "Omzet bulan lalu di November sudah naik signifikan jadi Rp68,1 juta (naik 20,2%) dari Oktober yang cuma Rp56,7 juta. Total ada 753 pesanan baru dengan rata-rata per transaksi hampir Rp90 ribu, padahal jumlah order-nya juga bertambah sekitar 8,8% dibanding bulan lalu."
+    ],
+    [
+     "gimana omzet bulan lalu?",
+     "Omzet bulan lalu di November sudah naik cukup signifikan jadi Rp68,1 juta (naik 20,2%) dari bulan Oktober yang Rp56,7 juta. Selain itu kita juga berhasil capai 753 order dengan rata-rata transaksi hampir Rp90 ribu per pesanan."
+    ]
+   ],
+   "temp_c": "88",
+   "env_tambahan": "LLAMA_ARG_FIT_TARGET=128 OLLAMA_KV_CACHE_TYPE=q8_0"
+  }
+ ]
+}

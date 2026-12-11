@@ -41,8 +41,12 @@ df["item"] = df["item"].replace(mapping)
 log["custom_typo_disatukan"] = mapping
 
 # 3) Keluarkan item non-menu: konsinyasi rokok, kemasan, jasa
-prod = pd.read_excel(next(__import__("glob").iglob(f"{RAW}/product-*.xlsx")))
-konsinyasi = {norm(n) for n in prod.loc[prod["category"] == "KONSINYASI", "name"]}
+master = next(__import__("glob").iglob(f"{RAW}/product-*.xlsx"), None)
+if master:
+    prod = pd.read_excel(master)
+    konsinyasi = {norm(n) for n in prod.loc[prod["category"] == "KONSINYASI", "name"]}
+else:  # tanpa ekspor master produk, pakai grup item pada data penjualan
+    konsinyasi = set(df.loc[df["item group"] == "KONSINYASI", "item"])
 NON_MENU = {"BOX", "EKSTEN JAM", "KANTONG", "PLASTIK", "CHARGE"}
 is_nonmenu = df["item"].isin(konsinyasi | NON_MENU) | df["item"].str.split(" - ").str[0].isin(konsinyasi)
 log["dibuang_non_menu"] = int(is_nonmenu.sum())

@@ -1,0 +1,299 @@
+{
+  "summary": {
+    "model": "qwen3.5:4b-q4_K_M",
+    "kasus": 24,
+    "akurasi_model": 0.958,
+    "akurasi_kata_kunci": 0.625,
+    "akurasi_aplikasi": 0.958,
+    "detik_median": 2.62,
+    "detik_p95": 3.5
+  },
+  "cases": [
+    {
+      "role": "owner",
+      "question": "pendapatan minggu lalu berapa ya",
+      "expected": "ringkasan_penjualan",
+      "got": "ringkasan_penjualan",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.76
+    },
+    {
+      "role": "owner",
+      "question": "es jeruk laku berapa bulan ini",
+      "expected": "ringkasan_penjualan",
+      "got": "ringkasan_penjualan",
+      "args": {
+        "menu": "es jeruk"
+      },
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 3.42
+    },
+    {
+      "role": "owner",
+      "question": "top 5 makanan bulan oktober",
+      "expected": "menu_terlaris",
+      "got": "ringkasan_penjualan",
+      "args": {
+        "menu": ""
+      },
+      "ok": false,
+      "keyword_ok": false,
+      "app_ok": false,
+      "seconds": 3.24
+    },
+    {
+      "role": "owner",
+      "question": "yang paling jarang dipesan apa aja",
+      "expected": "menu_terlaris",
+      "got": "menu_terlaris",
+      "args": {},
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 2.65
+    },
+    {
+      "role": "owner",
+      "question": "penjualan apa yang merosot",
+      "expected": "tren_menu",
+      "got": "tren_menu",
+      "args": {},
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 2.53
+    },
+    {
+      "role": "owner",
+      "question": "kapan warung paling penuh",
+      "expected": "waktu_ramai",
+      "got": "waktu_ramai",
+      "args": {},
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 2.58
+    },
+    {
+      "role": "owner",
+      "question": "bikin paket hemat enaknya gabung apa",
+      "expected": "pasangan_menu",
+      "got": "pasangan_menu",
+      "args": {},
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 2.59
+    },
+    {
+      "role": "owner",
+      "question": "diskon yang aktif sekarang apa",
+      "expected": "daftar_promo",
+      "got": "daftar_promo",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.59
+    },
+    {
+      "role": "owner",
+      "question": "selamat malam",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.59
+    },
+    {
+      "role": "owner",
+      "question": "kamu pintar juga ya",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.58
+    },
+    {
+      "role": "owner",
+      "question": "aku mau istirahat dulu",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.59
+    },
+    {
+      "role": "owner",
+      "question": "menurutmu cuaca besok gimana",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.58
+    },
+    {
+      "role": "customer",
+      "question": "ada jus alpukat?",
+      "expected": "cari_menu",
+      "got": "cari_menu",
+      "args": {
+        "kata_kunci": "jus alpukat"
+      },
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 3.49
+    },
+    {
+      "role": "customer",
+      "question": "berapa harga cappuccino",
+      "expected": "cari_menu",
+      "got": "cari_menu",
+      "args": {
+        "kata_kunci": "cappuccino"
+      },
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 3.5
+    },
+    {
+      "role": "customer",
+      "question": "voucher buat pelajar masih ada?",
+      "expected": "lihat_promo",
+      "got": "lihat_promo",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.62
+    },
+    {
+      "role": "customer",
+      "question": "parkirnya luas gak",
+      "expected": "info_outlet",
+      "got": "info_outlet",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.62
+    },
+    {
+      "role": "customer",
+      "question": "hari minggu buka?",
+      "expected": "info_outlet",
+      "got": "info_outlet",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.62
+    },
+    {
+      "role": "customer",
+      "question": "kasih saran dong enaknya pesan apa",
+      "expected": "rekomendasi_menu",
+      "got": "rekomendasi_menu",
+      "args": {},
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 2.63
+    },
+    {
+      "role": "customer",
+      "question": "satu americano ya kak",
+      "expected": "siapkan_pesanan",
+      "got": "siapkan_pesanan",
+      "args": {
+        "pesanan": [
+          {
+            "jumlah": 1,
+            "menu": "americano"
+          }
+        ]
+      },
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 4.03
+    },
+    {
+      "role": "customer",
+      "question": "mau beli 3 mendoan",
+      "expected": "siapkan_pesanan",
+      "got": "siapkan_pesanan",
+      "args": {
+        "pesanan": [
+          {
+            "jumlah": 3,
+            "menu": "mendoan"
+          }
+        ]
+      },
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 4.17
+    },
+    {
+      "role": "customer",
+      "question": "selamat siang",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.62
+    },
+    {
+      "role": "customer",
+      "question": "kamu cowok apa cewek?",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.62
+    },
+    {
+      "role": "customer",
+      "question": "lagi hujan nih di sini",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.62
+    },
+    {
+      "role": "customer",
+      "question": "terima kasih banyak infonya",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 2.62
+    }
+  ]
+}

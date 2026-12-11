@@ -169,43 +169,55 @@ Alternatif: `Dockerfile` (port 7860) untuk Hugging Face Spaces / Railway.
 
 ## 11. Chatbot dengan model lokal (pembeli & pemilik)
 
+> **7 Des 2026:** model lokal dihapus dari server dan akan diganti API cloud (OpenRouter). Sampai itu terpasang,
+> chatbot memakai aturan kata kunci. Uraian dan angka uji di bawah berlaku untuk versi model lokal. Untuk
+> menghidupkannya lagi pada GTX 1050: paket AUR `ollama-cuda12-bin`, `LLAMA_ARG_MMPROJ_OFFLOAD=0`,
+> `LLAMA_ARG_FIT_TARGET=128`, `OLLAMA_FLASH_ATTENTION=true`, `OLLAMA_NUM_PARALLEL=1`.
+
 ```
-Browser -> Express (/api/v1/chat/customer | /chat/owner) -> FastAPI (127.0.0.1:8000) -> Ollama (qwen3.5:2b)
+Browser -> Express (/api/v1/chat/customer | /chat/owner) -> FastAPI (127.0.0.1:8000) -> Ollama (qwen3.5:4b-q4_K_M)
 ```
-Model **hanya memilih fungsi**. Periode, kategori, dan budget dibaca kode (`src/parsing.py`); jawaban dan seluruh
-angka disusun kode. Bila Ollama mati, pemilihan fungsi jatuh ke aturan kata kunci (`source: "keyword"`).
+Untuk pertanyaan data, model **hanya memilih fungsi**. Periode, kategori, dan budget dibaca kode (`src/parsing.py`);
+seluruh angka disusun kode, lalu dibungkus kalimat pembuka dan tawaran lanjutan (bisa dijawab "boleh").
+Sapaan dan obrolan dijawab model sendiri (temperature 0,6); jawaban yang memuat angka, harga, nama menu yang
+tidak disebut pengguna, atau klaim tindakan ("pesanan sedang diproses") dibuang. Status pesanan dijawab kode. Model tidak dipakai menarasikan data karena pada uji coba sekitar sepertiga
+narasinya keliru. Bila Ollama mati, pemilihan fungsi jatuh ke aturan kata kunci (`source: "keyword"`).
 
 | | Pembeli | Pemilik |
 |---|---|---|
 | Akses | publik | wajib `OWNER_CHAT_KEY` |
 | Data | katalog, promo aktif, info outlet | penjualan Olsera (`work/sales.db`), promo |
-| Fungsi | cari menu, promo, info outlet, rekomendasi, siapkan pesanan | ringkasan, terlaris/sepi, tren, jam ramai, pasangan menu, daftar promo |
+| Fungsi | cari menu, promo, info outlet, rekomendasi, siapkan pesanan | ringkasan (juga per menu/kategori/tanggal), terlaris/sepi, tren, jam ramai, pasangan menu, daftar promo |
 
 - Pesanan tidak pernah dibuat chatbot. Pembeli menekan "Masukkan ke keranjang" lalu checkout seperti biasa.
-- Saran bisnis (hanya bila diminta, mis. "ada saran...?") ditulis model dan dibuang bila memuat angka di luar data.
-  Isinya tetap opini model kecil, bukan hasil analisis.
+- Saran bisnis tulisan model **dimatikan** (`OWNER_CHAT_ADVICE=1` untuk menyalakan). Pada uji coba, 2 dari 4
+  contoh membalik fakta (menu paling sepi disebut paling laku) walau angkanya lolos saringan.
+- GPU melayani satu permintaan sekaligus. Yang menunggu lebih dari 20 detik dijawab dengan aturan kata kunci.
 - Laba tidak dilaporkan karena HPP di Olsera belum lengkap. Efek promo belum bisa diukur karena ekspor Olsera
   tidak mencatat voucher.
 
-### Pemasangan di laptop (GTX 1050 Ti 4 GB, RAM 8 GB)
-1. Pasang [Ollama](https://ollama.com/download). Dokumentasi Ollama mensyaratkan driver NVIDIA 570+ untuk kartu seri ini.
-2. `ollama pull qwen3.5:2b`. Disarankan set `OLLAMA_NUM_PARALLEL=1` dan `OLLAMA_MAX_LOADED_MODELS=1`.
-3. Letakkan ekspor Olsera di `ai-engineering/raw/`, lalu dari folder `ai-engineering`:
-   ```bash
-   pip install -r requirements.txt
-   python scripts/10_build_sales_db.py raw work      # ulangi setiap ada ekspor baru
-   uvicorn api.main:app --port 8000
-   ```
-4. Di root repo: salin `.env.example` ke `.env`, isi `OWNER_CHAT_KEY` dengan string acak panjang, lalu
-   `npm run build && npm start`.
-5. Cek `ollama ps` setelah satu pertanyaan: kolom PROCESSOR sebaiknya `100% GPU`.
+### Pemasangan
+Lihat [`deploy/README.md`](../deploy/README.md). Untuk pengembangan tanpa service: jalankan `ollama serve`,
+`python scripts/10_build_sales_db.py raw work`, lalu `uvicorn api.main:app --port 8000`.
 
-Biarkan FastAPI di `127.0.0.1` (bawaan uvicorn). Aplikasi berjalan di HTTP, jadi buka asisten pemilik dari laptop itu
-sendiri, jangan lewat Wi-Fi yang dipakai pelanggan.
-
-### Uji model (wajib sebelum demo)
+### Hasil uji model (7 Des 2026, GTX 1050 4 GB, `qwen3.5:4b-q4_K_M`, 100% GPU)
 ```bash
 python scripts/11_eval_chatbot.py --out results/chatbot_eval.json
+python scripts/11_eval_chatbot.py --holdout --out results/chatbot_eval_holdout.json
 ```
-34 pertanyaan berbahasa Indonesia: ketepatan pemilihan fungsi (dibandingkan baseline kata kunci) dan waktu respons.
-Belum ada angka resmi karena model belum diuji di perangkat target.
+| Ketepatan pemilihan fungsi | 24 pertanyaan terpisah | 51 kasus penyetelan |
+|---|---|---|
+| **4B, prompt sekarang** | **95,8%** | 98,0% |
+| 2B Q8, prompt sebelumnya | 87,5% | 94,1% |
+| Aturan kata kunci | 62,5% | 78,4% |
+
+Daftar terpisah ditulis sebelum prompt disetel untuk 4B. Perbandingan kuantisasi: `results/quantization_bench.json`.
+
+| Beban (4B) | Hasil |
+|---|---|
+| Satu penanya | data sekitar 3 detik, obrolan 3-7 detik |
+| 3 / 6 / 10 bersamaan | terlama 9 / 21 / 23 detik; pada 10, tiga dijawab jalur cadangan |
+| 6 menit tanpa jeda (2 penanya) | suhu GPU naik ke 90 derajat C tanpa pelambatan (batas 97) |
+
+Kembali ke 2B: ubah `OLLAMA_MODEL` di `deploy/systemd/katendjo-ai.service` menjadi `qwen3.5:2b`, jalankan
+`deploy/install.sh`. Prompt sekarang disetel untuk 4B, jadi jalankan ulang ujinya.
