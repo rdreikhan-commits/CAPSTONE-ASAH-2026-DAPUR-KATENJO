@@ -913,6 +913,9 @@ export function ModuleProdukInventori({
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="text-[11px] text-stone-500">
+                Basic HPP + POMEC 10% + Flex 5% + Svc 5% + Labour 15% + Cup
+              </div>
               <div className="relative flex-1 sm:w-48">
                 <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2" />
                 <input
@@ -922,9 +925,6 @@ export function ModuleProdukInventori({
                   placeholder="Cari resep..."
                   className="w-full pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white"
                 />
-              </div>
-              <div className="text-[11px] text-stone-500">
-                Basic HPP + POMEC 10% + Flex 5% + Svc 5% + Labour 15% + Cup
               </div>
             </div>
           </div>
@@ -1014,9 +1014,6 @@ export function ModuleProdukInventori({
             <span className="text-xs font-bold text-stone-800">
               Riwayat Mutasi Bahan & Etalase ({state.stockLogs.length} transaksi)
             </span>
-            <p className="text-[11px] text-stone-500 mt-0.5">
-              Jejak audit setiap stok masuk, keluar/dimasak, dan susut/waste pada bahan baku maupun etalase.
-            </p>
           </div>
           <div className="px-5 py-2.5 border-b border-stone-100 bg-stone-50/60 flex flex-wrap items-center gap-1.5">
             {(
