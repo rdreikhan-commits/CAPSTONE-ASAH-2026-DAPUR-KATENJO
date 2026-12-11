@@ -419,7 +419,7 @@ export function App() {
       return [
         {
           id: 'stok_kafe',
-          label: 'Stok Kafe (Bahan Baku)',
+          label: 'Stok Kafe',
           icon: Coffee,
           active: activeTab === 'produk_inventori' && produkSubTab === 'stok_kafe',
           onSelect: () => {
