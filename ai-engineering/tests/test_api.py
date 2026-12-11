@@ -84,9 +84,96 @@ def test_api_key_required_when_configured(monkeypatch):
     assert client.get("/health").status_code == 200   # health tetap publik
 
 
+EXPENSE_URL = "/api/v1/expense/classify"
+FINANCE_URL = "/api/v1/finance/narrative"
+
+
+def test_expense_classify_returns_known_account():
+    r = client.post(EXPENSE_URL, json={"desc": "Bayar token listrik bulan ini"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["nama_rek"] == "Beban Listrik, air dan telepon"
+    assert 0.0 < body["confidence"] <= 1.0
+    assert len(body["top3"]) == 3
+    assert abs(sum(t["probability"] for t in body["top3"]) - sum(sorted(
+        [t["probability"] for t in body["top3"]], reverse=True))) < 1e-9
+
+
+@pytest.mark.parametrize("payload", [{"desc": ""}, {"desc": "ab"}, {}])
+def test_expense_classify_invalid_input_422(payload):
+    assert client.post(EXPENSE_URL, json=payload).status_code == 422
+
+
+def test_expense_classify_requires_api_key_when_configured(monkeypatch):
+    import api.main as m
+    monkeypatch.setattr(m, "AI_API_KEY", "rahasia-uji")
+    assert client.post(EXPENSE_URL, json={"desc": "Beli ayam 5kg"}).status_code == 401
+    ok = client.post(EXPENSE_URL, json={"desc": "Beli ayam 5kg"}, headers={"X-API-Key": "rahasia-uji"})
+    assert ok.status_code == 200
+
+
 def test_no_inactive_or_non_menu_items_recommended():
     # Paket Ramadhan tidak dijual >60 hari; ES BATU / ADDITIONAL JUS bukan menu
     for cart in (["PAKET RAMADHAN 1"], ["JUS MANGGA"], ["AYAM GORENG - PEJANTAN", "NASI PUTIH"]):
         names = [x["product_name"] for x in post(cart, 10).json()["recommendations"]]
         assert not any(n.startswith("PAKET RAMADHAN") or n.startswith("ADDITIONAL") or n in {"ES", "ES BATU"}
                        for n in names), names
+
+
+FINANCE_PAYLOAD = {
+    "period_label": "Bulanan",
+    "net_revenue": 10_000_000,
+    "gross_profit": 6_500_000,
+    "gross_margin_pct": 65.0,
+    "net_profit": 1_200_000,
+    "net_margin_pct": 12.0,
+    "total_cash_opex": 3_000_000,
+    "net_operating_cash_flow": 1_500_000,
+    "opex_by_category": {"Operasional & Utilitas": 2_000_000, "Kemasan & Perlengkapan": 1_000_000},
+    "low_stock_count": 0,
+    "low_stock_names": [],
+    "top_seller_name": "Kopi Susu Gula Aren",
+    "top_seller_qty": 42,
+}
+
+
+def test_finance_narrative_bundles_insights():
+    r = client.post(FINANCE_URL, json=FINANCE_PAYLOAD)
+    assert r.status_code == 200
+    body = r.json()
+    ids = [i["id"] for i in body["insights"]]
+    # Diurutkan severity dulu (warning > info > good); semua di sini good/info,
+    # jadi "info" (biggest_opex, top_seller) tampil lebih dulu, lalu "good" dalam urutan asalnya.
+    assert ids == ["biggest_opex", "top_seller", "net_profit", "gross_margin", "cash_flow", "low_stock"]
+    assert "laba bersih" in body["narrative"]
+    assert "Operasional & Utilitas" in body["narrative"]
+    assert body["narrative"].startswith(body["insights"][0]["text"])
+
+
+def test_finance_narrative_flags_loss_and_low_stock():
+    payload = {**FINANCE_PAYLOAD, "net_profit": -500_000, "net_margin_pct": -5.0,
+               "net_operating_cash_flow": -200_000,
+               "low_stock_count": 2, "low_stock_names": ["Ayam Boiler", "Gula Pasir"]}
+    body = client.post(FINANCE_URL, json=payload).json()
+    by_id = {i["id"]: i for i in body["insights"]}
+    assert by_id["net_profit"]["severity"] == "warning"
+    assert by_id["cash_flow"]["severity"] == "warning"
+    assert by_id["low_stock"]["severity"] == "warning"
+    assert "Ayam Boiler" in by_id["low_stock"]["text"]
+    severities = [i["severity"] for i in body["insights"]]
+    first_non_warning = next(i for i, s in enumerate(severities) if s != "warning")
+    assert all(s == "warning" for s in severities[:first_non_warning])
+
+
+@pytest.mark.parametrize("missing_field", ["period_label", "net_revenue", "gross_margin_pct"])
+def test_finance_narrative_invalid_input_422(missing_field):
+    payload = {k: v for k, v in FINANCE_PAYLOAD.items() if k != missing_field}
+    assert client.post(FINANCE_URL, json=payload).status_code == 422
+
+
+def test_finance_narrative_requires_api_key_when_configured(monkeypatch):
+    import api.main as m
+    monkeypatch.setattr(m, "AI_API_KEY", "rahasia-uji")
+    assert client.post(FINANCE_URL, json=FINANCE_PAYLOAD).status_code == 401
+    ok = client.post(FINANCE_URL, json=FINANCE_PAYLOAD, headers={"X-API-Key": "rahasia-uji"})
+    assert ok.status_code == 200

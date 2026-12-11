@@ -23,6 +23,7 @@ import type {
   DepreciationMethod,
   DiningTable,
   Employee,
+  ReservationBooking,
   MenuItem,
   OrderStatus,
   PromoVoucher,
@@ -48,6 +49,8 @@ export function useKatendjoStore() {
   const toastTimer = useRef<number | null>(null);
   const isHydrated = useRef(false);
   const isWriting = useRef(false);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const showToast = useCallback((msg: string, icon = '✅') => {
     setToast({ msg, icon });
@@ -108,15 +111,15 @@ export function useKatendjoStore() {
 
   const commit = useCallback(
     (updater: (prev: AppState) => AppState) => {
-      setState((prev) => {
-        const next = updater(prev);
-        if (isHydrated.current) {
-          void persistState(next);
-        } else {
-          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
-        }
-        return next;
-      });
+      const next = updater(stateRef.current);
+      if (next === stateRef.current) return;
+      stateRef.current = next;
+      setState(next);
+      if (isHydrated.current) {
+        void persistState(next);
+      } else {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
+      }
     },
     [persistState]
   );
@@ -132,13 +135,16 @@ export function useKatendjoStore() {
       channel: 'Mobile Self-Order' | 'POS Walk-in';
       actorName: string;
       actorRole: UserRole;
+      paymentStatus?: 'PAID' | 'UNPAID';
       privacyConsent?: boolean;
       customerId?: string;
       pointsToRedeem?: number;
       useWelcomeDiscount?: boolean;
+      customItems?: Array<{ id: string; name: string; price: number; qty: number }>;
     }) => {
       const itemsList = Object.entries(params.cart).filter(([, qty]) => qty > 0);
-      if (itemsList.length === 0) {
+      const customList = (params.customItems || []).filter((c) => c.qty > 0 && c.name.trim());
+      if (itemsList.length === 0 && customList.length === 0) {
         showToast('Pilih minimal 1 menu terlebih dahulu!', '⚠️');
         return null;
       }
@@ -216,6 +222,11 @@ export function useKatendjoStore() {
           }
         }
 
+        for (const c of customList) {
+          subtotal += c.price * c.qty;
+          orderItems.push({ menuId: c.id, name: c.name.trim(), qty: c.qty, price: c.price });
+        }
+
         const cleanCustomerName = params.customerName.trim() || 'Pelanggan Dapoer Katendjo';
         const existingCust = prev.customers.find(
           (c) =>
@@ -286,19 +297,24 @@ export function useKatendjoStore() {
         const nowLabel = 'Hari ini, Baru saja';
         const nowIso = new Date().toISOString();
 
-        const updatedPromos = prev.promos.map((p) =>
-          promo && p.code === promo.code
-            ? {
-                ...p,
-                usageCount: p.usageCount + 1,
-                totalDiscountGiven: p.totalDiscountGiven + promoDiscount,
-              }
-            : p
-        );
+        const isUnpaid = params.paymentStatus === 'UNPAID';
+        const updatedPromos = isUnpaid
+          ? prev.promos
+          : prev.promos.map((p) =>
+              promo && p.code === promo.code
+                ? {
+                    ...p,
+                    usageCount: p.usageCount + 1,
+                    totalDiscountGiven: p.totalDiscountGiven + promoDiscount,
+                  }
+                : p
+            );
 
         // Customer loyalty update (respect privacy flag: don't store sensitive details)
         const earnedPoints = Math.floor(finalTotal / 1000);
-        const updatedCustomers = existingCust
+        const updatedCustomers = isUnpaid
+          ? prev.customers
+          : existingCust
           ? prev.customers.map((c) =>
               c.id === existingCust.id
                 ? {
@@ -338,11 +354,12 @@ export function useKatendjoStore() {
           table: params.table,
           items: orderItems,
           subtotal,
-          discount,
-          total: finalTotal,
-          promoCode: promo ? promo.code : 'NONE',
-          payment: params.payment,
-          status: (params.channel === 'POS Walk-in' ? 'Diproses' : 'Baru') as OrderStatus,
+          discount: isUnpaid ? 0 : discount,
+          total: isUnpaid ? subtotal : finalTotal,
+          promoCode: !isUnpaid && promo ? promo.code : 'NONE',
+          payment: isUnpaid ? 'Open Bill (Belum Lunas)' : params.payment,
+          paymentStatus: (isUnpaid ? 'UNPAID' : 'PAID') as 'PAID' | 'UNPAID',
+          status: (isUnpaid ? 'Baru' : params.channel === 'POS Walk-in' ? 'Diproses' : 'Baru') as OrderStatus,
           notes: params.notes.trim(),
         };
 
@@ -374,7 +391,9 @@ export function useKatendjoStore() {
           actor: params.actorName,
           role: params.actorRole,
           module: params.channel === 'POS Walk-in' ? 'Transaksi & Pembayaran' : 'Penjualan Online',
-          action: `Transaksi #${orderId} (${formatRupiah(finalTotal)}) memotong ${totalGrams}g stok dapur.`,
+          action: isUnpaid
+            ? `Open Bill #${orderId} (${formatRupiah(subtotal)}) dibuka & memotong ${totalGrams}g stok dapur.`
+            : `Transaksi #${orderId} (${formatRupiah(finalTotal)}) memotong ${totalGrams}g stok dapur.`,
         };
 
         return {
@@ -385,7 +404,7 @@ export function useKatendjoStore() {
           promos: updatedPromos,
           customers: updatedCustomers,
           orders: [newOrder, ...prev.orders],
-          ledger: [newLedger, ...prev.ledger],
+          ledger: isUnpaid ? prev.ledger : [newLedger, ...prev.ledger],
           stockLogs: [newStockLog, ...prev.stockLogs],
           activityLogs: [newActivity, ...prev.activityLogs],
         };
@@ -397,11 +416,563 @@ export function useKatendjoStore() {
       }
       if (createdOrderId) {
         showToast(
-          `Pesanan #${createdOrderId} tersimpan! Stok terpotong ${totalGramsUsed}g & Laba Rugi/Neraca diperbarui.`,
-          '🎉'
+          params.paymentStatus === 'UNPAID'
+            ? `Open Bill #${createdOrderId} dibuka! Pesanan masuk antrean dapur & stok terpotong ${totalGramsUsed}g (bayar di akhir).`
+            : `Pesanan #${createdOrderId} tersimpan! Stok terpotong ${totalGramsUsed}g & Laba Rugi/Neraca diperbarui.`,
+          params.paymentStatus === 'UNPAID' ? '🧾' : '🎉'
         );
       }
       return createdOrderId;
+    },
+    [commit, showToast]
+  );
+
+  const appendOrderItems = useCallback(
+    (params: {
+      orderId: string;
+      cart: Record<string, number>;
+      customItems?: Array<{ id: string; name: string; price: number; qty: number }>;
+      notes?: string;
+      actorName: string;
+      actorRole: UserRole;
+    }): boolean => {
+      const itemsList = Object.entries(params.cart).filter(([, qty]) => qty > 0);
+      const customList = (params.customItems || []).filter((c) => c.qty > 0 && c.name.trim());
+      if (itemsList.length === 0 && customList.length === 0) return false;
+
+      let shortageMsg = '';
+      let updatedTotal = 0;
+      let totalGramsUsed = 0;
+      let success = false;
+
+      commit((prev) => {
+        const targetOrder = prev.orders.find((o) => o.id === params.orderId);
+        if (!targetOrder) return prev;
+
+        const updatedMenus = prev.menus.map((m) => ({ ...m }));
+        const updatedIngredients = prev.ingredients.map((i) => ({ ...i }));
+        const updatedEtalase = prev.etalase.map((e) => ({ ...e }));
+
+        let addedSubtotal = 0;
+        let totalGrams = 0;
+        const gramByIng: Record<string, number> = {};
+        const addedItems: { menuId: string; name: string; qty: number; price: number }[] = [];
+        const etalaseDetailsText: string[] = [];
+
+        for (const [menuId, qty] of itemsList) {
+          const menu = updatedMenus.find((m) => m.id === menuId);
+          if (!menu || !menu.available) continue;
+          const { hpp, totalGram, breakdown } = computeMenuGramAndHPP(menu, updatedIngredients);
+          addedSubtotal += menu.price * qty;
+          menu.soldCount += qty;
+          addedItems.push({ menuId: menu.id, name: menu.name, qty, price: menu.price });
+
+          if (menu.stockMode === 'ETALASE_BATCH') {
+            let et = updatedEtalase.find((e) => e.menuId === menu.id);
+            if (!et) {
+              et = {
+                menuId: menu.id,
+                menuName: menu.name,
+                category: menu.category,
+                cookedQty: 0,
+                soldQty: 0,
+                wasteQty: 0,
+                unitCostHPP: Math.round(hpp),
+                totalCookedCost: 0,
+                totalSoldCost: 0,
+                totalWasteCost: 0,
+                lastCookedAt: 'Hari ini, Baru saja',
+              };
+              updatedEtalase.push(et);
+            }
+            const availEtalase = Math.max(0, et.cookedQty - et.soldQty - et.wasteQty);
+            const fromEtalase = Math.min(availEtalase, qty);
+            const shortfall = qty - fromEtalase;
+
+            if (fromEtalase > 0) {
+              const remVal = Math.max(0, et.totalCookedCost - et.totalSoldCost - et.totalWasteCost);
+              const soldCost =
+                fromEtalase === availEtalase ? remVal : (remVal / availEtalase) * fromEtalase;
+              et.soldQty += fromEtalase;
+              et.totalSoldCost += soldCost;
+              etalaseDetailsText.push(`${menu.name} ${fromEtalase} porsi (Etalase)`);
+            }
+            if (shortfall > 0) {
+              const directCost = hpp * shortfall;
+              et.cookedQty += shortfall;
+              et.soldQty += shortfall;
+              et.totalCookedCost += directCost;
+              et.totalSoldCost += directCost;
+              totalGrams += totalGram * shortfall;
+              for (const b of breakdown) {
+                gramByIng[b.ingId] = (gramByIng[b.ingId] || 0) + b.gram * shortfall;
+              }
+              etalaseDetailsText.push(`${menu.name} ${shortfall} porsi (Masak Langsung)`);
+            }
+          } else {
+            totalGrams += totalGram * qty;
+            for (const b of breakdown) {
+              gramByIng[b.ingId] = (gramByIng[b.ingId] || 0) + b.gram * qty;
+            }
+          }
+        }
+
+        for (const c of customList) {
+          addedSubtotal += c.price * c.qty;
+          addedItems.push({ menuId: c.id, name: c.name.trim(), qty: c.qty, price: c.price });
+        }
+
+        const shortIngs: string[] = [];
+        for (const [ingId, g] of Object.entries(gramByIng)) {
+          const target = updatedIngredients.find((i) => i.id === ingId);
+          if (target) {
+            const avail = getRemainingGram(target);
+            if (g > avail + 1e-6) {
+              shortIngs.push(
+                `${target.name} (butuh ${Math.round(g)}${target.unit}, sisa ${Math.round(avail)}${target.unit})`
+              );
+            }
+          }
+        }
+        if (shortIngs.length > 0) {
+          shortageMsg = `Stok bahan tidak cukup untuk tambahan item: ${shortIngs.slice(0, 3).join(', ')}.`;
+          return prev;
+        }
+
+        const usedDetailsText: string[] = [];
+        for (const [ingId, g] of Object.entries(gramByIng)) {
+          const target = updatedIngredients.find((i) => i.id === ingId);
+          if (target) {
+            target.usedGram = Number((target.usedGram + g).toFixed(2));
+            usedDetailsText.push(`${target.name} ${g}${target.unit}`);
+          }
+        }
+
+        const mergedItems = targetOrder.items.map((it) => ({ ...it }));
+        for (const add of addedItems) {
+          const existing = mergedItems.find((it) => it.menuId === add.menuId);
+          if (existing) {
+            existing.qty += add.qty;
+          } else {
+            mergedItems.push(add);
+          }
+        }
+
+        const newSubtotal = targetOrder.subtotal + addedSubtotal;
+        const newTotal = Math.max(0, newSubtotal - targetOrder.discount);
+        updatedTotal = newTotal;
+        totalGramsUsed = totalGrams;
+        success = true;
+
+        const extraNote = params.notes?.trim();
+        const combinedNotes = extraNote
+          ? targetOrder.notes
+            ? `${targetOrder.notes} | +Tambahan: ${extraNote}`
+            : `Tambahan: ${extraNote}`
+          : targetOrder.notes;
+
+        const nowLabel = 'Hari ini, Baru saja';
+        const nowIso = new Date().toISOString();
+
+        const updatedOrders = prev.orders.map((o) =>
+          o.id === params.orderId
+            ? {
+                ...o,
+                items: mergedItems,
+                subtotal: newSubtotal,
+                total: newTotal,
+                status: 'Baru' as OrderStatus,
+                notes: combinedNotes,
+              }
+            : o
+        );
+
+        const logDetails = [...etalaseDetailsText, ...usedDetailsText].join(', ');
+        const newStockLog = {
+          id: `sl_${Date.now()}`,
+          time: nowLabel,
+          type: 'OUT' as const,
+          title: `Tambahan Open Bill #${params.orderId} (${targetOrder.customer})`,
+          detail: `${logDetails || 'Batch etalase'} (Bahan baru keluar ${Math.round(totalGrams)}g)`,
+        };
+
+        const newActivity = {
+          id: `act_${Date.now()}`,
+          time: nowLabel,
+          actor: params.actorName,
+          role: params.actorRole,
+          module: 'Transaksi & Pembayaran',
+          action: `Tambah item ke Open Bill #${params.orderId} (+${formatRupiah(addedSubtotal)} -> Total ${formatRupiah(newTotal)}).`,
+        };
+
+        return {
+          ...prev,
+          menus: updatedMenus,
+          ingredients: updatedIngredients,
+          etalase: updatedEtalase,
+          orders: updatedOrders,
+          stockLogs: [newStockLog, ...prev.stockLogs],
+          activityLogs: [newActivity, ...prev.activityLogs],
+        };
+      });
+
+      if (shortageMsg) {
+        showToast(shortageMsg, '⚠️');
+        return false;
+      }
+      if (success) {
+        showToast(
+          `Item ditambahkan ke Bill #${params.orderId} (Total ${formatRupiah(updatedTotal)}, stok -${totalGramsUsed}g).`,
+          '➕'
+        );
+      }
+      return success;
+    },
+    [commit, showToast]
+  );
+
+  const settleOrderPayment = useCallback(
+    (params: {
+      orderId: string;
+      payment: string;
+      promoCode?: string;
+      actorName: string;
+      actorRole: UserRole;
+    }): boolean => {
+      let settledTotal = 0;
+      let success = false;
+
+      commit((prev) => {
+        const targetOrder = prev.orders.find((o) => o.id === params.orderId);
+        if (!targetOrder || targetOrder.paymentStatus !== 'UNPAID') return prev;
+
+        const subtotal = targetOrder.subtotal;
+        const promo = params.promoCode
+          ? prev.promos.find(
+              (p) => p.code === params.promoCode && p.active && subtotal >= p.minSpend
+            )
+          : undefined;
+
+        let promoDiscount = 0;
+        if (promo && subtotal > 0) {
+          promoDiscount =
+            promo.type === 'PERCENT'
+              ? Math.round((subtotal * promo.value) / 100)
+              : promo.value;
+          promoDiscount = Math.min(subtotal, promoDiscount);
+        }
+
+        const finalTotal = Math.max(0, subtotal - promoDiscount);
+        settledTotal = finalTotal;
+        success = true;
+
+        const nowLabel = 'Hari ini, Baru saja';
+        const nowIso = new Date().toISOString();
+
+        const updatedPromos = prev.promos.map((p) =>
+          promo && p.code === promo.code
+            ? {
+                ...p,
+                usageCount: p.usageCount + 1,
+                totalDiscountGiven: p.totalDiscountGiven + promoDiscount,
+              }
+            : p
+        );
+
+        const earnedPoints = Math.floor(finalTotal / 1000);
+        const existingCust = prev.customers.find(
+          (c) => c.name.toLowerCase() === targetOrder.customer.toLowerCase()
+        );
+        const updatedCustomers = existingCust
+          ? prev.customers.map((c) =>
+              c.id === existingCust.id
+                ? {
+                    ...c,
+                    visits: c.visits + 1,
+                    totalSpent: c.totalSpent + finalTotal,
+                    loyaltyPoints: c.loyaltyPoints + earnedPoints,
+                    lastVisit: nowLabel,
+                  }
+                : c
+            )
+          : [
+              {
+                id: `cust_${prev.customers.length + 1}`,
+                name: targetOrder.customer,
+                segment: promo?.code === 'MAHASISWA20' ? ('Pelajar/Mahasiswa' as const) : ('Umum' as const),
+                phoneMasked: 'Privasi Terlindungi',
+                visits: 1,
+                totalSpent: finalTotal,
+                loyaltyPoints: earnedPoints,
+                privacyConsent: true,
+                lastVisit: nowLabel,
+              },
+              ...prev.customers,
+            ];
+
+        const updatedOrders = prev.orders.map((o) =>
+          o.id === params.orderId
+            ? {
+                ...o,
+                discount: promoDiscount,
+                total: finalTotal,
+                promoCode: promo ? promo.code : 'NONE',
+                payment: params.payment,
+                paymentStatus: 'PAID' as const,
+              }
+            : o
+        );
+
+        const newLedger = {
+          id: `FIN-${302 + prev.ledger.length}`,
+          time: nowLabel,
+          createdAt: nowIso,
+          period: 'today' as const,
+          type: 'INCOME' as const,
+          category: 'Penjualan Offline',
+          flowGroup: 'OPERASIONAL' as const,
+          desc: `Pelunasan Open Bill #${params.orderId} — ${targetOrder.customer} (${targetOrder.table})`,
+          method: params.payment,
+          amount: finalTotal,
+        };
+
+        const newActivity = {
+          id: `act_${Date.now()}`,
+          time: nowLabel,
+          actor: params.actorName,
+          role: params.actorRole,
+          module: 'Transaksi & Pembayaran',
+          action: `Pelunasan Open Bill #${params.orderId} (${formatRupiah(finalTotal)}) via ${params.payment}.`,
+        };
+
+        return {
+          ...prev,
+          promos: updatedPromos,
+          customers: updatedCustomers,
+          orders: updatedOrders,
+          ledger: [newLedger, ...prev.ledger],
+          activityLogs: [newActivity, ...prev.activityLogs],
+        };
+      });
+
+      if (success) {
+        showToast(
+          `Open Bill #${params.orderId} lunas (${formatRupiah(settledTotal)}) via ${params.payment}! Buku kas diperbarui.`,
+          '✅'
+        );
+      }
+      return success;
+    },
+    [commit, showToast]
+  );
+
+  const restoreStockForItems = (
+    itemsToRestore: { menuId: string; name: string; qty: number }[],
+    updatedMenus: AppState['menus'],
+    updatedIngredients: AppState['ingredients'],
+    updatedEtalase: AppState['etalase']
+  ) => {
+    let totalRestoredGrams = 0;
+    const restoredDetails: string[] = [];
+
+    for (const item of itemsToRestore) {
+      const menu = updatedMenus.find((m) => m.id === item.menuId);
+      if (!menu) continue;
+      menu.soldCount = Math.max(0, menu.soldCount - item.qty);
+      const { hpp, totalGram, breakdown } = computeMenuGramAndHPP(menu, updatedIngredients);
+
+      if (menu.stockMode === 'ETALASE_BATCH') {
+        const et = updatedEtalase.find((e) => e.menuId === menu.id);
+        if (et) {
+          et.soldQty = Math.max(0, et.soldQty - item.qty);
+          et.totalSoldCost = Math.max(0, et.totalSoldCost - Math.round(hpp) * item.qty);
+          restoredDetails.push(`${menu.name} ${item.qty} porsi (Etalase)`);
+          continue;
+        }
+      }
+
+      totalRestoredGrams += totalGram * item.qty;
+      for (const b of breakdown) {
+        const target = updatedIngredients.find((i) => i.id === b.ingId);
+        if (target) {
+          target.usedGram = Math.max(0, Number((target.usedGram - b.gram * item.qty).toFixed(2)));
+        }
+      }
+      restoredDetails.push(`${item.name} ${item.qty}×`);
+    }
+
+    return { totalRestoredGrams, restoredDetails };
+  };
+
+  const adjustOpenBillItem = useCallback(
+    (params: {
+      orderId: string;
+      menuId: string;
+      delta: number;
+      actorName: string;
+      actorRole: UserRole;
+    }): boolean => {
+      if (params.delta === 0) return false;
+      if (params.delta > 0) {
+        return appendOrderItems({
+          orderId: params.orderId,
+          cart: { [params.menuId]: params.delta },
+          actorName: params.actorName,
+          actorRole: params.actorRole,
+        });
+      }
+
+      let blockedMsg = '';
+      let updatedTotal = 0;
+      let restoredGrams = 0;
+      let targetName = '';
+      let success = false;
+
+      commit((prev) => {
+        const targetOrder = prev.orders.find((o) => o.id === params.orderId);
+        if (!targetOrder || targetOrder.paymentStatus !== 'UNPAID') return prev;
+
+        const existingItem = targetOrder.items.find((it) => it.menuId === params.menuId);
+        if (!existingItem) return prev;
+
+        const removeQty = Math.min(existingItem.qty, Math.abs(params.delta));
+        const newQty = existingItem.qty - removeQty;
+        if (newQty === 0 && targetOrder.items.length === 1) {
+          blockedMsg = 'Minimal 1 item di Open Bill. Gunakan tombol Batalkan Bill jika ingin membatalkan seluruh pesanan.';
+          return prev;
+        }
+
+        const updatedMenus = prev.menus.map((m) => ({ ...m }));
+        const updatedIngredients = prev.ingredients.map((i) => ({ ...i }));
+        const updatedEtalase = prev.etalase.map((e) => ({ ...e }));
+
+        const { totalRestoredGrams, restoredDetails } = restoreStockForItems(
+          [{ menuId: existingItem.menuId, name: existingItem.name, qty: removeQty }],
+          updatedMenus,
+          updatedIngredients,
+          updatedEtalase
+        );
+
+        const nextItems = targetOrder.items
+          .map((it) => (it.menuId === params.menuId ? { ...it, qty: newQty } : it))
+          .filter((it) => it.qty > 0);
+        const newSubtotal = nextItems.reduce((sum, it) => sum + it.price * it.qty, 0);
+        const newTotal = Math.max(0, newSubtotal - targetOrder.discount);
+
+        updatedTotal = newTotal;
+        restoredGrams = totalRestoredGrams;
+        targetName = existingItem.name;
+        success = true;
+
+        const nowLabel = 'Hari ini, Baru saja';
+        const updatedOrders = prev.orders.map((o) =>
+          o.id === params.orderId
+            ? { ...o, items: nextItems, subtotal: newSubtotal, total: newTotal }
+            : o
+        );
+
+        const newStockLog = {
+          id: `sl_${Date.now()}`,
+          time: nowLabel,
+          type: 'IN' as const,
+          title: `Koreksi Open Bill #${params.orderId} (${targetOrder.customer})`,
+          detail: `Pengurangan ${restoredDetails.join(', ')} (Stok kembali ${Math.round(totalRestoredGrams)}g)`,
+        };
+
+        const newActivity = {
+          id: `act_${Date.now()}`,
+          time: nowLabel,
+          actor: params.actorName,
+          role: params.actorRole,
+          module: 'Transaksi & Pembayaran',
+          action: `Kurangi ${removeQty}× ${existingItem.name} dari Open Bill #${params.orderId} (Total ${formatRupiah(newTotal)}).`,
+        };
+
+        return {
+          ...prev,
+          menus: updatedMenus,
+          ingredients: updatedIngredients,
+          etalase: updatedEtalase,
+          orders: updatedOrders,
+          stockLogs: [newStockLog, ...prev.stockLogs],
+          activityLogs: [newActivity, ...prev.activityLogs],
+        };
+      });
+
+      if (blockedMsg) {
+        showToast(blockedMsg, '⚠️');
+        return false;
+      }
+      if (success) {
+        showToast(
+          `${targetName} dikurangi dari Bill #${params.orderId} (Total ${formatRupiah(updatedTotal)}, stok +${Math.round(restoredGrams)}g).`,
+          '↩️'
+        );
+      }
+      return success;
+    },
+    [appendOrderItems, commit, showToast]
+  );
+
+  const cancelOpenBill = useCallback(
+    (params: { orderId: string; actorName: string; actorRole: UserRole }): boolean => {
+      let success = false;
+      let restoredGrams = 0;
+
+      commit((prev) => {
+        const targetOrder = prev.orders.find((o) => o.id === params.orderId);
+        if (!targetOrder || targetOrder.paymentStatus !== 'UNPAID') return prev;
+
+        const updatedMenus = prev.menus.map((m) => ({ ...m }));
+        const updatedIngredients = prev.ingredients.map((i) => ({ ...i }));
+        const updatedEtalase = prev.etalase.map((e) => ({ ...e }));
+
+        const { totalRestoredGrams, restoredDetails } = restoreStockForItems(
+          targetOrder.items,
+          updatedMenus,
+          updatedIngredients,
+          updatedEtalase
+        );
+
+        restoredGrams = totalRestoredGrams;
+        success = true;
+        const nowLabel = 'Hari ini, Baru saja';
+
+        const newStockLog = {
+          id: `sl_${Date.now()}`,
+          time: nowLabel,
+          type: 'IN' as const,
+          title: `Pembatalan Open Bill #${params.orderId} (${targetOrder.customer})`,
+          detail: `Retur penuh: ${restoredDetails.join(', ')} (Stok kembali ${Math.round(totalRestoredGrams)}g)`,
+        };
+
+        const newActivity = {
+          id: `act_${Date.now()}`,
+          time: nowLabel,
+          actor: params.actorName,
+          role: params.actorRole,
+          module: 'Transaksi & Pembayaran',
+          action: `Membatalkan Open Bill #${params.orderId} (${formatRupiah(targetOrder.total)}).`,
+        };
+
+        return {
+          ...prev,
+          menus: updatedMenus,
+          ingredients: updatedIngredients,
+          etalase: updatedEtalase,
+          orders: prev.orders.filter((o) => o.id !== params.orderId),
+          stockLogs: [newStockLog, ...prev.stockLogs],
+          activityLogs: [newActivity, ...prev.activityLogs],
+        };
+      });
+
+      if (success) {
+        showToast(
+          `Open Bill #${params.orderId} dibatalkan & stok kembali +${Math.round(restoredGrams)}g.`,
+          '🗑️'
+        );
+      }
+      return success;
     },
     [commit, showToast]
   );
@@ -944,6 +1515,51 @@ export function useKatendjoStore() {
     [commit, showToast]
   );
 
+  const addSupplier = useCallback(
+    (
+      sup: {
+        name: string;
+        category: string;
+        contact: string;
+        paymentTerm: string;
+      },
+      actorName: string,
+      actorRole: UserRole
+    ) => {
+      if (!sup.name.trim()) return;
+      commit((prev) => {
+        const nextNum = prev.suppliers.length + 1;
+        const newSup = {
+          id: `sup_${Date.now()}`,
+          code: `SUP-0${nextNum}`,
+          name: sup.name.trim(),
+          category: sup.category.trim() || 'Bahan Baku Umum',
+          contact: sup.contact.trim() || '-',
+          paymentTerm: sup.paymentTerm.trim() || 'Tunai / Tempo 7 Hari',
+          totalPurchased: 0,
+          outstandingDebt: 0,
+        };
+        return {
+          ...prev,
+          suppliers: [newSup, ...prev.suppliers],
+          activityLogs: [
+            {
+              id: `act_${Date.now()}`,
+              time: 'Hari ini, Baru saja',
+              actor: actorName,
+              role: actorRole,
+              module: 'Pelanggan & Supplier',
+              action: `Menambahkan supplier baru: ${newSup.name} (${newSup.category}).`,
+            },
+            ...prev.activityLogs,
+          ],
+        };
+      });
+      showToast(`Supplier "${sup.name.trim()}" berhasil ditambahkan.`, '🚚');
+    },
+    [commit, showToast]
+  );
+
   const paySupplierDebt = useCallback(
     (supplierId: string, amount: number, method: string, actorName: string, actorRole: UserRole) => {
       commit((prev) => {
@@ -1225,8 +1841,9 @@ export function useKatendjoStore() {
       status: AttendanceRecord['status'],
       note: string,
       actorName: string,
-      actorRole: UserRole
-    ) => {
+      actorRole: UserRole,
+      options?: { pin?: string; isOwnerOverride?: boolean }
+    ): boolean => {
       const now = new Date();
       const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
         now.getDate()
@@ -1234,11 +1851,63 @@ export function useKatendjoStore() {
       const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
         now.getMinutes()
       ).padStart(2, '0')}`;
+
       let empName = empId;
+      let finalStatus: AttendanceRecord['status'] = status;
+      let errorMsg = '';
+      let recorded = false;
+
       commit((prev) => {
         const emp = prev.employees.find((e) => e.id === empId);
-        if (!emp) return prev;
+        if (!emp) {
+          errorMsg = 'Data pegawai tidak ditemukan.';
+          return prev;
+        }
         empName = emp.name;
+
+        const isOwnerOverride = Boolean(options?.isOwnerOverride && actorRole === 'PEMILIK');
+        if (!isOwnerOverride) {
+          const expectedPin = (emp.pin || '1234').trim();
+          if ((options?.pin || '').trim() !== expectedPin) {
+            errorMsg = `PIN salah untuk ${emp.name}. Absensi ditolak demi mencegah manipulasi.`;
+            return prev;
+          }
+          if (status === 'Alpha') {
+            errorMsg = 'Status Alpha hanya dapat dicatat oleh Pemilik.';
+            return prev;
+          }
+        }
+
+        const alreadyToday = (prev.attendances || []).find(
+          (a) => a.employeeId === emp.id && a.date === dateStr
+        );
+        if (alreadyToday) {
+          errorMsg = `${emp.name} sudah absen hari ini pukul ${alreadyToday.checkIn} (${alreadyToday.status}).`;
+          return prev;
+        }
+
+        if ((status === 'Izin' || status === 'Sakit') && !note.trim()) {
+          errorMsg = `Mohon isi alasan singkat di catatan untuk status ${status}.`;
+          return prev;
+        }
+
+        let autoLateNote = '';
+        if (status === 'Hadir' || status === 'Terlambat') {
+          const shiftMatch = emp.shift.match(/(\d{2}):(\d{2})/);
+          if (shiftMatch && !isOwnerOverride) {
+            const startMins = Number(shiftMatch[1]) * 60 + Number(shiftMatch[2]);
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const diffMins = nowMins - startMins;
+            if (diffMins > 15) {
+              finalStatus = 'Terlambat';
+              autoLateNote = `Terlambat +${diffMins} mnt dari jadwal ${shiftMatch[1]}:${shiftMatch[2]}`;
+            } else {
+              finalStatus = 'Hadir';
+            }
+          }
+        }
+
+        const combinedNote = [autoLateNote, note.trim()].filter(Boolean).join(' · ') || undefined;
         const totalTasks = emp.jobDesk?.length || 0;
         const newAtt: AttendanceRecord = {
           id: `att_${Date.now()}`,
@@ -1247,11 +1916,12 @@ export function useKatendjoStore() {
           roleLabel: emp.roleLabel,
           date: dateStr,
           checkIn: timeStr,
-          status,
-          note: note.trim() || undefined,
+          status: finalStatus,
+          note: combinedNote,
           tasksDone: 0,
           tasksTotal: totalTasks,
         };
+        recorded = true;
         return {
           ...prev,
           attendances: [newAtt, ...(prev.attendances || [])],
@@ -1262,30 +1932,81 @@ export function useKatendjoStore() {
               actor: actorName,
               role: actorRole,
               module: 'Pegawai & Absensi',
-              action: `Absensi ${status} dicatat untuk ${emp.name} (${emp.roleLabel}) pukul ${timeStr}.`,
+              action: `Absensi ${finalStatus} untuk ${emp.name} pukul ${timeStr} (${isOwnerOverride ? 'Input Pemilik' : 'Terverifikasi PIN'}).`,
             },
             ...prev.activityLogs,
           ],
         };
       });
-      showToast(`Absensi ${status} untuk "${empName}" tercatat pukul ${timeStr}.`);
+
+      if (errorMsg) {
+        showToast(errorMsg, '⚠️');
+        return false;
+      }
+      if (recorded) {
+        showToast(`Absensi ${finalStatus} untuk "${empName}" tercatat pukul ${timeStr}.`, '✅');
+      }
+      return recorded;
     },
     [commit, showToast]
   );
 
   const clockOutEmployee = useCallback(
-    (attendanceId: string) => {
+    (
+      attendanceId: string,
+      options?: { pin?: string; isOwnerOverride?: boolean; actorName?: string; actorRole?: UserRole }
+    ): boolean => {
       const now = new Date();
       const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
         now.getMinutes()
       ).padStart(2, '0')}`;
-      commit((prev) => ({
-        ...prev,
-        attendances: (prev.attendances || []).map((a) =>
-          a.id === attendanceId ? { ...a, checkOut: timeStr } : a
-        ),
-      }));
-      showToast(`Jam pulang (Check-Out) tercatat pukul ${timeStr}.`);
+      let errorMsg = '';
+      let empName = '';
+      let success = false;
+
+      commit((prev) => {
+        const targetAtt = (prev.attendances || []).find((a) => a.id === attendanceId);
+        if (!targetAtt || targetAtt.checkOut) return prev;
+        const emp = prev.employees.find((e) => e.id === targetAtt.employeeId);
+        empName = targetAtt.employeeName;
+
+        const isOwnerOverride = Boolean(options?.isOwnerOverride && options?.actorRole === 'PEMILIK');
+        if (!isOwnerOverride && emp) {
+          const expectedPin = (emp.pin || '1234').trim();
+          if ((options?.pin || '').trim() !== expectedPin) {
+            errorMsg = `PIN salah untuk Check-Out ${emp.name}.`;
+            return prev;
+          }
+        }
+
+        success = true;
+        return {
+          ...prev,
+          attendances: (prev.attendances || []).map((a) =>
+            a.id === attendanceId ? { ...a, checkOut: timeStr } : a
+          ),
+          activityLogs: [
+            {
+              id: `act_${Date.now()}`,
+              time: `Hari ini, ${timeStr}`,
+              actor: options?.actorName || empName,
+              role: options?.actorRole || 'KASIR',
+              module: 'Pegawai & Absensi',
+              action: `Check-Out ${empName} tercatat pukul ${timeStr}.`,
+            },
+            ...prev.activityLogs,
+          ],
+        };
+      });
+
+      if (errorMsg) {
+        showToast(errorMsg, '⚠️');
+        return false;
+      }
+      if (success) {
+        showToast(`Jam pulang ${empName} tercatat pukul ${timeStr}.`, '👋');
+      }
+      return success;
     },
     [commit, showToast]
   );
@@ -1300,6 +2021,90 @@ export function useKatendjoStore() {
       }));
     },
     [commit]
+  );
+
+  const addReservation = useCallback(
+    (
+      booking: Omit<ReservationBooking, 'id' | 'createdAt'>,
+      actorName: string,
+      actorRole: UserRole
+    ) => {
+      const id = `RSV-${Date.now().toString().slice(-4)}`;
+      commit((prev) => {
+        const nextBooking: ReservationBooking = {
+          ...booking,
+          id,
+          createdAt: new Date().toISOString(),
+        };
+        const dpLedger =
+          booking.dpAmount > 0
+            ? [
+                {
+                  id: `FIN-${320 + prev.ledger.length}`,
+                  time: 'Hari ini, Baru saja',
+                  createdAt: new Date().toISOString(),
+                  period: 'today' as const,
+                  category: booking.type === 'Catering / Paket Acara' ? 'DP Catering' : 'DP Reservasi Meja',
+                  flowGroup: 'OPERASIONAL' as const,
+                  desc: `DP ${booking.type} #${id} — ${booking.customerName} (${booking.eventName})`,
+                  method: 'Transfer Bank',
+                  type: 'INCOME' as const,
+                  amount: booking.dpAmount,
+                },
+                ...prev.ledger,
+              ]
+            : prev.ledger;
+
+        return {
+          ...prev,
+          reservations: [nextBooking, ...(prev.reservations || [])],
+          ledger: dpLedger,
+          activityLogs: [
+            {
+              id: `act_${Date.now()}`,
+              time: 'Hari ini, Baru saja',
+              actor: actorName,
+              role: actorRole,
+              module: 'Reservasi & Catering',
+              action: `Booking #${id} (${booking.type}) untuk ${booking.eventName} (${booking.paxCount} pax) pada ${booking.eventDate}.`,
+            },
+            ...prev.activityLogs,
+          ],
+        };
+      });
+      showToast(`${booking.type} #${id} atas nama "${booking.customerName}" tersimpan.`, '📅');
+      return id;
+    },
+    [commit, showToast]
+  );
+
+  const updateReservationStatus = useCallback(
+    (
+      reservationId: string,
+      status: ReservationBooking['status'],
+      actorName: string,
+      actorRole: UserRole
+    ) => {
+      commit((prev) => ({
+        ...prev,
+        reservations: (prev.reservations || []).map((r) =>
+          r.id === reservationId ? { ...r, status } : r
+        ),
+        activityLogs: [
+          {
+            id: `act_${Date.now()}`,
+            time: 'Hari ini, Baru saja',
+            actor: actorName,
+            role: actorRole,
+            module: 'Reservasi & Catering',
+            action: `Status booking #${reservationId} diubah menjadi ${status}.`,
+          },
+          ...prev.activityLogs,
+        ],
+      }));
+      showToast(`Status reservasi #${reservationId} → ${status}.`);
+    },
+    [commit, showToast]
   );
 
   const updateSettings = useCallback(
@@ -1432,6 +2237,10 @@ export function useKatendjoStore() {
     toast,
     showToast,
     submitOrder,
+    appendOrderItems,
+    adjustOpenBillItem,
+    cancelOpenBill,
+    settleOrderPayment,
     updateOrderStatus,
     toggleMenuAvailability,
     addMenu,
@@ -1441,6 +2250,7 @@ export function useKatendjoStore() {
     updateMenuImage,
     restockIngredient,
     recordOpnameWaste,
+    addSupplier,
     paySupplierDebt,
     addLedgerEntry,
     addFixedAsset,
@@ -1455,6 +2265,8 @@ export function useKatendjoStore() {
     clockOutEmployee,
     updateAttendanceTasks,
     registerCustomerAccount,
+    addReservation,
+    updateReservationStatus,
     addTable,
     removeTable,
     updateSettings,

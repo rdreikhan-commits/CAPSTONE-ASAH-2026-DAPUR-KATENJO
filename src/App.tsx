@@ -1,6 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeftRight,
+  Award,
+  BookOpen,
+  BookText,
+  CalendarDays,
   ChefHat,
+  ChevronDown,
+  ClipboardCheck,
+  ClipboardList,
+  Coffee,
   CreditCard,
   ExternalLink,
   FileSpreadsheet,
@@ -10,12 +19,17 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Monitor,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
   Tag,
+  Truck,
+  UserCheck,
   Users,
+  Utensils,
+  Wallet,
   X,
 } from 'lucide-react';
 import { MobileCustomerApp } from './components/MobileCustomerApp';
@@ -216,6 +230,22 @@ export function App() {
   const [activeTab, setActiveTab] = useState<AdminModuleKey>(
     () => loadStaffSession()?.activeTab || 'dasbor'
   );
+  const [produkSubTab, setProdukSubTab] = useState<
+    'stok_kafe' | 'stok_resto' | 'katalog' | 'resep' | 'mutasi'
+  >('stok_kafe');
+  const [pelangganSubTab, setPelangganSubTab] = useState<'pelanggan' | 'supplier'>('pelanggan');
+  const [transaksiSubTab, setTransaksiSubTab] = useState<
+    'antrean' | 'pos' | 'pengeluaran' | 'shift' | 'reservasi'
+  >('pos');
+  const [laporanSubTab, setLaporanSubTab] = useState<
+    'laba_neraca' | 'arus_kas' | 'buku_kas' | 'aset'
+  >('laba_neraca');
+  const [pegawaiSubTab, setPegawaiSubTab] = useState<
+    'accounts' | 'attendance' | 'jobdesk' | 'kpi'
+  >('accounts');
+  const [expandedMenu, setExpandedMenu] = useState<AdminModuleKey | null>(
+    () => loadStaffSession()?.activeTab || 'dasbor'
+  );
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [sidebarHidden, setSidebarHidden] = useState(false);
 
@@ -324,6 +354,251 @@ export function App() {
     );
   }
 
+  const activeRsvCount = (state.reservations || []).filter(
+    (r) => r.status !== 'Selesai' && r.status !== 'Batal'
+  ).length;
+
+  const getSubMenusForModule = (
+    key: AdminModuleKey
+  ): Array<{
+    id: string;
+    label: string;
+    icon: typeof ClipboardList;
+    active: boolean;
+    badge?: number;
+    onSelect: () => void;
+  }> => {
+    if (key === 'produk_inventori') {
+      return [
+        {
+          id: 'stok_kafe',
+          label: 'Stok Kafe (Bahan Baku)',
+          icon: Coffee,
+          active: activeTab === 'produk_inventori' && produkSubTab === 'stok_kafe',
+          onSelect: () => {
+            setActiveTab('produk_inventori');
+            setProdukSubTab('stok_kafe');
+          },
+        },
+        {
+          id: 'stok_resto',
+          label: 'Stok Resto & Etalase',
+          icon: ChefHat,
+          active: activeTab === 'produk_inventori' && produkSubTab === 'stok_resto',
+          onSelect: () => {
+            setActiveTab('produk_inventori');
+            setProdukSubTab('stok_resto');
+          },
+        },
+        {
+          id: 'katalog',
+          label: 'Katalog Menu',
+          icon: Utensils,
+          active: activeTab === 'produk_inventori' && produkSubTab === 'katalog',
+          onSelect: () => {
+            setActiveTab('produk_inventori');
+            setProdukSubTab('katalog');
+          },
+        },
+        {
+          id: 'resep',
+          label: 'Resep & HPP',
+          icon: BookOpen,
+          active: activeTab === 'produk_inventori' && produkSubTab === 'resep',
+          onSelect: () => {
+            setActiveTab('produk_inventori');
+            setProdukSubTab('resep');
+          },
+        },
+        {
+          id: 'mutasi',
+          label: 'Riwayat Mutasi',
+          icon: ClipboardCheck,
+          active: activeTab === 'produk_inventori' && produkSubTab === 'mutasi',
+          onSelect: () => {
+            setActiveTab('produk_inventori');
+            setProdukSubTab('mutasi');
+          },
+        },
+      ];
+    }
+    if (key === 'pelanggan_supplier') {
+      return [
+        {
+          id: 'pelanggan',
+          label: 'Pelanggan Tetap',
+          icon: Users,
+          badge: state.customers.length,
+          active: activeTab === 'pelanggan_supplier' && pelangganSubTab === 'pelanggan',
+          onSelect: () => {
+            setActiveTab('pelanggan_supplier');
+            setPelangganSubTab('pelanggan');
+          },
+        },
+        {
+          id: 'supplier',
+          label: 'Supplier & Pembelian',
+          icon: Truck,
+          badge: state.suppliers.length,
+          active: activeTab === 'pelanggan_supplier' && pelangganSubTab === 'supplier',
+          onSelect: () => {
+            setActiveTab('pelanggan_supplier');
+            setPelangganSubTab('supplier');
+          },
+        },
+      ];
+    }
+    if (key === 'transaksi') {
+      return [
+        {
+          id: 'antrean',
+          label: 'Antrean Dapur',
+          icon: ClipboardList,
+          badge: pendingOrdersCount,
+          active: activeTab === 'transaksi' && transaksiSubTab === 'antrean',
+          onSelect: () => {
+            setActiveTab('transaksi');
+            setTransaksiSubTab('antrean');
+          },
+        },
+        ...(activeRole === 'PEMILIK' || activeRole === 'KASIR'
+          ? [
+              {
+                id: 'pos',
+                label: 'Kasir POS',
+                icon: Monitor,
+                active: activeTab === 'transaksi' && transaksiSubTab === 'pos',
+                onSelect: () => {
+                  setActiveTab('transaksi');
+                  setTransaksiSubTab('pos');
+                },
+              },
+              {
+                id: 'pengeluaran',
+                label: 'Pengeluaran Kasir',
+                icon: Wallet,
+                active: activeTab === 'transaksi' && transaksiSubTab === 'pengeluaran',
+                onSelect: () => {
+                  setActiveTab('transaksi');
+                  setTransaksiSubTab('pengeluaran');
+                },
+              },
+              {
+                id: 'shift',
+                label: 'Rekonsiliasi Shift',
+                icon: CreditCard,
+                active: activeTab === 'transaksi' && transaksiSubTab === 'shift',
+                onSelect: () => {
+                  setActiveTab('transaksi');
+                  setTransaksiSubTab('shift');
+                },
+              },
+            ]
+          : []),
+        {
+          id: 'reservasi',
+          label: 'Reservasi & Catering',
+          icon: CalendarDays,
+          badge: activeRsvCount,
+          active: activeTab === 'transaksi' && transaksiSubTab === 'reservasi',
+          onSelect: () => {
+            setActiveTab('transaksi');
+            setTransaksiSubTab('reservasi');
+          },
+        },
+      ];
+    }
+    if (key === 'laporan') {
+      return [
+        {
+          id: 'laba_neraca',
+          label: 'Laba Rugi & Neraca',
+          icon: FileSpreadsheet,
+          active: activeTab === 'laporan' && laporanSubTab === 'laba_neraca',
+          onSelect: () => {
+            setActiveTab('laporan');
+            setLaporanSubTab('laba_neraca');
+          },
+        },
+        {
+          id: 'arus_kas',
+          label: 'Arus Kas',
+          icon: ArrowLeftRight,
+          active: activeTab === 'laporan' && laporanSubTab === 'arus_kas',
+          onSelect: () => {
+            setActiveTab('laporan');
+            setLaporanSubTab('arus_kas');
+          },
+        },
+        {
+          id: 'buku_kas',
+          label: 'Buku Kas',
+          icon: BookText,
+          active: activeTab === 'laporan' && laporanSubTab === 'buku_kas',
+          onSelect: () => {
+            setActiveTab('laporan');
+            setLaporanSubTab('buku_kas');
+          },
+        },
+        {
+          id: 'aset',
+          label: 'Aset & Penyusutan',
+          icon: Landmark,
+          active: activeTab === 'laporan' && laporanSubTab === 'aset',
+          onSelect: () => {
+            setActiveTab('laporan');
+            setLaporanSubTab('aset');
+          },
+        },
+      ];
+    }
+    if (key === 'pegawai') {
+      return [
+        {
+          id: 'accounts',
+          label: 'Akun, Jadwal & Shift',
+          icon: Users,
+          active: activeTab === 'pegawai' && pegawaiSubTab === 'accounts',
+          onSelect: () => {
+            setActiveTab('pegawai');
+            setPegawaiSubTab('accounts');
+          },
+        },
+        {
+          id: 'attendance',
+          label: 'Absensi Harian',
+          icon: UserCheck,
+          active: activeTab === 'pegawai' && pegawaiSubTab === 'attendance',
+          onSelect: () => {
+            setActiveTab('pegawai');
+            setPegawaiSubTab('attendance');
+          },
+        },
+        {
+          id: 'jobdesk',
+          label: 'Job Desk & Tugas',
+          icon: ClipboardList,
+          active: activeTab === 'pegawai' && pegawaiSubTab === 'jobdesk',
+          onSelect: () => {
+            setActiveTab('pegawai');
+            setPegawaiSubTab('jobdesk');
+          },
+        },
+        {
+          id: 'kpi',
+          label: 'KPI Karyawan',
+          icon: Award,
+          active: activeTab === 'pegawai' && pegawaiSubTab === 'kpi',
+          onSelect: () => {
+            setActiveTab('pegawai');
+            setPegawaiSubTab('kpi');
+          },
+        },
+      ];
+    }
+    return [];
+  };
+
   return (
     <div className="min-h-screen flex bg-[#F4F7F6] text-slate-800">
       {/* Sidebar (dapat disembunyikan agar tampilan lega di zoom 150%) */}
@@ -332,7 +607,7 @@ export function App() {
         <div className="space-y-6 overflow-y-auto no-scrollbar">
           <div className="flex items-center gap-3 px-2 pt-1">
             <img
-              src="/logo-katendjo.jpg"
+              src="/logo-dapoer-katendjo.png"
               alt="Logo Dapoer Katendjo"
               className="w-10 h-10 rounded-xl object-cover border border-emerald-400/50 shrink-0 shadow-sm"
             />
@@ -350,31 +625,86 @@ export function App() {
             {ADMIN_MODULES.filter((mod) => mod.allowedRoles.includes(activeRole)).map((mod) => {
               const Icon = mod.icon;
               const isActive = activeTab === mod.key;
+              const subMenus = getSubMenusForModule(mod.key);
+              const isExpanded = expandedMenu === mod.key;
+
               return (
-                <button
-                  key={mod.key}
-                  type="button"
-                  onClick={() => setActiveTab(mod.key)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition ${
-                    isActive
-                      ? 'bg-[#109E62] text-white font-semibold shadow-sm'
-                      : 'text-emerald-100/80 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5 truncate">
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{mod.label}</span>
-                  </span>
-                  {mod.key === 'produk_inventori' && lowStockCount > 0 ? (
-                    <span className="bg-red-500 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-full">
-                      {lowStockCount}
+                <div key={mod.key} className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (subMenus.length > 0) {
+                        if (activeTab !== mod.key) {
+                          setActiveTab(mod.key);
+                          setExpandedMenu(mod.key);
+                        } else {
+                          setExpandedMenu((prev) => (prev === mod.key ? null : mod.key));
+                        }
+                      } else {
+                        setActiveTab(mod.key);
+                        setExpandedMenu(null);
+                      }
+                    }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition ${
+                      isActive
+                        ? 'bg-[#109E62] text-white font-semibold shadow-sm'
+                        : 'text-emerald-100/80 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{mod.label}</span>
                     </span>
-                  ) : mod.key === 'transaksi' && pendingOrdersCount > 0 ? (
-                    <span className="bg-emerald-300 text-emerald-950 font-bold text-[10px] px-1.5 py-0.5 rounded-full">
-                      {pendingOrdersCount}
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      {mod.key === 'produk_inventori' && lowStockCount > 0 ? (
+                        <span className="bg-red-500 text-white font-bold text-[10px] px-1.5 py-0.5 rounded-full">
+                          {lowStockCount}
+                        </span>
+                      ) : mod.key === 'transaksi' && pendingOrdersCount > 0 ? (
+                        <span className="bg-emerald-300 text-emerald-950 font-bold text-[10px] px-1.5 py-0.5 rounded-full">
+                          {pendingOrdersCount}
+                        </span>
+                      ) : null}
+                      {subMenus.length > 0 && (
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform ${
+                            isExpanded ? 'rotate-180' : ''
+                          }`}
+                        />
+                      )}
                     </span>
-                  ) : null}
-                </button>
+                  </button>
+
+                  {subMenus.length > 0 && isExpanded && (
+                    <div className="pl-3 space-y-0.5 border-l border-white/15 ml-4">
+                      {subMenus.map((sub) => {
+                        const SubIcon = sub.icon;
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={sub.onSelect}
+                            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[11px] transition ${
+                              sub.active
+                                ? 'bg-white/20 text-white font-semibold'
+                                : 'text-emerald-100/75 hover:bg-white/10 hover:text-white'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2 truncate">
+                              <SubIcon className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{sub.label}</span>
+                            </span>
+                            {typeof sub.badge === 'number' && sub.badge > 0 && (
+                              <span className="bg-white/20 text-white font-bold text-[10px] px-1.5 py-0.2 rounded-full tabular-nums">
+                                {sub.badge}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </nav>
@@ -410,7 +740,7 @@ export function App() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <img
-                    src="/logo-katendjo.jpg"
+                    src="/logo-dapoer-katendjo.png"
                     alt="Logo Dapoer Katendjo"
                     className="w-7 h-7 rounded-lg object-cover border border-emerald-500/40"
                   />
@@ -428,23 +758,70 @@ export function App() {
                 {ADMIN_MODULES.filter((mod) => mod.allowedRoles.includes(activeRole)).map((mod) => {
                   const Icon = mod.icon;
                   const isActive = activeTab === mod.key;
+                  const subMenus = getSubMenusForModule(mod.key);
+                  const isExpanded = expandedMenu === mod.key;
                   return (
-                    <button
-                      key={mod.key}
-                      type="button"
-                      onClick={() => {
-                        setActiveTab(mod.key);
-                        setMobileDrawerOpen(false);
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition ${
-                        isActive
-                          ? 'bg-emerald-600 text-white font-semibold'
-                          : 'text-stone-300 hover:bg-stone-800'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span>{mod.label}</span>
-                    </button>
+                    <div key={mod.key} className="space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (subMenus.length > 0) {
+                            if (activeTab !== mod.key) {
+                              setActiveTab(mod.key);
+                              setExpandedMenu(mod.key);
+                            } else {
+                              setExpandedMenu((prev) => (prev === mod.key ? null : mod.key));
+                            }
+                          } else {
+                            setActiveTab(mod.key);
+                            setExpandedMenu(null);
+                            setMobileDrawerOpen(false);
+                          }
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl transition ${
+                          isActive
+                            ? 'bg-emerald-600 text-white font-semibold'
+                            : 'text-stone-300 hover:bg-stone-800'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Icon className="w-4 h-4" />
+                          <span>{mod.label}</span>
+                        </span>
+                        {subMenus.length > 0 && (
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 transition-transform ${
+                              isExpanded ? 'rotate-180' : ''
+                            }`}
+                          />
+                        )}
+                      </button>
+                      {subMenus.length > 0 && isExpanded && (
+                        <div className="pl-3 space-y-0.5 border-l border-stone-700 ml-3.5">
+                          {subMenus.map((sub) => {
+                            const SubIcon = sub.icon;
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                onClick={() => {
+                                  sub.onSelect();
+                                  setMobileDrawerOpen(false);
+                                }}
+                                className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] transition ${
+                                  sub.active
+                                    ? 'bg-emerald-700/60 text-white font-semibold'
+                                    : 'text-stone-400 hover:bg-stone-800 hover:text-white'
+                                }`}
+                              >
+                                <SubIcon className="w-3.5 h-3.5" />
+                                <span>{sub.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </nav>
@@ -554,6 +931,8 @@ export function App() {
           {activeTab === 'produk_inventori' && (
             <ModuleProdukInventori
               state={state}
+              activeSubTab={produkSubTab}
+              onChangeSubTab={setProdukSubTab}
               onToggleMenu={(id) =>
                 store.toggleMenuAvailability(id, activeActorName, activeRole)
               }
@@ -588,6 +967,9 @@ export function App() {
           {activeTab === 'pelanggan_supplier' && (
             <ModulePelangganSupplier
               state={state}
+              activeSubTab={pelangganSubTab}
+              onChangeSubTab={setPelangganSubTab}
+              onAddSupplier={(sup) => store.addSupplier(sup, activeActorName, activeRole)}
               onPayDebt={(supId, amt, method) =>
                 store.paySupplierDebt(supId, amt, method, activeActorName, activeRole)
               }
@@ -599,13 +981,23 @@ export function App() {
               state={state}
               role={activeRole}
               actorName={activeActorName}
+              activeSubTab={transaksiSubTab}
+              onChangeSubTab={setTransaksiSubTab}
               onUpdateOrderStatus={(id, st) =>
                 store.updateOrderStatus(id, st, activeActorName, activeRole)
               }
               onSubmitPosOrder={store.submitOrder}
+              onAppendOrderItems={store.appendOrderItems}
+              onAdjustOpenBillItem={store.adjustOpenBillItem}
+              onCancelOpenBill={store.cancelOpenBill}
+              onSettleOrder={store.settleOrderPayment}
               onAddShiftReconciliation={store.addShiftReconciliation}
               onAddCashExpense={(e) =>
                 store.addLedgerEntry(e, activeActorName, activeRole)
+              }
+              onAddReservation={(b) => store.addReservation(b, activeActorName, activeRole)}
+              onUpdateReservationStatus={(id, st) =>
+                store.updateReservationStatus(id, st, activeActorName, activeRole)
               }
             />
           )}
@@ -613,6 +1005,8 @@ export function App() {
           {activeTab === 'laporan' && (
             <ModuleLaporanKeuangan
               state={state}
+              activeSubTab={laporanSubTab}
+              onChangeSubTab={setLaporanSubTab}
               onAddLedgerEntry={(e) =>
                 store.addLedgerEntry(e, activeActorName, activeRole)
               }
@@ -641,15 +1035,23 @@ export function App() {
               state={state}
               activeRole={activeRole}
               activeEmployeeId={activeEmployeeId}
+              activeSubTab={pegawaiSubTab}
+              onChangeSubTab={setPegawaiSubTab}
               onSwitchRole={handleRoleChange}
               onSwitchEmployeeAccount={handleSwitchEmployeeAccount}
               onAddEmployee={store.addEmployee}
               onUpdateEmployee={store.updateEmployee}
               onToggleEmployeeStatus={store.toggleEmployeeStatus}
-              onClockIn={(empId, status, note) =>
-                store.clockInEmployee(empId, status, note, activeActorName, activeRole)
+              onClockIn={(empId, status, note, options) =>
+                store.clockInEmployee(empId, status, note, activeActorName, activeRole, options)
               }
-              onClockOut={store.clockOutEmployee}
+              onClockOut={(attendanceId, options) =>
+                store.clockOutEmployee(attendanceId, {
+                  ...options,
+                  actorName: activeActorName,
+                  actorRole: activeRole,
+                })
+              }
               onUpdateAttendanceTasks={store.updateAttendanceTasks}
             />
           )}

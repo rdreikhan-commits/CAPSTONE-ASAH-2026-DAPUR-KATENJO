@@ -44,7 +44,7 @@ export function StaffLoginPage({
         <div className="bg-gradient-to-br from-stone-900 via-emerald-950 to-emerald-900 text-white p-6">
           <div className="flex items-center gap-3">
             <img
-              src="/logo-katendjo.jpg"
+              src="/logo-dapoer-katendjo.png"
               alt="Logo Dapoer Katendjo"
               className="w-12 h-12 rounded-xl object-cover border border-emerald-400/50 shrink-0"
             />
