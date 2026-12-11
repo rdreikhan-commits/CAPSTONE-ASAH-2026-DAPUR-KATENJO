@@ -317,16 +317,13 @@ export function App() {
 
   if (forcedSurface === 'order') {
     return (
-      <>
-        <MobileCustomerApp
-          state={state}
-          selectedTablePreset={mobileTablePreset}
-          onSubmitOrder={store.submitOrder}
-          onRegisterCustomer={store.registerCustomerAccount}
-          onOpenAdmin={() => navigateSurface(isStaffAuthenticated ? 'admin' : 'login')}
-        />
-        <ToastViewport toast={toast} position="bottom-bar" />
-      </>
+      <MobileCustomerApp
+        state={state}
+        selectedTablePreset={mobileTablePreset}
+        onSubmitOrder={store.submitOrder}
+        onRegisterCustomer={store.registerCustomerAccount}
+        onOpenAdmin={() => navigateSurface(isStaffAuthenticated ? 'admin' : 'login')}
+      />
     );
   }
 

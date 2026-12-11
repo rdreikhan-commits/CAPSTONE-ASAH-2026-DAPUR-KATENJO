@@ -6102,8 +6102,9 @@
       "minSpend": 20000,
       "usageCount": 28,
       "totalDiscountGiven": 134800,
-      "active": false,
-      "targetSegment": "Pelajar & Mahasiswa"
+      "active": true,
+      "targetSegment": "Pelajar & Mahasiswa",
+      "bannerImage": "/images/promo-ayam-madu.jpg"
     },
     {
       "code": "NUGASHEMAT",
@@ -6115,7 +6116,8 @@
       "usageCount": 16,
       "totalDiscountGiven": 53000,
       "active": true,
-      "targetSegment": "Komunitas & Umum"
+      "targetSegment": "Komunitas & Umum",
+      "bannerImage": "/images/promo-mix-platter.jpg"
     }
   ],
   "orders": [
