@@ -622,6 +622,9 @@ export function ModuleProdukInventori({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-emerald-800 tabular-nums">
+                  Aset Bahan Mentah Resto: {formatRupiah(summary.restoRawAssetValue)}
+                </span>
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2" />
                   <input
@@ -632,9 +635,6 @@ export function ModuleProdukInventori({
                     className="pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
-                <span className="text-xs font-bold text-emerald-800 tabular-nums">
-                  Aset Bahan Mentah Resto: {formatRupiah(summary.restoRawAssetValue)}
-                </span>
               </div>
             </div>
             <div className="overflow-x-auto">
