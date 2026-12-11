@@ -920,8 +920,8 @@ export function MobileCustomerApp({
                     return (
                       <div
                         key={item.id}
-                        className={`bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col justify-between transition ${
-                          !item.available ? 'opacity-55' : 'hover:border-slate-300 hover:shadow-md'
+                        className={`bg-white rounded-2xl shadow-2xs overflow-hidden flex flex-col justify-between transition ${
+                          !item.available ? 'opacity-55' : 'hover:shadow-md'
                         }`}
                       >
                         <div>
