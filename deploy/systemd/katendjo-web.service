@@ -1,0 +1,19 @@
+[Unit]
+Description=Dapoer Katendjo - aplikasi web
+After=katendjo-ai.service
+Wants=katendjo-ai.service
+
+[Service]
+WorkingDirectory=%h/deploy/dapoer-katendjo/app
+EnvironmentFile=%h/deploy/dapoer-katendjo/env
+# Hanya localhost sampai login diperiksa di server (data aplikasi belum diamankan)
+Environment=HOST=127.0.0.1
+Environment=PORT=3500
+Environment=DATA_DIR=%h/deploy/dapoer-katendjo/data
+Environment=AI_RECOMMENDER_URL=http://127.0.0.1:8000
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Dapoer Katendjo - layanan AI (rekomendasi dan chatbot)
+
+[Service]
+WorkingDirectory=%h/deploy/dapoer-katendjo/app/ai-engineering
+EnvironmentFile=%h/deploy/dapoer-katendjo/env
+Environment=SALES_DB=%h/deploy/dapoer-katendjo/data/sales.db
+ExecStart=%h/deploy/dapoer-katendjo/venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

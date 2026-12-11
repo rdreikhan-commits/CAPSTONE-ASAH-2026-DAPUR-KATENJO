@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Perintah harian untuk server Dapoer Katendjo.
+#   katendjo status                 cek service dan data
+#   katendjo logs [web|ai]          lihat log
+#   katendjo restart                muat ulang semua service
+#   katendjo update-sales [folder]  bangun ulang data penjualan dari ekspor Olsera
+#   katendjo backup                 cadangkan data sekarang
+set -euo pipefail
+
+PREFIX="$HOME/deploy/dapoer-katendjo"
+SERVICES=(katendjo-ai katendjo-web)
+
+check() { # nama, url
+  if curl -sf --max-time 5 "$2" >/dev/null; then echo "  OK    $1"; else echo "  GAGAL $1 ($2)"; fi
+}
+
+case "${1:-status}" in
+  status)
+    echo "Service:"
+    for s in "${SERVICES[@]}"; do echo "  $(systemctl --user is-active "$s" || true)  $s"; done
+    echo "Respons:"
+    check "layanan AI" http://127.0.0.1:8000/health
+    check "aplikasi web" http://127.0.0.1:3500/api/v1/health
+    if [ -f "$PREFIX/data/sales.db" ]; then
+      echo "Data penjualan diperbarui: $(date -r "$PREFIX/data/sales.db" '+%d-%m-%Y %H:%M')"
+    else
+      echo "Data penjualan belum dibuat: katendjo update-sales <folder ekspor>"
+    fi
+    echo "Backup terakhir: $(ls -t "$PREFIX/backups" 2>/dev/null | head -1)"
+    ;;
+  logs)
+    journalctl --user -u "katendjo-${2:-web}" -n 100 -f
+    ;;
+  restart)
+    systemctl --user restart "${SERVICES[@]}"
+    ;;
+  update-sales)
+    src="${2:-$PREFIX/data/olsera}"
+    # File dibaca dari folder sumber; sales.db diganti hanya bila proses berhasil
+    "$PREFIX/venv/bin/python" "$PREFIX/app/ai-engineering/scripts/10_build_sales_db.py" "$src" "$PREFIX/data"
+    ;;
+  backup)
+    umask 077
+    mkdir -p "$PREFIX/backups"
+    out="$PREFIX/backups/data-$(date +%Y%m%d-%H%M%S).tar.gz"
+    cd "$PREFIX/data"
+    items=(db.json)
+    [ -d uploads ] && items+=(uploads)
+    tar -czf "$out.tmp" "${items[@]}"
+    mv "$out.tmp" "$out"
+    ls -t "$PREFIX"/backups/data-*.tar.gz | tail -n +15 | xargs -r rm -- # simpan 14 terakhir
+    echo "Backup: $out"
+    ;;
+  *)
+    sed -n '2,8p' "$0"
+    exit 1
+    ;;
+esac
