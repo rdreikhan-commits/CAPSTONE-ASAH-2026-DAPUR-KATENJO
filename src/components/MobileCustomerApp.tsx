@@ -94,6 +94,7 @@ export function MobileCustomerApp({
   const [cart, setCart] = useState<Record<string, number>>({});
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [showConfirmOrder, setShowConfirmOrder] = useState(false);
   const submitLockRef = useRef(false);
   const [successOrder, setSuccessOrder] = useState<{
     id: string;
@@ -269,6 +270,7 @@ export function MobileCustomerApp({
       useWelcomeDiscount: cartSummary.canUseWelcome,
     });
     if (orderId) {
+      setShowConfirmOrder(false);
       setSessionOrderIds((prev) => [orderId, ...prev]);
       setSuccessOrder({
         id: orderId,
@@ -292,6 +294,7 @@ export function MobileCustomerApp({
     } else {
       submitLockRef.current = false;
       setIsSubmittingOrder(false);
+      setShowConfirmOrder(false);
     }
   };
 
@@ -1177,7 +1180,7 @@ export function MobileCustomerApp({
               <div className="p-3.5 bg-white border-t border-stone-200">
                 <button
                   type="button"
-                  onClick={handleCheckout}
+                  onClick={() => setShowConfirmOrder(true)}
                   disabled={cartSummary.detailedItems.length === 0 || isSubmittingOrder}
                   className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm transition inline-flex items-center justify-center gap-2"
                 >
@@ -1185,6 +1188,79 @@ export function MobileCustomerApp({
                     <span className="w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
                   )}
                   {isSubmittingOrder ? 'Mengirim Pesanan…' : 'Kirim Pesanan'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {/* Pop-up Konfirmasi Sebelum Kirim Pesanan */}
+        {showConfirmOrder && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl max-w-sm w-full shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+              <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50 shrink-0">
+                <h3 className="font-bold text-sm text-stone-900 flex items-center gap-2">
+                  <ShoppingBag className="w-4 h-4 text-emerald-700" />
+                  Konfirmasi Pesanan
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmOrder(false)}
+                  className="w-8 h-8 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 overflow-y-auto text-xs space-y-3">
+                <p className="text-stone-500">
+                  Periksa kembali pesananmu sebelum dikirim ke dapur & kasir.
+                </p>
+                <div className="bg-stone-50 rounded-2xl p-3.5 space-y-2">
+                  {cartSummary.detailedItems.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between gap-2">
+                      <span className="text-stone-700">
+                        {item.name} <span className="text-stone-400">×{item.qty}</span>
+                      </span>
+                      <span className="font-semibold text-stone-900 shrink-0">
+                        {formatRupiah(item.price * item.qty)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-stone-500">Lokasi Duduk</span>
+                    <span className="font-semibold text-stone-900">{tableLoc}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-stone-500">Metode Bayar</span>
+                    <span className="font-semibold text-stone-900">{paymentMethod}</span>
+                  </div>
+                  <div className="h-px bg-stone-200" />
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-stone-900">Total Bayar</span>
+                    <span className="font-extrabold text-emerald-700">
+                      {formatRupiah(cartSummary.finalTotal)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-stone-200 flex gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmOrder(false)}
+                  className="flex-1 py-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs sm:text-sm transition"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCheckout}
+                  disabled={isSubmittingOrder}
+                  className="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm transition"
+                >
+                  Ya, Kirim Pesanan
                 </button>
               </div>
             </div>

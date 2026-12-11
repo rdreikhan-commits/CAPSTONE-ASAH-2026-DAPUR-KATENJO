@@ -50,6 +50,8 @@ export function useKatendjoStore() {
   const toastTimer = useRef<number | null>(null);
   const isHydrated = useRef(false);
   const isWriting = useRef(false);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const showToast = useCallback((msg: string, type: ToastType = 'success') => {
     setToast({ msg, type });
@@ -65,6 +67,7 @@ export function useKatendjoStore() {
       try {
         const serverState = await fetchAppState();
         if (active && !isWriting.current && serverState && Array.isArray(serverState.menus)) {
+          stateRef.current = serverState;
           setState(serverState);
           setApiConnected(true);
           localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(serverState));
@@ -110,15 +113,17 @@ export function useKatendjoStore() {
 
   const commit = useCallback(
     (updater: (prev: AppState) => AppState) => {
-      setState((prev) => {
-        const next = updater(prev);
-        if (isHydrated.current) {
-          void persistState(next);
-        } else {
-          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
-        }
-        return next;
-      });
+      // Dihitung sinkron dari stateRef (bukan lewat updater setState) agar efek samping
+      // di dalam `updater` (mis. ID order yang dihasilkan) selalu bisa langsung dibaca
+      // oleh pemanggil, tidak tergantung kapan React memutuskan menjalankan updater-nya.
+      const next = updater(stateRef.current);
+      stateRef.current = next;
+      setState(next);
+      if (isHydrated.current) {
+        void persistState(next);
+      } else {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
+      }
     },
     [persistState]
   );
