@@ -599,13 +599,13 @@ export function MobileCustomerApp({
                 <h1 className="font-bold text-sm text-slate-900 leading-none truncate">
                   {state.settings.name}
                 </h1>
-                <div className="relative mt-1">
+                <div className="relative -mt-0.5">
                   <button
                     type="button"
                     onClick={() => setShowTableDropdown((v) => !v)}
                     aria-label="Pilih lokasi duduk"
                     aria-expanded={showTableDropdown}
-                    className="inline-flex items-center gap-1 max-w-[180px] sm:max-w-none text-left"
+                    className="inline-flex items-center gap-0.5 max-w-[180px] sm:max-w-none text-left"
                   >
                     <span className="text-[11px] text-slate-500 truncate">{tableLoc}</span>
                     <ChevronDown
