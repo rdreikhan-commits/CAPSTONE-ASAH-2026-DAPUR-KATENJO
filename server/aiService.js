@@ -292,7 +292,7 @@ export async function generateFinancialNarrative(metrics) {
   }
 }
 
-// ================= Chatbot model lokal (layanan Python + Ollama) =================
+// ================= Chatbot (layanan Python; model bahasa lewat OpenRouter atau Ollama) =================
 // Aturan member ini mengikuti logika checkout di aplikasi pelanggan.
 const MEMBER_RULES = [
   'Member baru: diskon 20% satu kali dan bonus 50 poin (tidak bisa digabung dengan voucher).',
@@ -332,7 +332,7 @@ export async function askChatbot(role, { message, history, cart }, state) {
     const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
     const { data } = await axios.post(`${baseUrl}/api/v1/chat/${role}`, body, {
       headers,
-      timeout: Number(process.env.AI_CHAT_TIMEOUT_MS || 150000),
+      timeout: Number(process.env.AI_CHAT_TIMEOUT_MS || 45000),
     });
     return data;
   } catch (err) {

@@ -163,10 +163,10 @@ export interface ChatResult {
   reply: string;
   advice: string | null;
   actions: Array<{ type: 'add_to_cart'; items: ChatCartItem[] }>;
-  source: 'model' | 'keyword' | 'none';
+  source: 'model' | 'keyword' | 'chat' | 'offer' | 'none';
 }
 
-const CHAT_TIMEOUT = 160000;
+const CHAT_TIMEOUT = 50000; // sedikit di atas batas backend (AI_CHAT_TIMEOUT_MS, 45 detik)
 
 export async function askCustomerChat(message: string, history: ChatTurn[], cart: string[]): Promise<ChatResult> {
   const res = await apiClient.post<ChatResult>(

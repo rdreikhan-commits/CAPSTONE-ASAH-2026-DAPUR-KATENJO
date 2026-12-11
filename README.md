@@ -27,7 +27,7 @@ Aplikasi web **Full-Stack** untuk operasional **Dapoer Katendjo (Resto & Cafe)**
 
 ### 3. Integrasi Gen AI & Data Science
 - **Asisten Bisnis Gen AI (via Backend)**: Diakses melalui `POST /api/v1/ai/recommendations` (mendukung `GEMINI_API_KEY` maupun layanan AI lokal berbasis data outlet), dengan riwayat tersimpan persisten di database (`GET /api/v1/ai/history`).
-- **Chatbot Model Lokal (Ollama, `qwen3.5:4b`)**: asisten pembeli (menu, promo, pemesanan) dan asisten pemilik (analisis penjualan Olsera). Cara memasang sebagai server ada di [`deploy/README.md`](deploy/README.md).
+- **Chatbot (OpenRouter, `qwen/qwen4-35b-a3b`)**: asisten pembeli (menu, promo, pemesanan, pertanyaan umum) dan asisten pemilik (analisis penjualan Olsera). Data dihitung kode, model hanya memilih fungsi dan mengobrol; tanpa kunci API chatbot memakai aturan kata kunci. Cara memasang sebagai server ada di [`deploy/README.md`](deploy/README.md).
 - **Pipeline & Dasbor Data Science**:
   - `data-science/train_and_predict.py` melakukan *data wrangling*, *feature engineering*, split kronologis 80/20 (anti *data leakage*), perbandingan 2 model (*Moving Average 3D* vs *Multiple Linear Regression OLS*) dengan evaluasi **MAE & RMSE**, lalu mengirim prediksi 7 hari & peringatan restock ke `POST /api/v1/analytics/predictions`.
   - `data-science/streamlit_app.py` menyediakan dasbor analitik interaktif **Streamlit** yang terhubung ke `/api/v1/state` dan mendukung unggah CSV.
@@ -128,3 +128,5 @@ Lihat contoh konfigurasi pada [`.env.example`](.env.example):
 - `CORS_ORIGIN`: Daftar origin yang diizinkan saat FE & BE di-deploy terpisah
 - `GEMINI_API_KEY`: API key Gemini untuk layanan Gen AI backend *(opsional; tersedia fallback lokal berbasis data outlet)*
 - `VITE_API_BASE_URL`: URL base API backend untuk build frontend *decoupled*
+- `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`: kunci dan model chatbot (layanan Python `ai-engineering`, lihat [`ai-engineering/.env.example`](ai-engineering/.env.example)); kosong = chatbot memakai aturan kata kunci
+- `CHAT_RATE_PER_MIN`: batas pesan chatbot per IP per menit (default `12`)

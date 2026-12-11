@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createInitialState } from './defaultState.js';
 import { createStore } from './store.js';
+import { createRateLimiter } from './rateLimit.js';
 import {
   askChatbot,
   classifyExpense,
@@ -200,8 +201,12 @@ v1.post('/ai/finance-narrative', validateBody(financeNarrativeSchema), async (re
   }
 });
 
-// Chatbot model lokal. Pembeli hanya mendapat data katalog; pemilik wajib menyertakan OWNER_CHAT_KEY.
-v1.post('/chat/customer', validateBody(customerChatSchema), async (req, res, next) => {
+// Chatbot. Pembeli hanya mendapat data katalog; pemilik wajib menyertakan OWNER_CHAT_KEY.
+// Tiap pesan bisa memanggil model berbayar, jadi dibatasi per IP (CHAT_RATE_PER_MIN, bawaan 12/menit).
+// Pembatas dipasang sebelum cek kunci pemilik, sekaligus menghambat tebak-tebakan kunci.
+const chatLimit = () => createRateLimiter({ max: Number(process.env.CHAT_RATE_PER_MIN) || 12 });
+
+v1.post('/chat/customer', chatLimit(), validateBody(customerChatSchema), async (req, res, next) => {
   try {
     const state = await ensureDb();
     res.json({ ok: true, ...(await askChatbot('customer', req.body, state)) });
@@ -222,7 +227,7 @@ function requireOwnerKey(req, res, next) {
   next();
 }
 
-v1.post('/chat/owner', requireOwnerKey, validateBody(ownerChatSchema), async (req, res, next) => {
+v1.post('/chat/owner', chatLimit(), requireOwnerKey, validateBody(ownerChatSchema), async (req, res, next) => {
   try {
     const state = await ensureDb();
     res.json({ ok: true, ...(await askChatbot('owner', req.body, state)) });

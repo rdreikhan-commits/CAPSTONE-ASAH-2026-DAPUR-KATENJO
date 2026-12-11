@@ -37,6 +37,11 @@ AI_RECOMMENDER_KEY=$api_key
 EOF
 fi
 
+# Pengaturan model bahasa (bukan rahasia). Ditambahkan bila belum ada; kunci diisi lewat `katendjo llm-key`
+for line in LLM_PROVIDER=openrouter OPENROUTER_MODEL=qwen/qwen4-35b-a3b; do
+  grep -q "^${line%%=*}=" "$PREFIX/env" || echo "$line" >> "$PREFIX/env"
+done
+
 echo "==> Membangun frontend"
 (cd "$PREFIX/app" && npm ci --no-audit --no-fund && npm run build)
 
@@ -61,5 +66,7 @@ for url in http://127.0.0.1:8000/health http://127.0.0.1:3500/api/v1/health; do
 done
 
 echo "==> Selesai. Cek dengan: $PREFIX/app/deploy/katendjo status"
+grep -q '^OPENROUTER_API_KEY=.' "$PREFIX/env" ||
+  echo "CATATAN: kunci OpenRouter belum diisi, chatbot memakai kata kunci. Isi dengan: $PREFIX/app/deploy/katendjo llm-key"
 [ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] ||
   echo "PERHATIAN: jalankan 'loginctl enable-linger' agar service hidup sebelum login."
