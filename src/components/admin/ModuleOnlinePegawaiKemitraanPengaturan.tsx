@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { computeFinancialStatements, formatRupiah } from '../../lib/accounting';
 import { DEFAULT_TABLES } from '../../lib/tables';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import type {
   AppState,
   DiningTable,
@@ -43,6 +44,7 @@ export function ModulePenjualanOnline({
   const [showAddTable, setShowAddTable] = useState(false);
   const [tblCode, setTblCode] = useState('');
   const [tblName, setTblName] = useState('');
+  const [tableToRemove, setTableToRemove] = useState<DiningTable | null>(null);
   const [tblZone, setTblZone] = useState<DiningTable['zone']>('Lantai 1 (Indoor)');
   const [tblCap, setTblCap] = useState(4);
   const [tblDesc, setTblDesc] = useState('Area meja pelanggan');
@@ -171,7 +173,7 @@ export function ModulePenjualanOnline({
                 {onRemoveTable && tables.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => onRemoveTable(t.id)}
+                    onClick={() => setTableToRemove(t)}
                     title="Hapus meja"
                     className="p-1.5 rounded-lg border border-stone-200 hover:bg-red-50 hover:border-red-200 text-stone-400 hover:text-red-600 transition"
                   >
@@ -313,6 +315,23 @@ export function ModulePenjualanOnline({
           ))}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={tableToRemove !== null}
+        tone="danger"
+        title="Hapus Meja Ini?"
+        description={
+          tableToRemove
+            ? `Meja "${tableToRemove.name}" (${tableToRemove.code}) akan dihapus dari daftar QR. Link QR yang sudah tersebar untuk meja ini tidak akan bisa dipakai lagi.`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Meja"
+        onCancel={() => setTableToRemove(null)}
+        onConfirm={() => {
+          if (tableToRemove && onRemoveTable) onRemoveTable(tableToRemove.id);
+          setTableToRemove(null);
+        }}
+      />
     </div>
   );
 }
@@ -471,6 +490,7 @@ export function ModulePengaturan({
   const [waText, setWaText] = useState(
     `Halo Pak ${state.settings.ownerName} (${state.settings.name}), laporan kas & operasional hari ini siap ditinjau.`
   );
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const waUrl = `https://wa.me/62${form.whatsapp.replace(/^0/, '').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
     waText
@@ -599,13 +619,26 @@ export function ModulePengaturan({
           </p>
           <button
             type="button"
-            onClick={onResetDemo}
+            onClick={() => setConfirmReset(true)}
             className="w-full py-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-semibold flex items-center justify-center gap-2"
           >
             <RotateCcw className="w-3.5 h-3.5" /> Reset Data Awal
           </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmReset}
+        tone="danger"
+        title="Reset Semua Data?"
+        description="Semua transaksi, stok, laporan keuangan, dan data uji coba yang sudah dicatat akan dihapus dan dikembalikan ke kondisi awal demo. Tindakan ini tidak bisa dibatalkan."
+        confirmLabel="Ya, Reset Data"
+        onCancel={() => setConfirmReset(false)}
+        onConfirm={() => {
+          onResetDemo();
+          setConfirmReset(false);
+        }}
+      />
     </div>
   );
 }

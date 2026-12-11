@@ -1,17 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
-  Bot,
   ChefHat,
   CircleDollarSign,
   Cpu,
+  Minus,
   Receipt,
   Scale,
-  Send,
   ShoppingBag,
-  Sparkles,
+  TrendingDown,
   TrendingUp,
   Trophy,
 } from 'lucide-react';
@@ -28,8 +27,8 @@ import {
   fetchGenAiHistory,
   requestGenAiRecommendation,
 } from '../../lib/apiClient';
-import { FinanceBarChart } from '../Charts';
-import { OwnerChat } from './OwnerChat';
+import { FinanceBarChart, type MonthlyFinanceBar } from '../Charts';
+import { AsistenDapoer } from './AsistenDapoer';
 import type {
   AdminModuleKey,
   AiInsightRecord,
@@ -41,26 +40,13 @@ import type {
   UserRole,
 } from '../../types';
 
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
 interface ModuleDasborProps {
   state: AppState;
   role: UserRole;
   onNavigate: (tab: AdminModuleKey) => void;
   onUpdateOrderStatus: (orderId: string, nextStatus: OrderStatus) => void;
-}
-
-function MiniSparkline({ color, points }: { color: string; points: string }) {
-  return (
-    <svg viewBox="0 0 64 28" className="w-16 h-7 shrink-0 overflow-visible">
-      <polyline
-        fill="none"
-        stroke={color}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={points}
-      />
-    </svg>
-  );
 }
 
 export function ModuleDasbor({
@@ -83,6 +69,20 @@ export function ModuleDasbor({
   const [aiFocus, setAiFocus] = useState<'sales' | 'stock' | 'promo' | 'finance'>('sales');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
+
+  const loadDsAndHistory = useCallback(async () => {
+    setDsError('');
+    try {
+      const [pred, hist] = await Promise.all([
+        fetchDataSciencePredictions(),
+        fetchGenAiHistory(),
+      ]);
+      setDsData(pred);
+      setAiHistory(hist);
+    } catch (err) {
+      setDsError(extractApiError(err, 'Gagal memuat prediksi Data Science.'));
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -127,30 +127,24 @@ export function ModuleDasbor({
   const fin = computeFinancialStatements(state, period);
   const canViewFinance = role === 'PEMILIK';
 
-  const todayIncome = state.ledger
-    .filter((l) => l.period === 'today' && l.type === 'INCOME' && l.flowGroup === 'OPERASIONAL')
-    .reduce((a, b) => a + b.amount, 0);
-  const todayOpex = state.ledger
-    .filter(
-      (l) =>
-        l.period === 'today' &&
-        l.type === 'EXPENSE' &&
-        l.flowGroup === 'OPERASIONAL' &&
-        l.category !== 'Belanja Stok Bahan Baku' &&
-        l.category !== 'Pelunasan Utang Supplier'
-    )
-    .reduce((a, b) => a + b.amount, 0);
-  const todayCOGS = state.orders
-    .filter((o) => o.period === 'today')
-    .reduce((a, o) => a + computeOrderGramAndHPP(o, state.menus, state.ingredients).totalHPP, 0);
+  const periodSoldByMenu = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const ord of fin.orders) {
+      for (const item of ord.items) {
+        map.set(item.menuId, (map.get(item.menuId) || 0) + item.qty);
+      }
+    }
+    return map;
+  }, [fin.orders]);
 
   const sortedMenus = useMemo(() => {
     return [...state.menus]
       .filter((m) => topMenuCat === 'Semua' || m.category === topMenuCat)
-      .sort((a, b) => b.soldCount - a.soldCount)
+      .map((m) => ({ ...m, periodSold: periodSoldByMenu.get(m.id) || 0 }))
+      .sort((a, b) => b.periodSold - a.periodSold)
       .slice(0, 5);
-  }, [state.menus, topMenuCat]);
-  const maxSold = sortedMenus[0]?.soldCount || 1;
+  }, [state.menus, topMenuCat, periodSoldByMenu]);
+  const maxSold = sortedMenus[0]?.periodSold || 1;
 
   const recentOrders = useMemo(() => {
     return fin.orders
@@ -161,21 +155,115 @@ export function ModuleDasbor({
   const lowStockItems = state.ingredients.filter((i) => getRemainingGram(i) <= i.minGram);
   const activeOrdersCount = state.orders.filter((o) => o.status !== 'Selesai').length;
 
+  // Totals nyata per bulan kalender (kunci "YYYY-MM") dari createdAt asli di ledger & order —
+  // dasar untuk rincian Mingguan/Bulanan/Tahunan di FinanceBarChart, bukan data fabrikasi.
+  const monthlyTotalsMap = useMemo(() => {
+    const map = new Map<string, { netRevenue: number; totalCOGS: number; totalOpex: number }>();
+    const ensure = (iso: string) => {
+      const d = new Date(iso);
+      const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, '0')}`;
+      let v = map.get(key);
+      if (!v) {
+        v = { netRevenue: 0, totalCOGS: 0, totalOpex: 0 };
+        map.set(key, v);
+      }
+      return v;
+    };
+
+    for (const l of state.ledger) {
+      if (l.type === 'INCOME' && l.flowGroup === 'OPERASIONAL') {
+        ensure(l.createdAt).netRevenue += l.amount;
+      } else if (
+        l.type === 'EXPENSE' &&
+        l.flowGroup === 'OPERASIONAL' &&
+        l.category !== 'Belanja Stok Bahan Baku' &&
+        l.category !== 'Pelunasan Utang Supplier'
+      ) {
+        ensure(l.createdAt).totalOpex += l.amount;
+      }
+    }
+    for (const ord of state.orders) {
+      const { totalHPP } = computeOrderGramAndHPP(ord, state.menus, state.ingredients);
+      ensure(ord.createdAt).totalCOGS += totalHPP;
+    }
+    return map;
+  }, [state.ledger, state.orders, state.menus, state.ingredients]);
+
+  const today = useMemo(() => new Date(), []);
+
+  // Bulanan: bulan berjalan + 3 bulan sebelumnya (selalu 4 bulan, walau sebagian kosong).
+  const monthlySeries: MonthlyFinanceBar[] = useMemo(() => {
+    const bars: MonthlyFinanceBar[] = [];
+    for (let i = 3; i >= 0; i--) {
+      const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, '0')}`;
+      const totals = monthlyTotalsMap.get(key) || { netRevenue: 0, totalCOGS: 0, totalOpex: 0 };
+      bars.push({ key, label: `${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`, ...totals });
+    }
+    return bars;
+  }, [monthlyTotalsMap, today]);
+
+  // Tahunan: Januari s.d. bulan berjalan tahun ini.
+  const yearlySeries: MonthlyFinanceBar[] = useMemo(() => {
+    const bars: MonthlyFinanceBar[] = [];
+    for (let m = 0; m <= today.getMonth(); m++) {
+      const key = `${today.getFullYear()}-${String(m).padStart(2, '0')}`;
+      const totals = monthlyTotalsMap.get(key) || { netRevenue: 0, totalCOGS: 0, totalOpex: 0 };
+      bars.push({ key, label: MONTH_SHORT[m], ...totals });
+    }
+    return bars;
+  }, [monthlyTotalsMap, today]);
+
+  // Mingguan: pecah bulan berjalan menjadi Minggu 1-4 berdasarkan createdAt asli.
+  const weeklySeries: MonthlyFinanceBar[] = useMemo(() => {
+    const weeks: MonthlyFinanceBar[] = [1, 2, 3, 4].map((w) => ({
+      key: `w${w}`,
+      label: `Minggu ${w}`,
+      netRevenue: 0,
+      totalCOGS: 0,
+      totalOpex: 0,
+    }));
+    const weekIndexForDay = (day: number) => Math.min(4, Math.ceil(day / 7)) - 1;
+    const inCurrentMonth = (d: Date) =>
+      d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth();
+
+    for (const l of state.ledger) {
+      const d = new Date(l.createdAt);
+      if (!inCurrentMonth(d)) continue;
+      const w = weeks[weekIndexForDay(d.getDate())];
+      if (l.type === 'INCOME' && l.flowGroup === 'OPERASIONAL') {
+        w.netRevenue += l.amount;
+      } else if (
+        l.type === 'EXPENSE' &&
+        l.flowGroup === 'OPERASIONAL' &&
+        l.category !== 'Belanja Stok Bahan Baku' &&
+        l.category !== 'Pelunasan Utang Supplier'
+      ) {
+        w.totalOpex += l.amount;
+      }
+    }
+    for (const ord of state.orders) {
+      const d = new Date(ord.createdAt);
+      if (!inCurrentMonth(d)) continue;
+      const { totalHPP } = computeOrderGramAndHPP(ord, state.menus, state.ingredients);
+      weeks[weekIndexForDay(d.getDate())].totalCOGS += totalHPP;
+    }
+    return weeks;
+  }, [state.ledger, state.orders, state.menus, state.ingredients, today]);
+
+  const chartBreakdownSeries =
+    period === 'week' ? weeklySeries : period === 'month' ? monthlySeries : period === 'year' ? yearlySeries : undefined;
+
   return (
     <div className="space-y-5">
-      {/* 4 Clean KPI Cards with Pastel Icons & Mini Sparklines (anti-potong di zoom 150%) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/75 shadow-2xs space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <ShoppingBag className="w-4 h-4" />
-              </div>
-              <p className="text-xs font-semibold text-slate-500">Penjualan Bersih</p>
-            </div>
-            <MiniSparkline color="#10b981" points="2,22 14,18 26,20 38,10 50,12 62,4" />
+      {/* Ringkasan utama: 4 kartu statistik terpisah */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/75 flex items-start gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <ShoppingBag className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-500">Penjualan Bersih</p>
             <p className="text-xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
               {formatRupiah(fin.netRevenue)}
             </p>
@@ -185,17 +273,12 @@ export function ModuleDasbor({
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/75 shadow-2xs space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                <Scale className="w-4 h-4" />
-              </div>
-              <p className="text-xs font-semibold text-slate-500">HPP Bahan Baku</p>
-            </div>
-            <MiniSparkline color="#0284c7" points="2,20 14,16 26,19 38,13 50,15 62,7" />
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/75 flex items-start gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+            <Scale className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-500">HPP Bahan Baku</p>
             <p className="text-xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
               {formatRupiah(fin.totalCOGS)}
             </p>
@@ -205,19 +288,14 @@ export function ModuleDasbor({
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/75 shadow-2xs space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <TrendingUp className="w-4 h-4" />
-              </div>
-              <p className="text-xs font-semibold text-slate-500">
-                {canViewFinance ? 'Laba Bersih' : 'Diskon Promo'}
-              </p>
-            </div>
-            <MiniSparkline color="#f59e0b" points="2,24 14,15 26,18 38,9 50,11 62,3" />
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/75 flex items-start gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <TrendingUp className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-500">
+              {canViewFinance ? 'Laba Bersih' : 'Diskon Promo'}
+            </p>
             <p className="text-xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
               {canViewFinance ? formatRupiah(fin.netProfit) : formatRupiah(fin.promoDiscounts)}
             </p>
@@ -229,17 +307,12 @@ export function ModuleDasbor({
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/75 shadow-2xs space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
-                <CircleDollarSign className="w-4 h-4" />
-              </div>
-              <p className="text-xs font-semibold text-slate-500">Saldo Kas &amp; Antrean</p>
-            </div>
-            <MiniSparkline color="#8b5cf6" points="2,18 14,21 26,14 38,16 50,8 62,5" />
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/75 flex items-start gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+            <CircleDollarSign className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-500">Saldo Kas &amp; Antrean</p>
             <p className="text-xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
               {canViewFinance ? formatRupiah(fin.cashBalance) : `${activeOrdersCount} Antrean`}
             </p>
@@ -252,7 +325,7 @@ export function ModuleDasbor({
 
       {/* Main Analytics + Menu Terlaris */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 bg-white p-5 rounded-2xl border border-slate-200/75 shadow-2xs flex flex-col justify-between">
+        <div className="lg:col-span-8 bg-white p-5 rounded-2xl border border-slate-200/75 flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
@@ -291,11 +364,17 @@ export function ModuleDasbor({
             </div>
           </div>
 
-          <FinanceBarChart todayIncome={todayIncome} todayCOGS={todayCOGS} todayOpex={todayOpex} />
+          <FinanceBarChart
+            netRevenue={fin.netRevenue}
+            totalCOGS={fin.totalCOGS}
+            totalOpex={fin.totalCashOpex}
+            period={period}
+            monthlySeries={chartBreakdownSeries}
+          />
         </div>
 
         {/* Menu Terlaris with Product Thumbnails */}
-        <div className="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200/75 shadow-2xs space-y-4">
+        <div className="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200/75 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -323,7 +402,7 @@ export function ModuleDasbor({
 
           <div className="space-y-3">
             {sortedMenus.map((m) => {
-              const pct = Math.min(100, Math.round((m.soldCount / maxSold) * 100));
+              const pct = Math.min(100, Math.round((m.periodSold / maxSold) * 100));
               return (
                 <div key={m.id} className="flex items-center gap-3">
                   <img
@@ -335,7 +414,7 @@ export function ModuleDasbor({
                     <div className="flex items-center justify-between text-xs gap-2">
                       <span className="font-semibold text-slate-800 truncate">{m.name}</span>
                       <span className="font-bold text-slate-600 shrink-0 tabular-nums text-[11px]">
-                        {m.soldCount} porsi
+                        {m.periodSold} porsi
                       </span>
                     </div>
                     <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -354,7 +433,7 @@ export function ModuleDasbor({
 
       {/* Bottom Row: Pesanan Terbaru + Stok & Panduan */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 bg-white p-5 rounded-2xl border border-slate-200/75 shadow-2xs">
+        <div className="lg:col-span-8 bg-white p-5 rounded-2xl border border-slate-200/75">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
@@ -418,7 +497,7 @@ export function ModuleDasbor({
                         {ord.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}
                       </td>
                       <td className="py-2.5 px-2 text-slate-500">{ord.time}</td>
-                      <td className="py-2.5 px-2 text-right font-bold text-slate-900">
+                      <td className="py-2.5 px-2 text-right font-bold text-slate-900 whitespace-nowrap">
                         {formatRupiah(ord.total)}
                       </td>
                       <td className="py-2.5 px-2 text-center">
@@ -450,7 +529,7 @@ export function ModuleDasbor({
 
         {/* Right Column: Stock Alert + Brand Growth Card */}
         <div className="lg:col-span-4 space-y-4 flex flex-col justify-between">
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/75 shadow-2xs flex items-center justify-between gap-3">
+          <div className="bg-white p-4 rounded-2xl border border-slate-200/75 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
@@ -485,15 +564,12 @@ export function ModuleDasbor({
             )}
           </div>
 
-          <div className="bg-gradient-to-br from-emerald-50 via-[#F0FBF6] to-white p-5 rounded-2xl border border-emerald-200/80 shadow-2xs flex-1 flex flex-col justify-between gap-4">
+          <div className="bg-gradient-to-br from-emerald-50 via-[#F0FBF6] to-white p-5 rounded-2xl border border-emerald-200/80 flex-1 flex flex-col justify-between gap-4">
             <div className="flex items-start gap-3">
               <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-[#0D945B] flex items-center justify-center shrink-0">
                 <ChefHat className="w-6 h-6" />
               </div>
               <div>
-                <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-0.5">
-                  <Sparkles className="w-3 h-3" /> Operasional Terpadu
-                </div>
                 <h4 className="font-bold text-sm text-slate-900 leading-snug">
                   Terus berkembang bersama {state.settings.name}!
                 </h4>
@@ -524,140 +600,110 @@ export function ModuleDasbor({
         </div>
       </div>
 
-      {/* Integrasi Data Science & Gen AI (Akses via Backend Express + Riwayat DB) */}
+      {/* Prediksi Tren (Data Science Backend) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Panel Hasil Tim Data Science */}
-        <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200/75 shadow-2xs space-y-3">
+        <div className="lg:col-span-12 bg-white p-5 rounded-2xl border border-slate-200/75 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
                 <Cpu className="w-4 h-4" />
               </span>
-              Prediksi Data Science (7 Hari)
+              Prediksi Tren
             </h3>
             {dsData && (
-              <span className="text-[10px] font-mono bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
-                {dsData.modelVersion}
+              <span className="text-[10px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                Model {dsData.modelVersion}
               </span>
             )}
           </div>
 
           {dsError ? (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
-              {dsError}
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center justify-between gap-2">
+              <span>{dsError}</span>
+              <button
+                type="button"
+                onClick={loadDsAndHistory}
+                className="shrink-0 font-semibold text-red-700 hover:text-red-900 underline"
+              >
+                Coba Lagi
+              </button>
             </div>
           ) : !dsData ? (
             <div className="text-xs text-slate-400 py-4">Memuat prediksi model Data Science...</div>
+          ) : dsData.demandForecast.length === 0 ? (
+            <div className="text-xs text-slate-400 py-4">
+              Belum ada cukup data transaksi untuk membuat prediksi tren.
+            </div>
           ) : (
-            <div className="space-y-3 text-xs">
-              <div className="space-y-1.5">
-                {dsData.demandForecast.slice(0, 4).map((f) => (
-                  <div
-                    key={f.menuId}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/70"
-                  >
-                    <div>
-                      <div className="font-semibold text-slate-900">{f.menuName}</div>
-                      <div className="text-[10px] text-slate-500">
-                        Confidence {Math.round(f.confidence * 100)}% · Tren: {f.trend}
-                      </div>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold tabular-nums">
-                      ~{f.predictedQtyNext7d} porsi
-                    </span>
-                  </div>
-                ))}
+            <div className="space-y-4">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-400">
+                      <th className="py-2.5 px-2 font-medium">Menu</th>
+                      <th className="py-2.5 px-2 font-medium text-right">Prediksi (7 hari)</th>
+                      <th className="py-2.5 px-2 font-medium text-right">Confidence</th>
+                      <th className="py-2.5 px-2 font-medium text-center">Tren</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 tabular-nums">
+                    {dsData.demandForecast.slice(0, 4).map((f) => {
+                      const trendMeta =
+                        f.trend === 'naik'
+                          ? { label: 'Naik', Icon: TrendingUp, badgeBg: 'bg-emerald-100', badgeText: 'text-emerald-700', valueText: 'text-emerald-700' }
+                          : f.trend === 'turun'
+                          ? { label: 'Turun', Icon: TrendingDown, badgeBg: 'bg-red-100', badgeText: 'text-red-700', valueText: 'text-slate-900' }
+                          : { label: 'Stabil', Icon: Minus, badgeBg: 'bg-slate-200', badgeText: 'text-slate-600', valueText: 'text-slate-900' };
+                      const confidencePct = Math.round(f.confidence * 100);
+                      return (
+                        <tr key={f.menuId} className="hover:bg-slate-50/70">
+                          <td className="py-2.5 px-2 font-bold text-slate-900">{f.menuName}</td>
+                          <td className={`py-2.5 px-2 text-right font-bold whitespace-nowrap ${trendMeta.valueText}`}>
+                            ~{f.predictedQtyNext7d} porsi
+                          </td>
+                          <td className="py-2.5 px-2 text-right text-slate-500">{confidencePct}%</td>
+                          <td className="py-2.5 px-2 text-center">
+                            <span
+                              className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full ${trendMeta.badgeBg} ${trendMeta.badgeText}`}
+                            >
+                              <trendMeta.Icon className="w-3 h-3" />
+                              {trendMeta.label}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
               {dsData.restockAlerts && dsData.restockAlerts.length > 0 && (
-                <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] text-amber-900">
-                  <strong>Rekomendasi Restock DS:</strong>{' '}
-                  {dsData.restockAlerts
-                    .slice(0, 2)
-                    .map((r) => `${r.ingName} (±${r.daysUntilEmpty} hari lagi)`)
-                    .join(', ')}
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+                  <span className="font-bold">Rekomendasi Restock DS:</span>{' '}
+                  {dsData.restockAlerts.slice(0, 2).map((r, i) => (
+                    <span key={r.ingId}>
+                      {i > 0 && <span className="text-amber-300 mx-2">|</span>}
+                      {r.ingName}{' '}
+                      <span className="text-amber-600">(±{r.daysUntilEmpty} hari lagi)</span>
+                    </span>
+                  ))}
                 </div>
               )}
             </div>
           )}
         </div>
-
-        {/* Panel Asisten Gen AI (Via Backend /api/v1/ai/recommendations) */}
-        <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200/75 shadow-2xs space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-              <span className="w-7 h-7 rounded-xl bg-emerald-50 text-[#0D945B] flex items-center justify-center">
-                <Bot className="w-4 h-4" />
-              </span>
-              Asisten Bisnis Gen AI (Backend + Riwayat DB)
-            </h3>
-            <span className="text-[10px] text-slate-500">
-              {aiHistory.length} riwayat tersimpan
-            </span>
-          </div>
-
-          <form onSubmit={handleAskGenAi} className="flex flex-wrap gap-2 text-xs">
-            <select
-              value={aiFocus}
-              onChange={(e) =>
-                setAiFocus(e.target.value as 'sales' | 'stock' | 'promo' | 'finance')
-              }
-              className="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700"
-            >
-              <option value="sales">Fokus: Penjualan</option>
-              <option value="stock">Fokus: Stok</option>
-              <option value="promo">Fokus: Promo</option>
-              <option value="finance">Fokus: Keuangan</option>
-            </select>
-            <input
-              type="text"
-              required
-              minLength={3}
-              value={aiPrompt}
-              onChange={(e) => setAiPrompt(e.target.value)}
-              placeholder="Tanya insight bisnis atau rekomendasi promo..."
-              className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0D945B]"
-            />
-            <button
-              type="submit"
-              disabled={aiLoading}
-              className="px-4 py-2 rounded-xl bg-[#0D945B] hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold inline-flex items-center gap-1.5"
-            >
-              <Send className="w-3.5 h-3.5" />
-              {aiLoading ? 'Memproses...' : 'Tanya AI'}
-            </button>
-          </form>
-
-          {aiError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
-              ⚠️ {aiError}
-            </div>
-          )}
-
-          <div className="space-y-2 max-h-48 overflow-y-auto">
-            {aiHistory.length === 0 ? (
-              <div className="text-xs text-slate-400 italic py-3">
-                Belum ada riwayat konsultasi Gen AI. Kirim pertanyaan pertama Anda di atas.
-              </div>
-            ) : (
-              aiHistory.slice(0, 4).map((item) => (
-                <div
-                  key={item.id}
-                  className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500">
-                    <span className="font-bold text-emerald-700 uppercase">{item.focus}</span>
-                    <span>{item.provider}</span>
-                  </div>
-                  <div className="font-semibold text-slate-900">Q: {item.prompt}</div>
-                  <p className="text-slate-600 leading-relaxed">{item.answer}</p>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
       </div>
 
-      {role === 'PEMILIK' && <OwnerChat />}
+      <AsistenDapoer
+        canChatBebas={role === 'PEMILIK'}
+        aiHistory={aiHistory}
+        aiPrompt={aiPrompt}
+        aiFocus={aiFocus}
+        aiLoading={aiLoading}
+        aiError={aiError}
+        setAiPrompt={setAiPrompt}
+        setAiFocus={setAiFocus}
+        onAskGenAi={handleAskGenAi}
+      />
     </div>
   );
 }

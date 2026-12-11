@@ -29,6 +29,7 @@ import type {
   PromoVoucher,
   UserRole,
 } from '../types';
+import type { ToastType } from '../components/ui/Toast';
 
 const LOCAL_STORAGE_KEY = 'dapoer_katendjo_state_v1';
 
@@ -45,15 +46,15 @@ export function useKatendjoStore() {
 
   const [apiConnected, setApiConnected] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [toast, setToast] = useState<{ msg: string; icon: string } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; type: ToastType } | null>(null);
   const toastTimer = useRef<number | null>(null);
   const isHydrated = useRef(false);
   const isWriting = useRef(false);
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  const showToast = useCallback((msg: string, icon = '✅') => {
-    setToast({ msg, icon });
+  const showToast = useCallback((msg: string, type: ToastType = 'success') => {
+    setToast({ msg, type });
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 3600);
   }, []);
@@ -66,6 +67,7 @@ export function useKatendjoStore() {
       try {
         const serverState = await fetchAppState();
         if (active && !isWriting.current && serverState && Array.isArray(serverState.menus)) {
+          stateRef.current = serverState;
           setState(serverState);
           setApiConnected(true);
           localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(serverState));
@@ -102,7 +104,7 @@ export function useKatendjoStore() {
       setApiConnected(true);
     } catch (err) {
       setApiConnected(false);
-      showToast(extractApiError(err, 'Gagal menyimpan perubahan ke server.'), '⚠️');
+      showToast(extractApiError(err, 'Gagal menyimpan perubahan ke server.'), 'error');
     } finally {
       isWriting.current = false;
       setSyncing(false);
@@ -111,6 +113,9 @@ export function useKatendjoStore() {
 
   const commit = useCallback(
     (updater: (prev: AppState) => AppState) => {
+      // Dihitung sinkron dari stateRef (bukan lewat updater setState) agar efek samping
+      // di dalam `updater` (mis. ID order yang dihasilkan) selalu bisa langsung dibaca
+      // oleh pemanggil, tidak tergantung kapan React memutuskan menjalankan updater-nya.
       const next = updater(stateRef.current);
       if (next === stateRef.current) return;
       stateRef.current = next;
@@ -145,7 +150,7 @@ export function useKatendjoStore() {
       const itemsList = Object.entries(params.cart).filter(([, qty]) => qty > 0);
       const customList = (params.customItems || []).filter((c) => c.qty > 0 && c.name.trim());
       if (itemsList.length === 0 && customList.length === 0) {
-        showToast('Pilih minimal 1 menu terlebih dahulu!', '⚠️');
+        showToast('Pilih minimal 1 menu terlebih dahulu!', 'warning');
         return null;
       }
 
@@ -411,7 +416,7 @@ export function useKatendjoStore() {
       });
 
       if (orderShortageMsg) {
-        showToast(orderShortageMsg, '⚠️');
+        showToast(orderShortageMsg, 'warning');
         return null;
       }
       if (createdOrderId) {
@@ -419,7 +424,7 @@ export function useKatendjoStore() {
           params.paymentStatus === 'UNPAID'
             ? `Open Bill #${createdOrderId} dibuka! Pesanan masuk antrean dapur & stok terpotong ${totalGramsUsed}g (bayar di akhir).`
             : `Pesanan #${createdOrderId} tersimpan! Stok terpotong ${totalGramsUsed}g & Laba Rugi/Neraca diperbarui.`,
-          params.paymentStatus === 'UNPAID' ? '🧾' : '🎉'
+          'success'
         );
       }
       return createdOrderId;
@@ -617,13 +622,13 @@ export function useKatendjoStore() {
       });
 
       if (shortageMsg) {
-        showToast(shortageMsg, '⚠️');
+        showToast(shortageMsg, 'warning');
         return false;
       }
       if (success) {
         showToast(
           `Item ditambahkan ke Bill #${params.orderId} (Total ${formatRupiah(updatedTotal)}, stok -${totalGramsUsed}g).`,
-          '➕'
+          'success'
         );
       }
       return success;
@@ -758,8 +763,10 @@ export function useKatendjoStore() {
       if (success) {
         showToast(
           `Open Bill #${params.orderId} lunas (${formatRupiah(settledTotal)}) via ${params.payment}! Buku kas diperbarui.`,
-          '✅'
+          'success'
         );
+      } else {
+        showToast(`Gagal melunasi Open Bill #${params.orderId}. Pesanan tidak ditemukan atau sudah lunas.`, 'error');
       }
       return success;
     },
@@ -900,13 +907,13 @@ export function useKatendjoStore() {
       });
 
       if (blockedMsg) {
-        showToast(blockedMsg, '⚠️');
+        showToast(blockedMsg, 'warning');
         return false;
       }
       if (success) {
         showToast(
           `${targetName} dikurangi dari Bill #${params.orderId} (Total ${formatRupiah(updatedTotal)}, stok +${Math.round(restoredGrams)}g).`,
-          '↩️'
+          'success'
         );
       }
       return success;
@@ -969,7 +976,7 @@ export function useKatendjoStore() {
       if (success) {
         showToast(
           `Open Bill #${params.orderId} dibatalkan & stok kembali +${Math.round(restoredGrams)}g.`,
-          '🗑️'
+          'success'
         );
       }
       return success;
@@ -1227,7 +1234,7 @@ export function useKatendjoStore() {
         };
       });
       if (shortageError) {
-        showToast(shortageError, '⚠️');
+        showToast(shortageError, 'warning');
         return;
       }
       if (cookedTitle) {
@@ -1290,9 +1297,9 @@ export function useKatendjoStore() {
         };
       });
       if (actualWaste > 0) {
-        showToast(`${actualWaste} porsi sisa "${targetName}" dicatat ke Beban Waste.`, '⚠️');
+        showToast(`${actualWaste} porsi sisa "${targetName}" dicatat ke Beban Waste.`, 'warning');
       } else {
-        showToast('Tidak ada porsi tersisa di Etalase untuk menu ini.', '⚠️');
+        showToast('Tidak ada porsi tersisa di Etalase untuk menu ini.', 'warning');
       }
     },
     [commit, showToast]
@@ -1507,9 +1514,9 @@ export function useKatendjoStore() {
         };
       });
       if (actualLoss <= 0) {
-        showToast(`Stok ${ingName || 'bahan'} sudah 0, tidak bisa dikurangi lagi.`, '⚠️');
+        showToast(`Stok ${ingName || 'bahan'} sudah 0, tidak bisa dikurangi lagi.`, 'warning');
       } else {
-        showToast('Koreksi stok opname dicatat ke HPP & mengurangi nilai persediaan.', '🔍');
+        showToast('Koreksi stok opname dicatat ke HPP & mengurangi nilai persediaan.', 'success');
       }
     },
     [commit, showToast]
@@ -1555,7 +1562,7 @@ export function useKatendjoStore() {
           ],
         };
       });
-      showToast(`Supplier "${sup.name.trim()}" berhasil ditambahkan.`, '🚚');
+      showToast(`Supplier "${sup.name.trim()}" berhasil ditambahkan.`, 'success');
     },
     [commit, showToast]
   );
@@ -1940,11 +1947,11 @@ export function useKatendjoStore() {
       });
 
       if (errorMsg) {
-        showToast(errorMsg, '⚠️');
+        showToast(errorMsg, 'warning');
         return false;
       }
       if (recorded) {
-        showToast(`Absensi ${finalStatus} untuk "${empName}" tercatat pukul ${timeStr}.`, '✅');
+        showToast(`Absensi ${finalStatus} untuk "${empName}" tercatat pukul ${timeStr}.`, 'success');
       }
       return recorded;
     },
@@ -2000,11 +2007,11 @@ export function useKatendjoStore() {
       });
 
       if (errorMsg) {
-        showToast(errorMsg, '⚠️');
+        showToast(errorMsg, 'warning');
         return false;
       }
       if (success) {
-        showToast(`Jam pulang ${empName} tercatat pukul ${timeStr}.`, '👋');
+        showToast(`Jam pulang ${empName} tercatat pukul ${timeStr}.`, 'success');
       }
       return success;
     },
@@ -2072,7 +2079,7 @@ export function useKatendjoStore() {
           ],
         };
       });
-      showToast(`${booking.type} #${id} atas nama "${booking.customerName}" tersimpan.`, '📅');
+      showToast(`${booking.type} #${id} atas nama "${booking.customerName}" tersimpan.`, 'success');
       return id;
     },
     [commit, showToast]
@@ -2173,7 +2180,7 @@ export function useKatendjoStore() {
       }));
       showToast(
         `Selamat datang ${newCustomer.name}! Bonus 50 Poin & Diskon Member Baru 20% siap dipakai.`,
-        '🎉'
+        'success'
       );
       return { ok: true, customer: newCustomer };
     },
@@ -2219,7 +2226,7 @@ export function useKatendjoStore() {
       const fresh = await resetAppState();
       setState(fresh);
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(fresh));
-      showToast('Database & simulasi Dapoer Katendjo di-reset ke kondisi awal.', '🔄');
+      showToast('Database & simulasi Dapoer Katendjo di-reset ke kondisi awal.', 'success');
       return;
     } catch {
       // fallback local
@@ -2227,7 +2234,7 @@ export function useKatendjoStore() {
     const fresh = createInitialState();
     setState(fresh);
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(fresh));
-    showToast('Data simulasi di-reset ke kondisi awal.', '🔄');
+    showToast('Data simulasi di-reset ke kondisi awal.', 'success');
   }, [showToast]);
 
   return {

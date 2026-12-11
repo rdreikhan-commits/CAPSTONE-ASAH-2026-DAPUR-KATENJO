@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -89,6 +89,29 @@ export function ModuleLaporanKeuangan({
   const [reportPeriod, setReportPeriod] = useState<PeriodFilter>('month');
   const [ledgerTypeFilter, setLedgerTypeFilter] = useState<'ALL' | 'INCOME' | 'EXPENSE'>('ALL');
   const [exportOpen, setExportOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setExportOpen(false);
+  }, [subTab]);
+
+  useEffect(() => {
+    if (!exportOpen) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExportOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      window.removeEventListener('keydown', handleEscape);
+    };
+  }, [exportOpen]);
   const [showAuditTable, setShowAuditTable] = useState(false);
   const [auditSearch, setAuditSearch] = useState('');
   const [auditUnitFilter, setAuditUnitFilter] = useState<'ALL' | 'CAFE' | 'RESTO'>('ALL');
@@ -111,6 +134,7 @@ export function ModuleLaporanKeuangan({
   const [finDesc, setFinDesc] = useState('');
   const [finAmount, setFinAmount] = useState(100000);
   const [finMethod, setFinMethod] = useState('Tunai / Kas');
+  const [finFormError, setFinFormError] = useState('');
 
   // Aset Tetap form
   const [selectedChartAssetId, setSelectedChartAssetId] = useState(
@@ -125,6 +149,7 @@ export function ModuleLaporanKeuangan({
   const [astLife, setAstLife] = useState(4);
   const [astMethod, setAstMethod] = useState<DepreciationMethod>('STRAIGHT_LINE');
   const [astPaidCash, setAstPaidCash] = useState(true);
+  const [astFormError, setAstFormError] = useState('');
 
   const chartAsset =
     state.fixedAssets.find((a) => a.id === selectedChartAssetId) || state.fixedAssets[0];
@@ -168,6 +193,51 @@ export function ModuleLaporanKeuangan({
 
   const lowStockNamesKey = lowStockIngredients.map((ing) => ing.name).join('|');
   const opexByCatKey = JSON.stringify(opexByCat);
+
+  const loadNarrative = useCallback(() => {
+    setNarrativeLoading(true);
+    setNarrativeError(null);
+    return fetchFinancialNarrative({
+      periodLabel,
+      netRevenue: fin.netRevenue,
+      grossProfit: fin.grossProfit,
+      grossMarginPct: fin.grossMarginPct,
+      netProfit: fin.netProfit,
+      netMarginPct: fin.netMarginPct,
+      totalCashOpex: fin.totalCashOpex,
+      netOperatingCashFlow: fin.netOperatingCashFlow,
+      opexByCategory: opexByCat,
+      lowStockCount: lowStockIngredients.length,
+      lowStockNames: lowStockIngredients.map((ing) => ing.name),
+      topSellerName: topSellerMenu?.name ?? null,
+      topSellerQty: topSellerMenu?.soldCount ?? null,
+    })
+      .then((result) => {
+        setNarrative(result.narrative);
+        setNarrativeInsights(result.insights);
+      })
+      .catch((err) => {
+        setNarrativeError(extractApiError(err, 'Ringkasan AI tidak tersedia.'));
+      })
+      .finally(() => {
+        setNarrativeLoading(false);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    periodLabel,
+    fin.netRevenue,
+    fin.grossProfit,
+    fin.grossMarginPct,
+    fin.netProfit,
+    fin.netMarginPct,
+    fin.totalCashOpex,
+    fin.netOperatingCashFlow,
+    opexByCatKey,
+    lowStockIngredients.length,
+    lowStockNamesKey,
+    topSellerMenu?.name,
+    topSellerMenu?.soldCount,
+  ]);
 
   useEffect(() => {
     if (subTab !== 'laba_neraca') return;
@@ -524,7 +594,7 @@ export function ModuleLaporanKeuangan({
           </span>
 
           {/* Menu Unduh PDF / Excel / CSV / Word */}
-          <div className="relative">
+          <div className="relative" ref={exportMenuRef}>
             <button
               type="button"
               onClick={() => setExportOpen((v) => !v)}
@@ -698,7 +768,16 @@ export function ModuleLaporanKeuangan({
                   <div className="text-sm text-stone-400 mt-2 animate-pulse">Menyusun ringkasan…</div>
                 )}
                 {!narrativeLoading && narrativeError && (
-                  <div className="text-sm text-rose-600 mt-2">{narrativeError}</div>
+                  <div className="text-sm text-rose-600 mt-2 flex items-center gap-2">
+                    <span>{narrativeError}</span>
+                    <button
+                      type="button"
+                      onClick={loadNarrative}
+                      className="shrink-0 font-semibold underline hover:text-rose-800"
+                    >
+                      Coba Lagi
+                    </button>
+                  </div>
                 )}
                 {!narrativeLoading && !narrativeError && narrative && (
                   <p className="text-sm text-stone-600 mt-1.5 leading-relaxed">{narrative}</p>
@@ -1268,7 +1347,10 @@ export function ModuleLaporanKeuangan({
               <h3 className="font-bold text-sm text-stone-900">Catat Transaksi Buku Kas</h3>
               <button
                 type="button"
-                onClick={() => setModalMode(null)}
+                onClick={() => {
+                  setModalMode(null);
+                  setFinFormError('');
+                }}
                 className="p-1 text-stone-500 hover:text-stone-800"
               >
                 <X className="w-4 h-4" />
@@ -1277,7 +1359,14 @@ export function ModuleLaporanKeuangan({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!finDesc.trim() || finAmount <= 0) return;
+                if (!finDesc.trim()) {
+                  setFinFormError('Keterangan transaksi wajib diisi.');
+                  return;
+                }
+                if (finAmount < 1000) {
+                  setFinFormError('Nominal minimal Rp 1.000.');
+                  return;
+                }
                 onAddLedgerEntry({
                   type: finType,
                   category: finCat,
@@ -1287,6 +1376,7 @@ export function ModuleLaporanKeuangan({
                   method: finMethod,
                 });
                 setFinDesc('');
+                setFinFormError('');
                 setModalMode(null);
               }}
               className="p-5 space-y-3 text-xs"
@@ -1327,9 +1417,14 @@ export function ModuleLaporanKeuangan({
                 type="text"
                 required
                 value={finDesc}
-                onChange={(e) => setFinDesc(e.target.value)}
+                onChange={(e) => {
+                  setFinDesc(e.target.value);
+                  setFinFormError('');
+                }}
                 placeholder="Keterangan transaksi..."
-                className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                className={`w-full px-3 py-2 border rounded-xl ${
+                  finFormError ? 'border-red-400 bg-red-50/40' : 'border-stone-300'
+                }`}
               />
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -1337,8 +1432,13 @@ export function ModuleLaporanKeuangan({
                   min={1000}
                   step={500}
                   value={finAmount}
-                  onChange={(e) => setFinAmount(Number(e.target.value))}
-                  className="px-3 py-2 border border-stone-300 rounded-xl"
+                  onChange={(e) => {
+                    setFinAmount(Number(e.target.value));
+                    setFinFormError('');
+                  }}
+                  className={`px-3 py-2 border rounded-xl ${
+                    finFormError ? 'border-red-400 bg-red-50/40' : 'border-stone-300'
+                  }`}
                 />
                 <select
                   value={finMethod}
@@ -1350,10 +1450,14 @@ export function ModuleLaporanKeuangan({
                   <option value="QRIS">QRIS</option>
                 </select>
               </div>
+              {finFormError && <p className="text-[11px] text-red-600">{finFormError}</p>}
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setModalMode(null)}
+                  onClick={() => {
+                    setModalMode(null);
+                    setFinFormError('');
+                  }}
                   className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
                 >
                   Batal
@@ -1377,7 +1481,10 @@ export function ModuleLaporanKeuangan({
               <h3 className="font-bold text-sm text-stone-900">Tambah Aset Tetap</h3>
               <button
                 type="button"
-                onClick={() => setModalMode(null)}
+                onClick={() => {
+                  setModalMode(null);
+                  setAstFormError('');
+                }}
                 className="p-1 text-stone-500 hover:text-stone-800"
               >
                 <X className="w-4 h-4" />
@@ -1386,7 +1493,15 @@ export function ModuleLaporanKeuangan({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!astName.trim() || astCost <= 0) return;
+                if (!astName.trim()) {
+                  setAstFormError('Nama aset wajib diisi.');
+                  return;
+                }
+                if (astCost < 100000) {
+                  setAstFormError('Harga beli minimal Rp 100.000.');
+                  return;
+                }
+                setAstFormError('');
                 onAddFixedAsset({
                   code: astCode,
                   name: astName.trim(),
@@ -1416,9 +1531,14 @@ export function ModuleLaporanKeuangan({
                   type="text"
                   required
                   value={astName}
-                  onChange={(e) => setAstName(e.target.value)}
+                  onChange={(e) => {
+                    setAstName(e.target.value);
+                    setAstFormError('');
+                  }}
                   placeholder="Nama Aset"
-                  className="col-span-2 px-3 py-2 border border-stone-300 rounded-xl"
+                  className={`col-span-2 px-3 py-2 border rounded-xl ${
+                    astFormError ? 'border-red-400 bg-red-50/40' : 'border-stone-300'
+                  }`}
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -1446,8 +1566,13 @@ export function ModuleLaporanKeuangan({
                     min={100000}
                     step={100000}
                     value={astCost}
-                    onChange={(e) => setAstCost(Number(e.target.value))}
-                    className="w-full px-2.5 py-2 border border-stone-300 rounded-xl"
+                    onChange={(e) => {
+                      setAstCost(Number(e.target.value));
+                      setAstFormError('');
+                    }}
+                    className={`w-full px-2.5 py-2 border rounded-xl ${
+                      astFormError ? 'border-red-400 bg-red-50/40' : 'border-stone-300'
+                    }`}
                   />
                 </div>
                 <div>
@@ -1489,10 +1614,14 @@ export function ModuleLaporanKeuangan({
                 />
                 Pembelian tunai / transfer dari kas usaha
               </label>
+              {astFormError && <p className="text-[11px] text-red-600">{astFormError}</p>}
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setModalMode(null)}
+                  onClick={() => {
+                    setModalMode(null);
+                    setAstFormError('');
+                  }}
                   className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
                 >
                   Batal

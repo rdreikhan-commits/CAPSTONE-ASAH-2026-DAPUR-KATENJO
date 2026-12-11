@@ -12,6 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import { formatGram, formatRupiah } from '../../lib/accounting';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { EmptyState } from '../ui/EmptyState';
 import type { AppState } from '../../types';
 
 interface ModulePelangganSupplierProps {
@@ -56,6 +58,11 @@ export function ModulePelangganSupplier({
   );
   const [payAmount, setPayAmount] = useState(100000);
   const [payMethod, setPayMethod] = useState('Transfer Bank');
+  const [confirmPayDebt, setConfirmPayDebt] = useState<
+    { supplierId: string; amount: number; method: string } | null
+  >(null);
+
+  const paySupplier = state.suppliers.find((s) => s.id === paySupplierId);
 
   const totalDebt = state.suppliers.reduce((s, sup) => s + sup.outstandingDebt, 0);
 
@@ -207,6 +214,17 @@ export function ModulePelangganSupplier({
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 tabular-nums">
+                {filteredCustomers.length === 0 && (
+                  <tr>
+                    <td colSpan={9}>
+                      <EmptyState
+                        icon={Users}
+                        title="Pelanggan tidak ditemukan"
+                        description="Tidak ada pelanggan yang cocok dengan pencarian atau filter segmen ini."
+                      />
+                    </td>
+                  </tr>
+                )}
                 {filteredCustomers.map((c) => (
                   <tr key={c.id} className="hover:bg-stone-50">
                     <td className="py-3 px-4 font-semibold text-stone-900">{c.name}</td>
@@ -234,13 +252,24 @@ export function ModulePelangganSupplier({
                     </td>
                     <td className="py-3 px-3 text-stone-500">{c.lastVisit}</td>
                     <td className="py-3 px-4 text-right no-print">
-                      <button
-                        type="button"
-                        onClick={() => openWaFollowUp(c.name, c.phoneMasked)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold inline-flex items-center gap-1"
-                      >
-                        <MessageCircle className="w-3 h-3" /> Follow-up WA
-                      </button>
+                      {c.phoneMasked.includes('*') ? (
+                        <button
+                          type="button"
+                          disabled
+                          title="Nomor pelanggan disamarkan untuk privasi. Follow-up WA langsung tidak tersedia untuk kontak ini."
+                          className="px-2.5 py-1 rounded-lg bg-stone-100 border border-stone-200 text-stone-400 text-[11px] font-semibold inline-flex items-center gap-1 cursor-not-allowed"
+                        >
+                          <MessageCircle className="w-3 h-3" /> Nomor Disamarkan
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openWaFollowUp(c.name, c.phoneMasked)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold inline-flex items-center gap-1"
+                        >
+                          <MessageCircle className="w-3 h-3" /> Follow-up WA
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -370,10 +399,9 @@ export function ModulePelangganSupplier({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (paySupplierId && payAmount > 0) {
-                  onPayDebt(paySupplierId, payAmount, payMethod);
-                  setPayModalOpen(false);
-                }
+                if (!paySupplierId || payAmount <= 0) return;
+                setPayModalOpen(false);
+                setConfirmPayDebt({ supplierId: paySupplierId, amount: payAmount, method: payMethod });
               }}
               className="p-5 space-y-3 text-xs"
             >
@@ -381,7 +409,11 @@ export function ModulePelangganSupplier({
                 <label className="block font-semibold text-stone-700 mb-1">Pemasok</label>
                 <select
                   value={paySupplierId}
-                  onChange={(e) => setPaySupplierId(e.target.value)}
+                  onChange={(e) => {
+                    setPaySupplierId(e.target.value);
+                    const sup = state.suppliers.find((s) => s.id === e.target.value);
+                    if (sup) setPayAmount(sup.outstandingDebt);
+                  }}
                   className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
                 >
                   {state.suppliers.map((s) => (
@@ -393,15 +425,32 @@ export function ModulePelangganSupplier({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-semibold text-stone-700 mb-1">Nominal (Rp)</label>
+                  <label className="flex items-center justify-between font-semibold text-stone-700 mb-1">
+                    <span>Nominal (Rp)</span>
+                    {paySupplier && (
+                      <span className="text-[10px] font-normal text-stone-400">
+                        Maks. {formatRupiah(paySupplier.outstandingDebt)}
+                      </span>
+                    )}
+                  </label>
                   <input
                     type="number"
                     min={1000}
+                    max={paySupplier?.outstandingDebt || undefined}
                     step={5000}
                     value={payAmount}
                     onChange={(e) => setPayAmount(Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                    className={`w-full px-3 py-2 border rounded-xl ${
+                      paySupplier && payAmount > paySupplier.outstandingDebt
+                        ? 'border-red-400 bg-red-50/40'
+                        : 'border-stone-300'
+                    }`}
                   />
+                  {paySupplier && payAmount > paySupplier.outstandingDebt && (
+                    <p className="text-[11px] text-red-600 mt-1">
+                      Nominal melebihi sisa utang {formatRupiah(paySupplier.outstandingDebt)}.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block font-semibold text-stone-700 mb-1">Metode</label>
@@ -425,7 +474,8 @@ export function ModulePelangganSupplier({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
+                  disabled={Boolean(paySupplier && payAmount > paySupplier.outstandingDebt)}
+                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold"
                 >
                   Bayar Utang
                 </button>
@@ -434,6 +484,22 @@ export function ModulePelangganSupplier({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmPayDebt !== null}
+        title="Konfirmasi Pelunasan Utang?"
+        description={
+          confirmPayDebt
+            ? `Utang "${state.suppliers.find((s) => s.id === confirmPayDebt.supplierId)?.name || ''}" akan dibayar ${formatRupiah(confirmPayDebt.amount)} via ${confirmPayDebt.method}. Saldo kas akan terpotong sesuai nominal ini.`
+            : ''
+        }
+        confirmLabel="Ya, Bayar Utang"
+        onCancel={() => setConfirmPayDebt(null)}
+        onConfirm={() => {
+          if (confirmPayDebt) onPayDebt(confirmPayDebt.supplierId, confirmPayDebt.amount, confirmPayDebt.method);
+          setConfirmPayDebt(null);
+        }}
+      />
 
       {addSupOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
