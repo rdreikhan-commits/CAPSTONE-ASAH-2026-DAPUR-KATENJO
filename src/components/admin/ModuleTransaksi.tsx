@@ -3,6 +3,7 @@ import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, MessageCircle, M
 import { computeMenuGramAndHPP, computeOrderGramAndHPP, formatRupiah } from '../../lib/accounting';
 import { extractApiError, suggestExpenseAccount, type ExpenseAccountSuggestion } from '../../lib/apiClient';
 import { DEFAULT_TABLES } from '../../lib/tables';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import type {
   AppState,
   CashFlowCategory,
@@ -174,6 +175,7 @@ export function ModuleTransaksi({
   const [expSuggestedPrice, setExpSuggestedPrice] = useState<number | null>(null);
   const [expSuggestLoading, setExpSuggestLoading] = useState(false);
   const [expSuggestError, setExpSuggestError] = useState('');
+  const [expFormError, setExpFormError] = useState('');
 
   async function handleSuggestExpenseAccount() {
     if (!expDesc.trim()) return;
@@ -227,17 +229,14 @@ export function ModuleTransaksi({
   const [posPayment, setPosPayment] = useState('Tunai / Cash');
   const [posPaymentMode, setPosPaymentMode] = useState<'PAID' | 'UNPAID'>('PAID');
   const [targetOpenBillId, setTargetOpenBillId] = useState<string | null>(null);
+  const [confirmCancelBill, setConfirmCancelBill] = useState<string | null>(null);
+  const [confirmClearCart, setConfirmClearCart] = useState(false);
   const [posPromo, setPosPromo] = useState('NONE');
   const [posNotes, setPosNotes] = useState('');
   const [posRightTab, setPosRightTab] = useState<'produk' | 'riwayat'>('produk');
   const [posShowPromo, setPosShowPromo] = useState(false);
   const [posShowNote, setPosShowNote] = useState(false);
   const [posShowKitchenModal, setPosShowKitchenModal] = useState(false);
-  const [kitchenPrinters, setKitchenPrinters] = useState({
-    bar: true,
-    kitchen: true,
-    checker: true,
-  });
 
   const todayCashSystem = state.ledger
     .filter((l) => l.period === 'today' && l.type === 'INCOME' && l.method.includes('Tunai'))
@@ -870,6 +869,7 @@ export function ModuleTransaksi({
                 <div className="grid grid-cols-6 gap-1.5 text-center">
                   <button
                     type="button"
+                    disabled={!targetOpenBillOrder && cartEntries.length === 0}
                     onClick={() => {
                       if (targetOpenBillOrder) {
                         setReceiptOrder(targetOpenBillOrder);
@@ -899,7 +899,7 @@ export function ModuleTransaksi({
                         });
                       }
                     }}
-                    className="flex flex-col items-center gap-1 group"
+                    className="flex flex-col items-center gap-1 group disabled:opacity-40"
                   >
                     <span className="w-9 h-9 rounded-full border border-emerald-200 bg-emerald-50/50 group-hover:bg-emerald-100 text-emerald-700 flex items-center justify-center">
                       <Printer className="w-4 h-4" />
@@ -983,20 +983,9 @@ export function ModuleTransaksi({
                     type="button"
                     onClick={() => {
                       if (targetOpenBillOrder) {
-                        const ok = onCancelOpenBill({
-                          orderId: targetOpenBillOrder.id,
-                          actorName,
-                          actorRole: role,
-                        });
-                        if (ok) {
-                          setTargetOpenBillId(null);
-                          setPosCart({});
-                          setPosNotes('');
-                        }
-                      } else {
-                        setPosCart({});
-                        setPosNotes('');
-                        setPosPromo('NONE');
+                        setConfirmCancelBill(targetOpenBillOrder.id);
+                      } else if (cartEntries.length > 0) {
+                        setConfirmClearCart(true);
                       }
                     }}
                     className="flex flex-col items-center gap-1 group"
@@ -1174,8 +1163,18 @@ export function ModuleTransaksi({
                                 : 'cursor-pointer border-stone-200 bg-white hover:border-emerald-500 hover:shadow-xs'
                             }`}
                           >
-                            <div className="relative h-16 bg-gradient-to-br from-stone-600 to-stone-700 flex items-center justify-center text-white font-bold text-xl tracking-wide">
-                              {initials}
+                            <div className="relative h-16 bg-stone-100">
+                              {m.image ? (
+                                <img
+                                  src={m.image}
+                                  alt={m.name}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-stone-600 to-stone-700 flex items-center justify-center text-white font-bold text-xl tracking-wide">
+                                  {initials}
+                                </div>
+                              )}
                               {qty > 0 && (
                                 <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold tabular-nums">
                                   {qty}×
@@ -1317,34 +1316,9 @@ export function ModuleTransaksi({
               <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
                 <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 space-y-4 text-xs">
                   <h3 className="font-bold text-base text-stone-900">Cetak ke Dapur / Bar</h3>
-                  <div className="space-y-2.5">
-                    {[
-                      { key: 'bar' as const, label: 'BAR', sub: 'Printer Thermal Bar / Minuman' },
-                      { key: 'kitchen' as const, label: 'KITCHEN', sub: 'Printer Thermal Dapur Masakan' },
-                      { key: 'checker' as const, label: 'CHECKER', sub: 'Printer Checker Meja Kasir' },
-                    ].map((pr) => (
-                      <label
-                        key={pr.key}
-                        className="flex items-start gap-2.5 p-2.5 rounded-xl border border-stone-200 hover:bg-stone-50 cursor-pointer"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={kitchenPrinters[pr.key]}
-                          onChange={(e) =>
-                            setKitchenPrinters((prev) => ({
-                              ...prev,
-                              [pr.key]: e.target.checked,
-                            }))
-                          }
-                          className="mt-0.5 accent-emerald-700 rounded"
-                        />
-                        <div>
-                          <div className="font-bold text-stone-900">{pr.label}</div>
-                          <div className="text-[11px] text-stone-500 font-mono">{pr.sub}</div>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
+                  <p className="text-[11px] text-stone-500 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
+                    Order akan masuk ke daftar Open Bill dan tersedia untuk diproses dapur. Pilih &ldquo;Cetak &amp; Kirim&rdquo; jika kasir ingin langsung mencetak struk order ke printer thermal yang terhubung.
+                  </p>
                   <div className="flex items-center justify-between gap-2 pt-2">
                     <button
                       type="button"
@@ -1394,7 +1368,15 @@ export function ModuleTransaksi({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!expDesc.trim() || expAmount <= 0) return;
+                if (!expDesc.trim()) {
+                  setExpFormError('Keterangan pengeluaran wajib diisi.');
+                  return;
+                }
+                if (!Number.isFinite(expAmount) || expAmount < 1000) {
+                  setExpFormError('Nominal minimal Rp1.000.');
+                  return;
+                }
+                setExpFormError('');
                 onAddCashExpense({
                   category: expCategory,
                   flowGroup: 'OPERASIONAL',
@@ -1443,6 +1425,7 @@ export function ModuleTransaksi({
                     setExpSuggestion(null);
                     setExpSuggestedPrice(null);
                     setExpSuggestError('');
+                    setExpFormError('');
                   }}
                   placeholder="Contoh: Beli es batu 2 karung, atau ayam 15rb"
                   className="w-full px-3 py-2 border border-stone-300 rounded-xl"
@@ -1537,10 +1520,15 @@ export function ModuleTransaksi({
                   min={1000}
                   step={1000}
                   value={expAmount}
-                  onChange={(e) => setExpAmount(Number(e.target.value))}
+                  onChange={(e) => {
+                    setExpAmount(Number(e.target.value));
+                    setExpFormError('');
+                  }}
                   className="w-full px-3 py-2 border border-stone-300 rounded-xl font-bold"
                 />
               </div>
+
+              {expFormError && <p className="text-[11px] text-red-600">{expFormError}</p>}
 
               <button
                 type="submit"
@@ -2162,11 +2150,8 @@ export function ModuleTransaksi({
       {settledSuccess && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-emerald-200 text-center space-y-4">
-            <div className="relative mx-auto w-16 h-16 flex items-center justify-center">
-              <span className="absolute inset-0 rounded-full bg-emerald-400/30 animate-ping" />
-              <span className="relative w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center animate-bounce">
-                <CheckCircle2 className="w-9 h-9" />
-              </span>
+            <div className="mx-auto w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <CheckCircle2 className="w-9 h-9" />
             </div>
             <div className="space-y-1">
               <h3 className="text-base font-extrabold text-stone-900">
@@ -2284,6 +2269,45 @@ export function ModuleTransaksi({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmCancelBill !== null}
+        tone="danger"
+        title="Batalkan Open Bill Ini?"
+        description="Pesanan ini akan dibatalkan dan stok bahan yang sudah terpotong akan dikembalikan. Tindakan ini tidak bisa dibatalkan setelah dikonfirmasi."
+        confirmLabel="Ya, Batalkan Pesanan"
+        onCancel={() => setConfirmCancelBill(null)}
+        onConfirm={() => {
+          if (confirmCancelBill) {
+            const ok = onCancelOpenBill({
+              orderId: confirmCancelBill,
+              actorName,
+              actorRole: role,
+            });
+            if (ok) {
+              setTargetOpenBillId(null);
+              setPosCart({});
+              setPosNotes('');
+            }
+          }
+          setConfirmCancelBill(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmClearCart}
+        tone="danger"
+        title="Kosongkan Keranjang?"
+        description="Semua item yang sudah dipilih di keranjang ini akan dihapus. Tindakan ini tidak bisa dibatalkan."
+        confirmLabel="Ya, Kosongkan"
+        onCancel={() => setConfirmClearCart(false)}
+        onConfirm={() => {
+          setPosCart({});
+          setPosNotes('');
+          setPosPromo('NONE');
+          setConfirmClearCart(false);
+        }}
+      />
     </div>
   );
 }

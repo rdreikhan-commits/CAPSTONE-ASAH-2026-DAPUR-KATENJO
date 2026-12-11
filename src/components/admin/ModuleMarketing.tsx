@@ -19,6 +19,7 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
   const [minSpend, setMinSpend] = useState(25000);
   const [targetSegment, setTargetSegment] = useState('Pelajar & Mahasiswa');
   const [bannerImage, setBannerImage] = useState('');
+  const [codeError, setCodeError] = useState('');
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -38,8 +39,13 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!code.trim() || !title.trim() || value <= 0) return;
+    const normalizedCode = code.toUpperCase().trim();
+    if (state.promos.some((p) => p.code === normalizedCode)) {
+      setCodeError(`Kode voucher "${normalizedCode}" sudah dipakai. Gunakan kode lain.`);
+      return;
+    }
     onAddPromo({
-      code: code.toUpperCase().trim(),
+      code: normalizedCode,
       title: title.trim(),
       subtitle: subtitle.trim() || 'Berlaku untuk pesanan meja maupun takeaway.',
       type,
@@ -53,6 +59,7 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
     setTitle('');
     setSubtitle('');
     setBannerImage('');
+    setCodeError('');
     setShowModal(false);
   };
 
@@ -169,17 +176,19 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
           </button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-xl border border-stone-200 overflow-hidden bg-stone-50">
-            <img
-              src="/promo-banner.png"
-              alt="Banner Member Baru"
-              className="w-full h-32 object-cover"
-            />
-            <div className="p-2.5 text-[11px]">
-              <div className="font-bold text-stone-900">Pop-up Member Baru (20% OFF)</div>
-              <div className="text-stone-500">Banner utama Etalase Pelanggan</div>
+          {state.promos.every((p) => !p.bannerImage) && (
+            <div className="rounded-xl border border-stone-200 overflow-hidden bg-stone-50">
+              <img
+                src="/promo-banner.png"
+                alt="Banner Member Baru"
+                className="w-full h-32 object-cover"
+              />
+              <div className="p-2.5 text-[11px]">
+                <div className="font-bold text-stone-900">Pop-up Member Baru (20% OFF)</div>
+                <div className="text-stone-500">Banner default · belum ada foto promo diunggah</div>
+              </div>
             </div>
-          </div>
+          )}
           {state.promos
             .filter((p) => Boolean(p.bannerImage))
             .map((p) => (
@@ -220,7 +229,10 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
           <span className="text-[11px] text-stone-500">1 Poin per Rp 1.000 belanja</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {state.customers.slice(0, 4).map((c) => (
+          {[...state.customers]
+            .sort((a, b) => b.loyaltyPoints - a.loyaltyPoints)
+            .slice(0, 4)
+            .map((c) => (
             <div
               key={c.id}
               className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between text-xs"
@@ -244,7 +256,10 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
               <h3 className="font-bold text-sm text-stone-900">Buat Voucher Baru</h3>
               <button
                 type="button"
-                onClick={() => setShowModal(false)}
+                onClick={() => {
+                  setShowModal(false);
+                  setCodeError('');
+                }}
                 className="p-1 text-stone-500 hover:text-stone-800"
               >
                 <X className="w-4 h-4" />
@@ -252,14 +267,22 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
             </div>
             <form onSubmit={handleSubmit} className="p-5 space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  required
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder="Kode Voucher"
-                  className="px-3 py-2 border border-stone-300 rounded-xl uppercase"
-                />
+                <div>
+                  <input
+                    type="text"
+                    required
+                    value={code}
+                    onChange={(e) => {
+                      setCode(e.target.value);
+                      setCodeError('');
+                    }}
+                    placeholder="Kode Voucher"
+                    className={`w-full px-3 py-2 border rounded-xl uppercase ${
+                      codeError ? 'border-red-400 bg-red-50/40' : 'border-stone-300'
+                    }`}
+                  />
+                  {codeError && <p className="text-[11px] text-red-600 mt-1">{codeError}</p>}
+                </div>
                 <input
                   type="text"
                   value={targetSegment}
@@ -352,7 +375,10 @@ export function ModuleMarketing({ state, onTogglePromo, onAddPromo }: ModuleMark
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={() => {
+                    setShowModal(false);
+                    setCodeError('');
+                  }}
                   className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
                 >
                   Batal

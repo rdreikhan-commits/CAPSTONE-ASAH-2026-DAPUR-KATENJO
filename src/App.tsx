@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { MobileCustomerApp } from './components/MobileCustomerApp';
 import { StaffLoginPage } from './components/StaffLoginPage';
+import { ToastViewport } from './components/ui/Toast';
 import { ModuleDasbor } from './components/admin/ModuleDasbor';
 import { ModuleLaporanKeuangan } from './components/admin/ModuleLaporanKeuangan';
 import { ModuleMarketing } from './components/admin/ModuleMarketing';
@@ -295,7 +296,7 @@ export function App() {
           ? 'Waiters'
           : 'Staf Dapur'
       }`,
-      '🔐'
+      'info'
     );
   };
 
@@ -307,7 +308,7 @@ export function App() {
       const firstAllowed = ADMIN_MODULES.find((m) => m.allowedRoles.includes(emp.role));
       if (firstAllowed) setActiveTab(firstAllowed.key);
     }
-    store.showToast(`Masuk sebagai akun ${emp.name} (${emp.roleLabel})`, '👤');
+    store.showToast(`Masuk sebagai akun ${emp.name} (${emp.roleLabel})`, 'info');
   };
 
   const pendingOrdersCount = state.orders.filter((o) => o.status !== 'Selesai').length;
@@ -324,11 +325,7 @@ export function App() {
           onRegisterCustomer={store.registerCustomerAccount}
           onOpenAdmin={() => navigateSurface(isStaffAuthenticated ? 'admin' : 'login')}
         />
-        {toast && (
-          <div className="fixed bottom-20 left-4 right-4 max-w-md mx-auto z-50 bg-stone-900 text-white px-4 py-3 rounded-xl shadow-xl border border-stone-700 text-xs font-medium">
-            {toast.msg}
-          </div>
-        )}
+        <ToastViewport toast={toast} position="bottom-bar" />
       </>
     );
   }
@@ -345,11 +342,7 @@ export function App() {
           }}
           onBackToCatalog={() => navigateSurface('order')}
         />
-        {toast && (
-          <div className="fixed bottom-5 right-5 z-50 bg-stone-900 text-white px-4 py-3 rounded-xl shadow-xl border border-stone-700 text-xs font-medium">
-            {toast.msg}
-          </div>
-        )}
+        <ToastViewport toast={toast} />
       </>
     );
   }
@@ -872,7 +865,7 @@ export function App() {
               </h1>
               <p className="text-xs text-slate-500 hidden sm:block">
                 {activeTab === 'dasbor'
-                  ? 'Berikut ringkasan bisnis Dapoer Katendjo hari ini'
+                  ? 'Berikut ringkasan bisnis Dapoer Katendjo Anda'
                   : activeNavMeta.subtitle}
               </p>
             </div>
@@ -1068,11 +1061,7 @@ export function App() {
         </main>
       </div>
 
-      {toast && (
-        <div className="no-print fixed bottom-5 right-5 z-50 bg-stone-900 text-white px-4 py-3 rounded-xl shadow-xl border border-stone-700 text-xs font-medium">
-          {toast.msg}
-        </div>
-      )}
+      <ToastViewport toast={toast} />
     </div>
   );
 }

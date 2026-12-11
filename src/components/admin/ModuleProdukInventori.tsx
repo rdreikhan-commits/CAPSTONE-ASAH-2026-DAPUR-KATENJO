@@ -1,16 +1,20 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   BookOpen,
+  Boxes,
   Camera,
   ChefHat,
   ClipboardCheck,
   Coffee,
   Flame,
   ImagePlus,
+  Layers,
   PackagePlus,
   Pencil,
   Plus,
   Search,
+  ShieldCheck,
   Trash2,
   Upload,
   Utensils,
@@ -27,6 +31,8 @@ import {
   getEtalaseRemainingValue,
   getRemainingGram,
 } from '../../lib/accounting';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { EmptyState } from '../ui/EmptyState';
 import type { AppState, MenuCategory, MenuItem } from '../../types';
 
 interface ModuleProdukInventoriProps {
@@ -81,6 +87,15 @@ export function ModuleProdukInventori({
   const [modalMode, setModalMode] = useState<
     'restock' | 'opname' | 'add_menu' | 'cook_etalase' | 'waste_etalase' | 'edit_photo' | null
   >(null);
+
+  useEffect(() => {
+    if (!modalMode) return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setModalMode(null);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [modalMode]);
   const [ingSearch, setIngSearch] = useState('');
   const [ingGroup, setIngGroup] = useState<'ALL' | 'BA' | 'DR' | 'SR' | 'BH' | 'DS'>('ALL');
   const [restoSearch, setRestoSearch] = useState('');
@@ -91,6 +106,10 @@ export function ModuleProdukInventori({
   const [resepCatFilter, setResepCatFilter] = useState<'Semua' | MenuCategory>('Semua');
   const [mutasiTypeFilter, setMutasiTypeFilter] = useState<'ALL' | 'IN' | 'OUT' | 'WASTE'>('ALL');
   const summary = computeInventorySummary(state.ingredients, state.etalase || []);
+  const totalCafeSKU = useMemo(
+    () => state.ingredients.filter((ing) => ing.unitType !== 'RESTO').length,
+    [state.ingredients]
+  );
 
   const cafeIngredients = useMemo(() => {
     const q = ingSearch.toLowerCase();
@@ -154,7 +173,22 @@ export function ModuleProdukInventori({
   // Opname Form
   const [opnameIngId, setOpnameIngId] = useState(state.ingredients[0]?.id || 'ing_beras');
   const [opnameLoss, setOpnameLoss] = useState(100);
-  const [opnameReason, setOpnameReason] = useState('Susut timbangan akhir shift');
+  const [opnameReason, setOpnameReason] = useState('');
+  const [confirmOpname, setConfirmOpname] = useState<
+    { ingId: string; lossGram: number; reason: string } | null
+  >(null);
+  const [confirmWaste, setConfirmWaste] = useState<
+    { menuId: string; menuName: string; qty: number; reason: string } | null
+  >(null);
+  const [confirmRestock, setConfirmRestock] = useState<
+    {
+      ingId: string;
+      addGram: number;
+      totalCost: number;
+      payMethod: 'Tunai / Kas' | 'Transfer Bank' | 'Utang Supplier (Tempo)';
+      supplierId: string;
+    } | null
+  >(null);
 
   // Add Menu Form
   const [menuName, setMenuName] = useState('');
@@ -235,41 +269,51 @@ export function ModuleProdukInventori({
 
   return (
     <div className="space-y-5">
-      {/* Toolbar */}
-      <div className="bg-white p-3.5 rounded-2xl border border-stone-200/90 flex flex-wrap items-center justify-end gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setEtalaseMenuId(restoMenus[0]?.id || 'mkn_1');
-              setCookQty(5);
-              setModalMode('cook_etalase');
-            }}
-            className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
-          >
-            <Flame className="w-3.5 h-3.5" /> Masak ke Etalase
-          </button>
-          <button
-            type="button"
-            onClick={() => setModalMode('restock')}
-            className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
-          >
-            <Plus className="w-3.5 h-3.5" /> Restock Bahan
-          </button>
-          <button
-            type="button"
-            onClick={() => setModalMode('opname')}
-            className="px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 text-xs font-semibold"
-          >
-            Stok Opname
-          </button>
-          <button
-            type="button"
-            onClick={() => setModalMode('add_menu')}
-            className="px-3.5 py-2 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 text-xs font-semibold inline-flex items-center gap-1"
-          >
-            <Plus className="w-3.5 h-3.5" /> Menu Baru
-          </button>
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="bg-white p-4 rounded-2xl border border-stone-200/90 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <Boxes className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-[11px] text-stone-500">Total Bahan Kafe</div>
+            <div className="text-base font-extrabold text-stone-900">{totalCafeSKU} SKU</div>
+          </div>
+        </div>
+        <div className="bg-white p-4 rounded-2xl border border-stone-200/90 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+            <Layers className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-[11px] text-stone-500">Nilai Aset Stok</div>
+            <div className="text-base font-extrabold text-stone-900">
+              {formatRupiah(summary.totalAssetValue)}
+            </div>
+          </div>
+        </div>
+        <div className="bg-white p-4 rounded-2xl border border-stone-200/90 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-[11px] text-stone-500">Stok Menipis</div>
+            <div className="text-base font-extrabold text-stone-900">{summary.lowStockCount} bahan</div>
+          </div>
+        </div>
+        <div className="bg-white p-4 rounded-2xl border border-stone-200/90 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-[11px] text-stone-500">Status Stok</div>
+            <div
+              className={`text-base font-extrabold ${
+                summary.lowStockCount === 0 ? 'text-emerald-700' : 'text-amber-600'
+              }`}
+            >
+              {summary.lowStockCount === 0 ? 'Aman' : 'Waspada'}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -286,45 +330,88 @@ export function ModuleProdukInventori({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2" />
-                <input
-                  type="text"
-                  value={ingSearch}
-                  onChange={(e) => setIngSearch(e.target.value)}
-                  placeholder="Cari kode/nama bahan kafe..."
-                  className="pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
-              </div>
-              <span className="text-xs font-bold text-emerald-800 tabular-nums">
-                Aset Stok Kafe: {formatRupiah(summary.cafeAssetValue)}
-              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEtalaseMenuId(restoMenus[0]?.id || 'mkn_1');
+                  setCookQty(5);
+                  setModalMode('cook_etalase');
+                }}
+                className="pl-1.5 pr-4 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-2"
+              >
+                <span className="w-7 h-7 rounded-full bg-white text-emerald-700 flex items-center justify-center shrink-0">
+                  <Flame className="w-3.5 h-3.5" />
+                </span>
+                Masak ke Etalase
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalMode('restock')}
+                className="pl-1.5 pr-4 py-1.5 rounded-full bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-semibold inline-flex items-center gap-2"
+              >
+                <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <Plus className="w-3.5 h-3.5" />
+                </span>
+                Restock Bahan
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalMode('opname')}
+                className="pl-1.5 pr-4 py-1.5 rounded-full bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-semibold inline-flex items-center gap-2"
+              >
+                <span className="w-7 h-7 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center shrink-0">
+                  <ClipboardCheck className="w-3.5 h-3.5" />
+                </span>
+                Stok Opname
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalMode('add_menu')}
+                className="pl-1.5 pr-4 py-1.5 rounded-full bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-semibold inline-flex items-center gap-2"
+              >
+                <span className="w-7 h-7 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center shrink-0">
+                  <Plus className="w-3.5 h-3.5" />
+                </span>
+                Menu Baru
+              </button>
             </div>
           </div>
-          <div className="px-5 py-2.5 border-b border-stone-100 bg-stone-50/60 flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: 'ALL', label: 'Semua Bahan Kafe' },
-                { id: 'BA', label: 'BA · Bar & Kopi' },
-                { id: 'DR', label: 'DR · Dairy & Es Krim' },
-                { id: 'SR', label: 'SR/GR · Syrup & Groceries' },
-                { id: 'BH', label: 'BH/BM/SY · Buah & Sayur' },
-                { id: 'DS', label: 'DS · Dessert & Pastry' },
-              ] as const
-            ).map((grp) => (
-              <button
-                key={grp.id}
-                type="button"
-                onClick={() => setIngGroup(grp.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
-                  ingGroup === grp.id
-                    ? 'bg-stone-900 text-white'
-                    : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
-                }`}
-              >
-                {grp.label}
-              </button>
-            ))}
+          <div className="px-5 py-2.5 border-b border-stone-100 bg-stone-50/60 flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+              {(
+                [
+                  { id: 'ALL', label: 'Semua Bahan Kafe' },
+                  { id: 'BA', label: 'BA · Bar & Kopi' },
+                  { id: 'DR', label: 'DR · Dairy & Es Krim' },
+                  { id: 'SR', label: 'SR/GR · Syrup & Groceries' },
+                  { id: 'BH', label: 'BH/BM/SY · Buah & Sayur' },
+                  { id: 'DS', label: 'DS · Dessert & Pastry' },
+                ] as const
+              ).map((grp) => (
+                <button
+                  key={grp.id}
+                  type="button"
+                  onClick={() => setIngGroup(grp.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition whitespace-nowrap ${
+                    ingGroup === grp.id
+                      ? 'bg-stone-900 text-white'
+                      : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                  }`}
+                >
+                  {grp.label}
+                </button>
+              ))}
+            </div>
+            <div className="relative shrink-0">
+              <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2" />
+              <input
+                type="text"
+                value={ingSearch}
+                onChange={(e) => setIngSearch(e.target.value)}
+                placeholder="Cari kode/nama bahan kafe..."
+                className="pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
@@ -341,6 +428,16 @@ export function ModuleProdukInventori({
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
+                {cafeIngredients.length === 0 && (
+                  <tr>
+                    <td colSpan={8}>
+                      <EmptyState
+                        title="Bahan tidak ditemukan"
+                        description="Tidak ada bahan baku kafe yang cocok dengan pencarian atau filter grup ini."
+                      />
+                    </td>
+                  </tr>
+                )}
                 {cafeIngredients.map((ing) => {
                   const rem = getRemainingGram(ing);
                   const assetVal = rem * ing.costPerGram;
@@ -540,6 +637,16 @@ export function ModuleProdukInventori({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
+                  {restoIngredients.length === 0 && (
+                    <tr>
+                      <td colSpan={8}>
+                        <EmptyState
+                          title="Bahan tidak ditemukan"
+                          description="Tidak ada bahan mentah resto yang cocok dengan pencarian ini."
+                        />
+                      </td>
+                    </tr>
+                  )}
                   {restoIngredients.map((ing) => {
                     const rem = getRemainingGram(ing);
                     const assetVal = rem * ing.costPerGram;
@@ -637,9 +744,26 @@ export function ModuleProdukInventori({
                   className="w-full pl-8 pr-3 py-1.5 border border-stone-200 rounded-xl text-xs bg-stone-50 focus:bg-white"
                 />
               </div>
+              <button
+                type="button"
+                onClick={() => setModalMode('add_menu')}
+                className="pl-1.5 pr-4 py-1.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-2 shrink-0"
+              >
+                <span className="w-7 h-7 rounded-full bg-white text-emerald-700 flex items-center justify-center shrink-0">
+                  <Plus className="w-3.5 h-3.5" />
+                </span>
+                Menu Baru
+              </button>
             </div>
           </div>
 
+          {filteredKatalogMenus.length === 0 ? (
+            <EmptyState
+              icon={Utensils}
+              title="Menu tidak ditemukan"
+              description="Tidak ada menu yang cocok dengan pencarian, kategori, atau filter unit ini."
+            />
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredKatalogMenus.map((item) => {
             const { hpp, totalGram, marginPct } = computeMenuGramAndHPP(item, state.ingredients);
@@ -685,17 +809,22 @@ export function ModuleProdukInventori({
                     <div className="flex items-center gap-1.5">
                       <input
                         type="number"
+                        min={100}
+                        step={500}
                         value={editingPriceVal}
                         onChange={(e) => setEditingPriceVal(Number(e.target.value))}
-                        className="w-24 px-2 py-1 border border-stone-300 rounded-lg text-xs"
+                        className={`w-24 px-2 py-1 border rounded-lg text-xs ${
+                          editingPriceVal < 100 ? 'border-red-400 bg-red-50/50' : 'border-stone-300'
+                        }`}
                       />
                       <button
                         type="button"
+                        disabled={editingPriceVal < 100}
                         onClick={() => {
                           onUpdatePrice(item.id, editingPriceVal);
                           setEditingPriceId(null);
                         }}
-                        className="px-2.5 py-1 bg-stone-900 text-white rounded-lg text-[11px] font-semibold"
+                        className="px-2.5 py-1 bg-stone-900 text-white rounded-lg text-[11px] font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Simpan
                       </button>
@@ -741,7 +870,8 @@ export function ModuleProdukInventori({
               </div>
             );
           })}
-                      </div>
+          </div>
+          )}
         </div>
       )}
 
@@ -784,6 +914,13 @@ export function ModuleProdukInventori({
             </div>
           </div>
 
+          {filteredResepMenus.length === 0 ? (
+            <EmptyState
+              icon={BookOpen}
+              title="Resep tidak ditemukan"
+              description="Tidak ada resep yang cocok dengan pencarian atau kategori ini."
+            />
+          ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {filteredResepMenus.map((menu) => {
               const {
@@ -850,68 +987,98 @@ export function ModuleProdukInventori({
                 </div>
               );
             })}
-                      </div>
+          </div>
+          )}
         </div>
       )}
 
       {/* Tab 4: Mutasi Stok */}
       {subTab === 'mutasi' && (
-        <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="font-bold text-sm text-stone-900">Riwayat Mutasi Bahan & Etalase</h4>
-            <div className="inline-flex items-center gap-1 bg-stone-100 p-1 rounded-xl text-[11px] font-semibold">
-              {(
-                [
-                  { id: 'ALL', label: 'Semua' },
-                  { id: 'IN', label: 'Masuk' },
-                  { id: 'OUT', label: 'Keluar / Masak' },
-                  { id: 'WASTE', label: 'Susut / Waste' },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setMutasiTypeFilter(f.id)}
-                  className={`px-2.5 py-1 rounded-lg transition ${
-                    mutasiTypeFilter === f.id
-                      ? 'bg-white text-stone-900 shadow-2xs'
-                      : 'text-stone-500 hover:text-stone-800'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+        <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-stone-100">
+            <span className="text-xs font-bold text-stone-800">
+              Riwayat Mutasi Bahan & Etalase ({state.stockLogs.length} transaksi)
+            </span>
+            <p className="text-[11px] text-stone-500 mt-0.5">
+              Jejak audit setiap stok masuk, keluar/dimasak, dan susut/waste pada bahan baku maupun etalase.
+            </p>
           </div>
-          <div className="space-y-2">
-            {state.stockLogs
-              .filter((log) => mutasiTypeFilter === 'ALL' || log.type === mutasiTypeFilter)
-              .map((log) => (
-              <div
-                key={log.id}
-                className="p-3 rounded-xl border border-stone-200/80 bg-stone-50/70 flex flex-wrap items-center justify-between gap-2 text-xs"
+          <div className="px-5 py-2.5 border-b border-stone-100 bg-stone-50/60 flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'ALL', label: 'Semua' },
+                { id: 'IN', label: 'Masuk' },
+                { id: 'OUT', label: 'Keluar / Masak' },
+                { id: 'WASTE', label: 'Susut / Waste' },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setMutasiTypeFilter(f.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                  mutasiTypeFilter === f.id
+                    ? 'bg-stone-900 text-white'
+                    : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'
+                }`}
               >
-                <div>
-                  <div className="font-semibold text-stone-800">{log.title}</div>
-                  <div className="text-[11px] text-stone-500 mt-0.5">{log.detail}</div>
-                </div>
-                <div className="text-right">
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      log.type === 'IN'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : log.type === 'WASTE'
-                        ? 'bg-red-50 text-red-700'
-                        : 'bg-green-50 text-green-700'
-                    }`}
-                  >
-                    {log.type === 'IN' ? 'Masuk' : log.type === 'WASTE' ? 'Susut' : 'Keluar'}
-                  </span>
-                  <div className="text-[10px] text-stone-400 mt-1">{log.time}</div>
-                </div>
-              </div>
+                {f.label}
+              </button>
             ))}
-                      </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-stone-200 text-stone-500 bg-stone-50/80">
+                  <th className="py-3 px-4 font-medium">Keterangan</th>
+                  <th className="py-3 px-3 font-medium text-center">Tipe</th>
+                  <th className="py-3 px-4 font-medium text-right">Waktu</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {(() => {
+                  const filteredLogs = state.stockLogs.filter(
+                    (log) => mutasiTypeFilter === 'ALL' || log.type === mutasiTypeFilter
+                  );
+                  if (filteredLogs.length === 0) {
+                    return (
+                      <tr>
+                        <td colSpan={3}>
+                          <EmptyState
+                            icon={ClipboardCheck}
+                            title="Belum ada mutasi"
+                            description="Belum ada riwayat mutasi stok untuk filter yang dipilih."
+                          />
+                        </td>
+                      </tr>
+                    );
+                  }
+                  return filteredLogs.map((log) => (
+                    <tr key={log.id} className="hover:bg-stone-50/70">
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-stone-800">{log.title}</div>
+                        <div className="text-[11px] text-stone-400">{log.detail}</div>
+                      </td>
+                      <td className="py-3 px-3 text-center">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            log.type === 'IN'
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : log.type === 'WASTE'
+                              ? 'bg-red-50 text-red-700'
+                              : 'bg-stone-100 text-stone-600'
+                          }`}
+                        >
+                          {log.type === 'IN' ? 'Masuk' : log.type === 'WASTE' ? 'Susut' : 'Keluar'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right text-stone-500">{log.time}</td>
+                    </tr>
+                  ));
+                })()}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -946,14 +1113,14 @@ export function ModuleProdukInventori({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  onRestock({
+                  setModalMode(null);
+                  setConfirmRestock({
                     ingId: restockIngId,
                     addGram: restockQty,
                     totalCost: restockCost,
                     payMethod: restockMethod,
                     supplierId: restockSupplierId,
                   });
-                  setModalMode(null);
                 }}
                 className="p-5 space-y-3 text-xs"
               >
@@ -1033,7 +1200,7 @@ export function ModuleProdukInventori({
                     type="submit"
                     className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
                   >
-                    Simpan Stok
+                    Lanjut Konfirmasi
                   </button>
                 </div>
               </form>
@@ -1043,8 +1210,9 @@ export function ModuleProdukInventori({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  onOpnameWaste({ ingId: opnameIngId, lossGram: opnameLoss, reason: opnameReason });
+                  if (!opnameReason.trim() || opnameLoss <= 0) return;
                   setModalMode(null);
+                  setConfirmOpname({ ingId: opnameIngId, lossGram: opnameLoss, reason: opnameReason.trim() });
                 }}
                 className="p-5 space-y-3 text-xs"
               >
@@ -1077,11 +1245,21 @@ export function ModuleProdukInventori({
                   <label className="block font-semibold text-stone-700 mb-1">Alasan Koreksi</label>
                   <input
                     type="text"
+                    required
                     value={opnameReason}
                     onChange={(e) => setOpnameReason(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+                    placeholder="Contoh: Susut timbangan akhir shift"
+                    className={`w-full px-3 py-2 border rounded-xl ${
+                      !opnameReason.trim() ? 'border-red-400 bg-red-50/40' : 'border-stone-300'
+                    }`}
                   />
+                  {!opnameReason.trim() && (
+                    <p className="text-[11px] text-red-600 mt-1">Alasan koreksi wajib diisi.</p>
+                  )}
                 </div>
+                <p className="text-[11px] text-stone-500 bg-stone-50 p-2.5 rounded-xl border border-stone-200/80">
+                  Nilai persediaan bahan baku akan dikurangi secara permanen sesuai jumlah susut ini.
+                </p>
                 <div className="pt-2 flex justify-end gap-2">
                   <button
                     type="button"
@@ -1092,9 +1270,10 @@ export function ModuleProdukInventori({
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold"
+                    disabled={!opnameReason.trim() || opnameLoss <= 0}
+                    className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold"
                   >
-                    Simpan Koreksi
+                    Lanjut Konfirmasi
                   </button>
                 </div>
               </form>
@@ -1324,9 +1503,14 @@ export function ModuleProdukInventori({
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (maxWaste <= 0) return;
-                    onWasteEtalase(etalaseMenuId, Math.min(maxWaste, wasteQty), wasteReason);
+                    if (maxWaste <= 0 || !wasteReason.trim()) return;
                     setModalMode(null);
+                    setConfirmWaste({
+                      menuId: etalaseMenuId,
+                      menuName: currentEt?.menuName || '',
+                      qty: Math.min(maxWaste, wasteQty),
+                      reason: wasteReason.trim(),
+                    });
                   }}
                   className="p-5 space-y-3 text-xs"
                 >
@@ -1413,10 +1597,10 @@ export function ModuleProdukInventori({
                     </button>
                     <button
                       type="submit"
-                      disabled={maxWaste <= 0}
-                      className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-45 text-white font-semibold"
+                      disabled={maxWaste <= 0 || !wasteReason.trim()}
+                      className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold"
                     >
-                      Catat Waste ({Math.min(maxWaste, wasteQty)} Porsi)
+                      Lanjut Konfirmasi ({Math.min(maxWaste, wasteQty)} Porsi)
                     </button>
                   </div>
                 </form>
@@ -1517,6 +1701,57 @@ export function ModuleProdukInventori({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmRestock !== null}
+        tone="default"
+        title="Konfirmasi Restock Bahan?"
+        description={
+          confirmRestock
+            ? `Stok "${state.ingredients.find((i) => i.id === confirmRestock.ingId)?.name || ''}" akan bertambah ${formatGram(confirmRestock.addGram)} dengan biaya ${formatRupiah(confirmRestock.totalCost)} (${confirmRestock.payMethod}).`
+            : ''
+        }
+        confirmLabel="Ya, Simpan Stok"
+        onCancel={() => setConfirmRestock(null)}
+        onConfirm={() => {
+          if (confirmRestock) onRestock(confirmRestock);
+          setConfirmRestock(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmOpname !== null}
+        tone="danger"
+        title="Catat Susut Stok?"
+        description={
+          confirmOpname
+            ? `Stok "${state.ingredients.find((i) => i.id === confirmOpname.ingId)?.name || ''}" akan dikurangi ${formatGram(confirmOpname.lossGram)} dengan alasan "${confirmOpname.reason}". Nilai persediaan di Neraca akan berkurang permanen.`
+            : ''
+        }
+        confirmLabel="Ya, Catat Susut"
+        onCancel={() => setConfirmOpname(null)}
+        onConfirm={() => {
+          if (confirmOpname) onOpnameWaste(confirmOpname);
+          setConfirmOpname(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmWaste !== null}
+        tone="danger"
+        title="Catat Waste Etalase?"
+        description={
+          confirmWaste
+            ? `${confirmWaste.qty} porsi "${confirmWaste.menuName}" akan dihapus dari Aset Etalase dan dicatat sebagai Beban Waste dengan alasan "${confirmWaste.reason}".`
+            : ''
+        }
+        confirmLabel="Ya, Catat Waste"
+        onCancel={() => setConfirmWaste(null)}
+        onConfirm={() => {
+          if (confirmWaste) onWasteEtalase(confirmWaste.menuId, confirmWaste.qty, confirmWaste.reason);
+          setConfirmWaste(null);
+        }}
+      />
     </div>
   );
 }

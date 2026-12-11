@@ -597,7 +597,7 @@
       "costPerGram": 15,
       "supplierId": "sup_2",
       "unitType": "RESTO",
-      "usedGram": 975,
+      "usedGram": 2600,
       "wasteGram": 0
     },
     {
@@ -792,7 +792,7 @@
       "costPerGram": 62.5,
       "supplierId": "sup_5",
       "unitType": "RESTO",
-      "usedGram": 450,
+      "usedGram": 1200,
       "wasteGram": 0
     },
     {
@@ -867,7 +867,7 @@
       "costPerGram": 26.17,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 1980,
+      "usedGram": 2105,
       "wasteGram": 0
     },
     {
@@ -1122,7 +1122,7 @@
       "costPerGram": 60.8,
       "supplierId": "sup_1",
       "unitType": "RESTO",
-      "usedGram": 75,
+      "usedGram": 200,
       "wasteGram": 0
     },
     {
@@ -1347,7 +1347,7 @@
       "costPerGram": 22.03,
       "supplierId": "sup_1",
       "unitType": "RESTO",
-      "usedGram": 1500,
+      "usedGram": 4000,
       "wasteGram": 0
     },
     {
@@ -6017,14 +6017,14 @@
       "menuId": "des_7",
       "menuName": "Pisang Goreng Katenjo",
       "category": "Dessert",
-      "cookedQty": 15,
+      "cookedQty": 40,
       "soldQty": 9,
       "wasteQty": 0,
       "unitCostHPP": 5488,
-      "totalCookedCost": 82317.75,
+      "totalCookedCost": 219514,
       "totalSoldCost": 49390.65,
       "totalWasteCost": 0,
-      "lastCookedAt": "Hari ini, 09:00"
+      "lastCookedAt": "Hari ini, Baru saja"
     },
     {
       "menuId": "des_8",
@@ -6102,7 +6102,7 @@
       "minSpend": 20000,
       "usageCount": 28,
       "totalDiscountGiven": 134800,
-      "active": true,
+      "active": false,
       "targetSegment": "Pelajar & Mahasiswa"
     },
     {
@@ -6554,6 +6554,54 @@
   ],
   "ledger": [
     {
+      "id": "FIN-335",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-09T11:47:23.710Z",
+      "period": "today",
+      "category": "Operasional & Utilitas",
+      "flowGroup": "OPERASIONAL",
+      "desc": "[Kasir: Arfiadjie Rayina] isi galon 14 rb",
+      "method": "Tunai / Kas",
+      "type": "EXPENSE",
+      "amount": 14000
+    },
+    {
+      "id": "FIN-334",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-09T11:46:41.945Z",
+      "period": "today",
+      "category": "Belanja Stok Bahan Baku",
+      "flowGroup": "OPERASIONAL",
+      "desc": "[Kasir: Arfiadjie Rayina] Beli es batu kristal",
+      "method": "Tunai / Kas",
+      "type": "EXPENSE",
+      "amount": 25000
+    },
+    {
+      "id": "FIN-333",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-09T09:32:16.104Z",
+      "period": "today",
+      "category": "Kemasan & Perlengkapan",
+      "flowGroup": "OPERASIONAL",
+      "desc": "[Kasir: Arfiadjie Rayina] Plastik & kemasan tambahan",
+      "method": "Tunai / Kas",
+      "type": "EXPENSE",
+      "amount": 25000
+    },
+    {
+      "id": "FIN-332",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-09T09:07:50.267Z",
+      "period": "today",
+      "category": "Operasional & Utilitas",
+      "flowGroup": "OPERASIONAL",
+      "desc": "[Kasir: Arfiadjie Rayina] Isi ulang gas LPG / galon",
+      "method": "Tunai / Kas",
+      "type": "EXPENSE",
+      "amount": 25000
+    },
+    {
       "id": "FIN-313",
       "time": "Hari ini, Baru saja",
       "createdAt": "2026-12-04T11:11:06.708Z",
@@ -6699,6 +6747,41 @@
     }
   ],
   "stockLogs": [
+    {
+      "id": "sl_1796922447571",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Masak Batch Etalase: Pisang Goreng Katenjo (+5 porsi)",
+      "detail": "Bahan dipindah ke etalase (Pisang Tanduk Segar 325g, Adonan Pisang Goreng (Tepung, Butter Anchor, Gula) 500g, Susu Kental Manis (Bar) 25g, Cheddar Cheese Parut 150g, Palm Sugar Tabur 25g) · Nilai aset Rp 27.439"
+    },
+    {
+      "id": "sl_1796922443467",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Masak Batch Etalase: Pisang Goreng Katenjo (+5 porsi)",
+      "detail": "Bahan dipindah ke etalase (Pisang Tanduk Segar 325g, Adonan Pisang Goreng (Tepung, Butter Anchor, Gula) 500g, Susu Kental Manis (Bar) 25g, Cheddar Cheese Parut 150g, Palm Sugar Tabur 25g) · Nilai aset Rp 27.439"
+    },
+    {
+      "id": "sl_1796918094009",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Masak Batch Etalase: Pisang Goreng Katenjo (+5 porsi)",
+      "detail": "Bahan dipindah ke etalase (Pisang Tanduk Segar 325g, Adonan Pisang Goreng (Tepung, Butter Anchor, Gula) 500g, Susu Kental Manis (Bar) 25g, Cheddar Cheese Parut 150g, Palm Sugar Tabur 25g) · Nilai aset Rp 27.439"
+    },
+    {
+      "id": "sl_1796905037898",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Masak Batch Etalase: Pisang Goreng Katenjo (+5 porsi)",
+      "detail": "Bahan dipindah ke etalase (Pisang Tanduk Segar 325g, Adonan Pisang Goreng (Tepung, Butter Anchor, Gula) 500g, Susu Kental Manis (Bar) 25g, Cheddar Cheese Parut 150g, Palm Sugar Tabur 25g) · Nilai aset Rp 27.439"
+    },
+    {
+      "id": "sl_1796905034642",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Masak Batch Etalase: Pisang Goreng Katenjo (+5 porsi)",
+      "detail": "Bahan dipindah ke etalase (Pisang Tanduk Segar 325g, Adonan Pisang Goreng (Tepung, Butter Anchor, Gula) 500g, Susu Kental Manis (Bar) 25g, Cheddar Cheese Parut 150g, Palm Sugar Tabur 25g) · Nilai aset Rp 27.439"
+    },
     {
       "id": "sl_1796382666708",
       "time": "Hari ini, Baru saja",
@@ -6967,7 +7050,9 @@
       "jobDesk": [
         "Review laporan Laba Rugi, Arus Kas & Neraca harian",
         "Persetujuan belanja stok supplier & pengadaan aset",
-        "Evaluasi KPI mingguan seluruh divisi Kafe, Resto & Waiters"
+        "Evaluasi KPI mingguan seluruh divisi Kafe, Resto & Waiters",
+        "Audit selisih kas rekonsiliasi shift & pantau Open Bill belum lunas",
+        "Cek stok bahan kritis & kontrol waste etalase harian"
       ],
       "kpiTarget": "Margin bersih >= 20% & akurasi stok >= 98%",
       "kpiScore": 96
@@ -6988,7 +7073,12 @@
       "jobDesk": [
         "Buka kasir & hitung modal laci awal shift",
         "Layani transaksi tunai, QRIS & verifikasi pesanan meja",
-        "Tutup kasir & rekonsiliasi selisih kas shift pagi"
+        "Tutup kasir & rekonsiliasi selisih kas shift pagi",
+        "Buka kasir, hitung modal laci awal shift & cek koneksi printer/QRIS",
+        "Layani transaksi tunai, QRIS, Open Bill & verifikasi pesanan meja",
+        "Catat pengeluaran kas kecil operasional laci kasir secara real-time",
+        "Pastikan seluruh Open Bill sudah dilunasi sebelum pergantian shift",
+        "Tutup kasir, hitung uang fisik & rekonsiliasi selisih kas shift"
       ],
       "kpiTarget": "Selisih kas Rp 0 & kecepatan checkout < 90 detik",
       "kpiScore": 94
@@ -7079,6 +7169,78 @@
     }
   ],
   "activityLogs": [
+    {
+      "id": "act_1796922447571",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memasak 5 porsi Pisang Goreng Katenjo ke Stok Etalase Resto (HPP Rp 27.439)."
+    },
+    {
+      "id": "act_1796922443467",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memasak 5 porsi Pisang Goreng Katenjo ke Stok Etalase Resto (HPP Rp 27.439)."
+    },
+    {
+      "id": "act_1796918094009",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memasak 5 porsi Pisang Goreng Katenjo ke Stok Etalase Resto (HPP Rp 27.439)."
+    },
+    {
+      "id": "act_1796905037898",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memasak 5 porsi Pisang Goreng Katenjo ke Stok Etalase Resto (HPP Rp 27.439)."
+    },
+    {
+      "id": "act_1796905034642",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memasak 5 porsi Pisang Goreng Katenjo ke Stok Etalase Resto (HPP Rp 27.439)."
+    },
+    {
+      "id": "act_1796816843710",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Laporan & Pembukuan",
+      "action": "Mencatat jurnal kas keluar (Operasional & Utilitas): Rp 14.000."
+    },
+    {
+      "id": "act_1796816801945",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Laporan & Pembukuan",
+      "action": "Mencatat jurnal kas keluar (Belanja Stok Bahan Baku): Rp 25.000."
+    },
+    {
+      "id": "act_1796808736104",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Laporan & Pembukuan",
+      "action": "Mencatat jurnal kas keluar (Kemasan & Perlengkapan): Rp 25.000."
+    },
+    {
+      "id": "act_1796807270267",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Laporan & Pembukuan",
+      "action": "Mencatat jurnal kas keluar (Operasional & Utilitas): Rp 25.000."
+    },
     {
       "id": "act_1796384165268",
       "time": "Hari ini, 18:36",
