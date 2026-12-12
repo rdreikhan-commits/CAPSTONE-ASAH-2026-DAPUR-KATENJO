@@ -241,7 +241,7 @@ export interface ActivityLog {
   id: string;
   time: string;
   actor: string;
-  role: UserRole;
+  role: UserRole | 'PELANGGAN';
   module: string;
   action: string;
 }

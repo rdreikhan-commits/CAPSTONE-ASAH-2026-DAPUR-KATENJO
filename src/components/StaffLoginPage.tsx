@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Flame } from 'lucide-react';
 import type { AppState, Employee } from '../types';
+import { extractApiError, loginStaff } from '../lib/apiClient';
 
 interface StaffLoginPageProps {
   state: AppState;
@@ -16,6 +17,7 @@ export function StaffLoginPage({
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!error) return;
@@ -26,25 +28,20 @@ export function StaffLoginPage({
     return () => window.removeEventListener('keydown', handleEscape);
   }, [error]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Username & PIN diperiksa di server; PIN tidak pernah ada di browser.
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
-    const q = username.trim().toLowerCase();
-    const matched = state.employees.find(
-      (emp) =>
-        ((emp.username || '').toLowerCase() === q ||
-          emp.name.toLowerCase() === q) &&
-        (emp.pin || '1234') === pin.trim()
-    );
-    if (!matched) {
-      setError('Username atau PIN tidak sesuai. Periksa kembali akun manajemen Anda.');
-      return;
+    setSubmitting(true);
+    try {
+      const employee = await loginStaff(username.trim(), pin.trim());
+      onLoginSuccess(employee);
+    } catch (err) {
+      setError(extractApiError(err, 'Gagal masuk. Coba lagi.'));
+    } finally {
+      setSubmitting(false);
     }
-    if (matched.status !== 'Aktif') {
-      setError(`Akun "${matched.name}" sedang berstatus Libur / Nonaktif.`);
-      return;
-    }
-    onLoginSuccess(matched);
   };
 
   return (
@@ -143,9 +140,10 @@ export function StaffLoginPage({
 
             <button
               type="submit"
-              className="w-full py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-700/20"
+              disabled={submitting}
+              className="w-full py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-700/20"
             >
-              Masuk Sekarang
+              {submitting ? 'Memeriksa...' : 'Masuk Sekarang'}
             </button>
 
             <button

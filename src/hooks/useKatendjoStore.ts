@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createInitialState } from '../data/seed';
 import { DEFAULT_TABLES } from '../lib/tables';
+import { nextSequentialId } from '../lib/ids';
+import {
+  hasDuplicatePhone,
+  isAnonymousCustomerName,
+  isValidCustomerPin,
+  normalizePhone,
+  uniqueUsername,
+} from '../lib/customerRules';
 import {
   extractApiError,
+  StateConflictError,
   fetchAppState,
   resetAppState,
   saveAppState,
+  setStaffPin,
 } from '../lib/apiClient';
 import {
   checkRecipeCapacity,
@@ -95,17 +105,52 @@ export function useKatendjoStore() {
     };
   }, []);
 
-  const persistState = useCallback(async (nextState: AppState) => {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(nextState));
+  // Perubahan yang belum dikonfirmasi server. Bila server menolak (409) karena perangkat lain
+  // sudah mengubah data, perubahan ini dijalankan ulang di atas data terbaru dari server.
+  const pendingOps = useRef<Array<(prev: AppState) => AppState>>([]);
+  const flushing = useRef(false);
+
+  const flushPending = useCallback(async () => {
+    if (flushing.current) return;
+    flushing.current = true;
     isWriting.current = true;
     setSyncing(true);
+    let conflicts = 0;
     try {
-      await saveAppState(nextState);
-      setApiConnected(true);
-    } catch (err) {
-      setApiConnected(false);
-      showToast(extractApiError(err, 'Gagal menyimpan perubahan ke server.'), 'error');
+      while (pendingOps.current.length > 0) {
+        const sentCount = pendingOps.current.length;
+        const snapshot = stateRef.current;
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(snapshot));
+        try {
+          await saveAppState(snapshot);
+          pendingOps.current.splice(0, sentCount);
+          setApiConnected(true);
+          conflicts = 0;
+        } catch (err) {
+          if (err instanceof StateConflictError) {
+            conflicts += 1;
+            if (conflicts > 3) {
+              pendingOps.current = [];
+              stateRef.current = err.serverState;
+              setState(err.serverState);
+              localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(err.serverState));
+              showToast('Data terus berubah dari perangkat lain. Perubahan terakhir belum tersimpan, silakan ulangi.', 'error');
+              break;
+            }
+            let rebased = err.serverState;
+            for (const op of pendingOps.current) rebased = op(rebased);
+            stateRef.current = rebased;
+            setState(rebased);
+            continue;
+          }
+          pendingOps.current = [];
+          setApiConnected(false);
+          showToast(extractApiError(err, 'Gagal menyimpan perubahan ke server.'), 'error');
+          break;
+        }
+      }
     } finally {
+      flushing.current = false;
       isWriting.current = false;
       setSyncing(false);
     }
@@ -121,12 +166,13 @@ export function useKatendjoStore() {
       stateRef.current = next;
       setState(next);
       if (isHydrated.current) {
-        void persistState(next);
+        pendingOps.current.push(updater);
+        void flushPending();
       } else {
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
       }
     },
-    [persistState]
+    [flushPending]
   );
 
   const submitOrder = useCallback(
@@ -139,7 +185,7 @@ export function useKatendjoStore() {
       notes: string;
       channel: 'Mobile Self-Order' | 'POS Walk-in';
       actorName: string;
-      actorRole: UserRole;
+      actorRole: UserRole | 'PELANGGAN';
       paymentStatus?: 'PAID' | 'UNPAID';
       privacyConsent?: boolean;
       customerId?: string;
@@ -233,10 +279,16 @@ export function useKatendjoStore() {
         }
 
         const cleanCustomerName = params.customerName.trim() || 'Pelanggan Dapoer Katendjo';
+        // Self-order wajib lewat akun (customerId); nama saja tidak boleh memakai poin/akun orang lain.
+        // Nama umum (tamu) tidak pernah dipetakan ke akun pelanggan.
+        const anonymousGuest = !params.customerId && isAnonymousCustomerName(cleanCustomerName);
         const existingCust = prev.customers.find(
           (c) =>
             (params.customerId && c.id === params.customerId) ||
-            c.name.toLowerCase() === cleanCustomerName.toLowerCase()
+            (!params.customerId &&
+              params.channel !== 'Mobile Self-Order' &&
+              !anonymousGuest &&
+              c.name.toLowerCase() === cleanCustomerName.toLowerCase())
         );
 
         const canUseWelcome =
@@ -294,8 +346,7 @@ export function useKatendjoStore() {
           }
         }
 
-        const nextOrderNum = 105 + prev.orders.length;
-        const orderId = `ORD-${nextOrderNum}`;
+        const orderId = nextSequentialId(prev.orders, 'ORD', 105);
         createdOrderId = orderId;
         totalGramsUsed = totalGrams;
 
@@ -332,7 +383,7 @@ export function useKatendjoStore() {
                   }
                 : c
             )
-          : params.privacyConsent !== false
+          : params.privacyConsent !== false && !anonymousGuest
           ? [
               {
                 id: `cust_${prev.customers.length + 1}`,
@@ -369,7 +420,7 @@ export function useKatendjoStore() {
         };
 
         const newLedger = {
-          id: `FIN-${302 + prev.ledger.length}`,
+          id: nextSequentialId(prev.ledger, 'FIN', 302),
           time: nowLabel,
           createdAt: nowIso,
           period: 'today' as const,
@@ -394,7 +445,8 @@ export function useKatendjoStore() {
           id: `act_${Date.now()}`,
           time: nowLabel,
           actor: params.actorName,
-          role: params.actorRole,
+          // Self-order dari pelanggan tidak boleh tercatat sebagai peran staf.
+          role: params.channel === 'Mobile Self-Order' ? ('PELANGGAN' as const) : params.actorRole,
           module: params.channel === 'POS Walk-in' ? 'Transaksi & Pembayaran' : 'Penjualan Online',
           action: isUnpaid
             ? `Open Bill #${orderId} (${formatRupiah(subtotal)}) dibuka & memotong ${totalGrams}g stok dapur.`
@@ -685,10 +737,13 @@ export function useKatendjoStore() {
         );
 
         const earnedPoints = Math.floor(finalTotal / 1000);
-        const existingCust = prev.customers.find(
-          (c) => c.name.toLowerCase() === targetOrder.customer.toLowerCase()
-        );
-        const updatedCustomers = existingCust
+        const anonymousGuest = isAnonymousCustomerName(targetOrder.customer);
+        const existingCust = anonymousGuest
+          ? undefined
+          : prev.customers.find((c) => c.name.toLowerCase() === targetOrder.customer.toLowerCase());
+        const updatedCustomers = anonymousGuest
+          ? prev.customers
+          : existingCust
           ? prev.customers.map((c) =>
               c.id === existingCust.id
                 ? {
@@ -729,7 +784,7 @@ export function useKatendjoStore() {
         );
 
         const newLedger = {
-          id: `FIN-${302 + prev.ledger.length}`,
+          id: nextSequentialId(prev.ledger, 'FIN', 302),
           time: nowLabel,
           createdAt: nowIso,
           period: 'today' as const,
@@ -1405,7 +1460,7 @@ export function useKatendjoStore() {
           ? prev.ledger
           : [
               {
-                id: `FIN-${310 + prev.ledger.length}`,
+                id: nextSequentialId(prev.ledger, 'FIN', 302),
                 time: nowLabel,
                 createdAt: new Date().toISOString(),
                 period: 'today' as const,
@@ -1581,7 +1636,7 @@ export function useKatendjoStore() {
           ),
           ledger: [
             {
-              id: `FIN-${315 + prev.ledger.length}`,
+              id: nextSequentialId(prev.ledger, 'FIN', 302),
               time: 'Hari ini, Baru saja',
               createdAt: new Date().toISOString(),
               period: 'today',
@@ -1629,7 +1684,7 @@ export function useKatendjoStore() {
         ...prev,
         ledger: [
           {
-            id: `FIN-${320 + prev.ledger.length}`,
+            id: nextSequentialId(prev.ledger, 'FIN', 302),
             time: 'Hari ini, Baru saja',
             createdAt: new Date().toISOString(),
             period: 'today',
@@ -1687,7 +1742,7 @@ export function useKatendjoStore() {
         const nextLedger = data.paidWithCash
           ? [
               {
-                id: `FIN-${325 + prev.ledger.length}`,
+                id: nextSequentialId(prev.ledger, 'FIN', 302),
                 time: 'Hari ini, Baru saja',
                 createdAt: new Date().toISOString(),
                 period: 'today' as const,
@@ -1800,13 +1855,18 @@ export function useKatendjoStore() {
 
   const addEmployee = useCallback(
     (emp: Omit<Employee, 'id'>) => {
-      commit((prev) => ({
-        ...prev,
-        employees: [
-          ...prev.employees,
-          { ...emp, id: `emp_${prev.employees.length + 1}` },
-        ],
-      }));
+      // PIN tidak masuk ke state; dikirim terpisah ke server dan disimpan sebagai hash.
+      const { pin, ...rest } = emp;
+      let newId = '';
+      commit((prev) => {
+        newId = `emp_${prev.employees.length + 1}`;
+        return { ...prev, employees: [...prev.employees, { ...rest, id: newId }] };
+      });
+      if (pin) {
+        void setStaffPin(newId, pin).catch((err) =>
+          showToast(extractApiError(err, 'PIN pegawai baru belum tersimpan di server.'), 'error')
+        );
+      }
       showToast(`Staf "${emp.name}" (${emp.roleLabel}) berhasil ditambahkan.`);
     },
     [commit, showToast]
@@ -1825,7 +1885,8 @@ export function useKatendjoStore() {
   );
 
   const updateEmployee = useCallback(
-    (empId: string, patch: Partial<Employee>) => {
+    (empId: string, fullPatch: Partial<Employee>) => {
+      const { pin, ...patch } = fullPatch;
       let targetName = empId;
       commit((prev) => ({
         ...prev,
@@ -1837,6 +1898,11 @@ export function useKatendjoStore() {
           return e;
         }),
       }));
+      if (pin) {
+        void setStaffPin(empId, pin).catch((err) =>
+          showToast(extractApiError(err, 'PIN baru belum tersimpan di server.'), 'error')
+        );
+      }
       showToast(`Data, jadwal & KPI "${targetName}" berhasil diperbarui.`);
     },
     [commit, showToast]
@@ -1849,7 +1915,7 @@ export function useKatendjoStore() {
       note: string,
       actorName: string,
       actorRole: UserRole,
-      options?: { pin?: string; isOwnerOverride?: boolean }
+      options?: { pinVerified?: boolean; isOwnerOverride?: boolean }
     ): boolean => {
       const now = new Date();
       const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
@@ -1874,8 +1940,8 @@ export function useKatendjoStore() {
 
         const isOwnerOverride = Boolean(options?.isOwnerOverride && actorRole === 'PEMILIK');
         if (!isOwnerOverride) {
-          const expectedPin = (emp.pin || '1234').trim();
-          if ((options?.pin || '').trim() !== expectedPin) {
+          // PIN diperiksa di server (verifyStaffPin) oleh pemanggil; PIN tidak ada di browser.
+          if (!options?.pinVerified) {
             errorMsg = `PIN salah untuk ${emp.name}. Absensi ditolak demi mencegah manipulasi.`;
             return prev;
           }
@@ -1961,7 +2027,7 @@ export function useKatendjoStore() {
   const clockOutEmployee = useCallback(
     (
       attendanceId: string,
-      options?: { pin?: string; isOwnerOverride?: boolean; actorName?: string; actorRole?: UserRole }
+      options?: { pinVerified?: boolean; isOwnerOverride?: boolean; actorName?: string; actorRole?: UserRole }
     ): boolean => {
       const now = new Date();
       const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
@@ -1979,8 +2045,7 @@ export function useKatendjoStore() {
 
         const isOwnerOverride = Boolean(options?.isOwnerOverride && options?.actorRole === 'PEMILIK');
         if (!isOwnerOverride && emp) {
-          const expectedPin = (emp.pin || '1234').trim();
-          if ((options?.pin || '').trim() !== expectedPin) {
+          if (!options?.pinVerified) {
             errorMsg = `PIN salah untuk Check-Out ${emp.name}.`;
             return prev;
           }
@@ -2047,7 +2112,7 @@ export function useKatendjoStore() {
           booking.dpAmount > 0
             ? [
                 {
-                  id: `FIN-${320 + prev.ledger.length}`,
+                  id: nextSequentialId(prev.ledger, 'FIN', 302),
                   time: 'Hari ini, Baru saja',
                   createdAt: new Date().toISOString(),
                   period: 'today' as const,
@@ -2129,20 +2194,18 @@ export function useKatendjoStore() {
       segment: Customer['segment'];
       pin: string;
     }): { ok: true; customer: Customer } | { ok: false; error: string } => {
-      const normalized = params.phone.replace(/\D/g, '');
+      const normalized = normalizePhone(params.phone);
       if (normalized.length < 9) {
         return { ok: false, error: 'Masukkan nomor HP / WhatsApp yang valid (minimal 9 digit).' };
       }
-      const duplicate = state.customers.find(
-        (c) =>
-          (c.phoneNormalized && c.phoneNormalized === normalized) ||
-          c.name.toLowerCase() === params.name.trim().toLowerCase()
-      );
-      if (duplicate) {
+      if (!isValidCustomerPin(params.pin)) {
+        return { ok: false, error: 'PIN harus tepat 4 angka.' };
+      }
+      if (hasDuplicatePhone(state.customers, normalized)) {
         return {
           ok: false,
           error:
-            'Nomor HP atau nama ini sudah terdaftar! Silakan masuk lewat tab Masuk Akun (diskon pengguna baru 20% hanya 1x).',
+            'Nomor HP ini sudah terdaftar! Silakan masuk lewat tab Masuk Akun (diskon pengguna baru 20% hanya 1x).',
         };
       }
 
@@ -2150,8 +2213,8 @@ export function useKatendjoStore() {
       const newCustomer: Customer = {
         id: `cust_${Date.now()}`,
         name: params.name.trim(),
-        username: params.name.trim().toLowerCase().replace(/\s+/g, '.'),
-        pin: params.pin.trim() || '1234',
+        username: uniqueUsername(state.customers, params.name),
+        pin: params.pin.trim(),
         segment: params.segment,
         phoneMasked,
         phoneNormalized: normalized,
@@ -2171,7 +2234,7 @@ export function useKatendjoStore() {
             id: `act_${Date.now()}`,
             time: 'Hari ini, Baru saja',
             actor: newCustomer.name,
-            role: 'PEMILIK',
+            role: 'PELANGGAN',
             module: 'Pelanggan & Loyalitas',
             action: `Pendaftaran akun pelanggan baru "${newCustomer.name}" (+50 poin & voucher Diskon 20%).`,
           },
