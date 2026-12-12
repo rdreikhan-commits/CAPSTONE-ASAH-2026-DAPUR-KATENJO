@@ -430,17 +430,11 @@ export function ModuleTransaksi({
                     : order.status === 'Diproses'
                     ? 'bg-blue-100 text-blue-800 border-blue-200'
                     : 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                const cardTopAccent =
-                  order.status === 'Baru'
-                    ? 'border-t-amber-500'
-                    : order.status === 'Diproses'
-                    ? 'border-t-blue-600'
-                    : 'border-t-emerald-600';
 
                 return (
                   <div
                     key={order.id}
-                    className={`rounded-2xl border border-stone-200 border-t-4 ${cardTopAccent} bg-white p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between gap-3.5`}
+                    className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs hover:shadow-sm transition flex flex-col justify-between gap-3.5"
                   >
                     {/* Card Header */}
                     <div className="space-y-2.5">
