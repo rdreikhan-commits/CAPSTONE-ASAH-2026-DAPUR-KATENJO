@@ -1006,6 +1006,8 @@ export function App() {
               state={state}
               onTogglePromo={store.togglePromo}
               onAddPromo={store.addPromo}
+              onUpdatePromo={store.updatePromo}
+              onDeletePromo={store.deletePromo}
             />
           )}
 

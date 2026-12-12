@@ -1755,6 +1755,35 @@ export function useKatendjoStore() {
     [commit, showToast]
   );
 
+  const updatePromo = useCallback(
+    (
+      originalCode: string,
+      promo: Omit<PromoVoucher, 'usageCount' | 'totalDiscountGiven'>
+    ) => {
+      commit((prev) => ({
+        ...prev,
+        promos: prev.promos.map((p) =>
+          p.code === originalCode
+            ? { ...p, ...promo, code: promo.code.toUpperCase().trim() }
+            : p
+        ),
+      }));
+      showToast(`Voucher promo ${promo.code.toUpperCase()} diperbarui.`);
+    },
+    [commit, showToast]
+  );
+
+  const deletePromo = useCallback(
+    (code: string) => {
+      commit((prev) => ({
+        ...prev,
+        promos: prev.promos.filter((p) => p.code !== code),
+      }));
+      showToast(`Voucher promo ${code} dihapus.`);
+    },
+    [commit, showToast]
+  );
+
   const addShiftReconciliation = useCallback(
     (rec: {
       cashier: string;
@@ -2249,6 +2278,8 @@ export function useKatendjoStore() {
     toggleAssetMethod,
     togglePromo,
     addPromo,
+    updatePromo,
+    deletePromo,
     addShiftReconciliation,
     addEmployee,
     toggleEmployeeStatus,
