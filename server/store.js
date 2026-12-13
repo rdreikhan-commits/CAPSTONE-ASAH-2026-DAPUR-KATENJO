@@ -5,7 +5,7 @@ import path from 'node:path';
 export function createStore(file, createSeed) {
   let writes = 0;
 
-  async function save(state) {
+  async function write(state) {
     await fs.mkdir(path.dirname(file), { recursive: true });
     // Tulis ke file sementara lalu ganti nama, supaya file tidak pernah setengah tertulis
     const tmp = `${file}.${process.pid}.${++writes}.tmp`;
@@ -15,6 +15,15 @@ export function createStore(file, createSeed) {
     } finally {
       await fs.rm(tmp, { force: true });
     }
+  }
+
+  // Penyimpanan diantrekan satu per satu. Tanpa antrean, dua rename ke file yang sama
+  // bisa bertabrakan (EPERM di Windows) dan urutan tulis tidak terjamin.
+  let queue = Promise.resolve();
+  function save(state) {
+    const run = queue.then(() => write(state));
+    queue = run.catch(() => {});
+    return run;
   }
 
   async function load() {

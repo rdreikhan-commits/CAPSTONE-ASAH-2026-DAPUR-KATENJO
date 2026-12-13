@@ -91,6 +91,15 @@ const PRICE_SUFFIX_MULTIPLIER: Record<string, number> = {
 };
 
 /** Deteksi harga dari ekor kalimat, mis. "ayam 2000" -> 2000, "galon 15rb" -> 15000, "kopi 2 jt" -> 2000000. */
+// Kas kecil tidak menambah stok bahan di gudang. Kategori "Belanja Stok Bahan Baku" dikeluarkan dari
+// beban operasional (karena dianggap aset persediaan), sehingga uang kas keluar tanpa persediaan
+// bertambah dan neraca tidak seimbang. Pembelian bahan kas kecil dicatat sebagai beban habis pakai.
+// Pembelian stok sungguhan dicatat lewat Produk & Inventori (restock / PO).
+const PETTY_STOCK_CATEGORY = 'Bahan Baku Habis Pakai (Kas Kecil)';
+function toPettyCashCategory(category: string): string {
+  return category === 'Belanja Stok Bahan Baku' ? PETTY_STOCK_CATEGORY : category;
+}
+
 function parsePriceFromDesc(desc: string): number | null {
   const tokens = desc.trim().split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return null;
@@ -196,7 +205,7 @@ export function ModuleTransaksi({
   }
 
   function handleApplySuggestion() {
-    if (expSuggestion?.appCategory) setExpCategory(expSuggestion.appCategory);
+    if (expSuggestion?.appCategory) setExpCategory(toPettyCashCategory(expSuggestion.appCategory));
     if (expSuggestedPrice !== null) setExpAmount(expSuggestedPrice);
   }
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'UNPAID' | OrderStatus>('ALL');
@@ -235,7 +244,9 @@ export function ModuleTransaksi({
   const [posSearch, setPosSearch] = useState('');
   const [posCategory, setPosCategory] = useState<'Semua' | MenuCategory>('Semua');
   const [posCustomer, setPosCustomer] = useState('Pelanggan Walk-in');
-  const [posTable, setPosTable] = useState('Meja Lt. 1 (Indoor)');
+  const [posTable, setPosTable] = useState(
+    () => (state.tables && state.tables.length > 0 ? state.tables : DEFAULT_TABLES)[0]?.name ?? ''
+  );
   const [posPayment, setPosPayment] = useState('Tunai / Cash');
   const [posPaymentMode, setPosPaymentMode] = useState<'PAID' | 'UNPAID'>('PAID');
   const [targetOpenBillId, setTargetOpenBillId] = useState<string | null>(null);
@@ -1830,7 +1841,8 @@ export function ModuleTransaksi({
                 )}
                 {expSuggestion && expSuggestion.confidence >= 0.35 && (() => {
                   const categoryDiffers = Boolean(
-                    expSuggestion.appCategory && expSuggestion.appCategory !== expCategory
+                    expSuggestion.appCategory &&
+                      toPettyCashCategory(expSuggestion.appCategory) !== expCategory
                   );
                   const priceDiffers = expSuggestedPrice !== null && expSuggestedPrice !== expAmount;
                   const hasChanges = categoryDiffers || priceDiffers;
@@ -1874,7 +1886,7 @@ export function ModuleTransaksi({
                   >
                     <option value="Operasional & Utilitas">Operasional &amp; Utilitas</option>
                     <option value="Kemasan & Perlengkapan">Kemasan &amp; Perlengkapan</option>
-                    <option value="Belanja Stok Bahan Baku">Belanja Stok Bahan Baku</option>
+                    <option value={PETTY_STOCK_CATEGORY}>Bahan Baku Habis Pakai (kas kecil)</option>
                     <option value="Gaji & Upah Staf">Gaji &amp; Upah Staf</option>
                   </select>
                 </div>

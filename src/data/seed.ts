@@ -6097,6 +6097,7 @@ export const createInitialState = (): AppState => ({
   "promos": [
     {
       "code": "MAHASISWA20",
+      "bannerImage": "/images/promo-ayam-madu.jpg",
       "title": "Diskon Mahasiswa & Pelajar 20%",
       "subtitle": "Khusus area nugas Lt. 2 & pemegang kartu pelajar/KTM (min. Rp 20.000).",
       "type": "PERCENT",
@@ -6109,6 +6110,7 @@ export const createInitialState = (): AppState => ({
     },
     {
       "code": "NUGASHEMAT",
+      "bannerImage": "/images/promo-mix-platter.jpg",
       "title": "Potongan Nugas Hemat Rp 5.000",
       "subtitle": "Potongan langsung Rp 5.000 minimal jajan Rp 25.000.",
       "type": "FIXED",
@@ -6129,7 +6131,7 @@ export const createInitialState = (): AppState => ({
       "channel": "Mobile Self-Order",
       "customer": "Anissya Putri",
       "customerId": "cust_1",
-      "table": "Meja Lt. 2 (Area Nugas)",
+      "table": "Meja 05 (Lt. 2 Area Nugas)",
       "items": [
         {
           "menuId": "cof_8",
@@ -6160,7 +6162,7 @@ export const createInitialState = (): AppState => ({
       "channel": "POS Walk-in",
       "customer": "Raka & Komunitas UNIGA",
       "customerId": "cust_2",
-      "table": "Area Semi-Outdoor",
+      "table": "Meja 09 (Semi-Outdoor)",
       "items": [
         {
           "menuId": "mck_1",
@@ -6197,7 +6199,7 @@ export const createInitialState = (): AppState => ({
       "channel": "Mobile Self-Order",
       "customer": "Siti Rahmawati",
       "customerId": "cust_3",
-      "table": "Meja Lt. 2 (Area Nugas)",
+      "table": "Meja 05 (Lt. 2 Area Nugas)",
       "items": [
         {
           "menuId": "mlk_1",
@@ -6228,7 +6230,7 @@ export const createInitialState = (): AppState => ({
       "channel": "POS Walk-in",
       "customer": "Rekap Penjualan Beverage & Dessert (Minggu Ini)",
       "customerId": "cust_4",
-      "table": "Meja Lt. 1 (Indoor)",
+      "table": "Meja 01 (Lt. 1 Indoor)",
       "items": [
         {
           "menuId": "cof_6",
@@ -6942,11 +6944,14 @@ export const createInitialState = (): AppState => ({
       "monthlySalary": 1900000,
       "phone": "0852-****-3318",
       "jobDesk": [
+        "Buka kasir & hitung modal laci awal shift",
+        "Layani transaksi tunai, QRIS & verifikasi pesanan meja",
+        "Tutup kasir & rekonsiliasi selisih kas shift pagi",
         "Buka kasir, hitung modal laci awal shift & cek koneksi printer/QRIS",
         "Layani transaksi tunai, QRIS, Open Bill & verifikasi pesanan meja",
         "Catat pengeluaran kas kecil operasional laci kasir secara real-time",
         "Pastikan seluruh Open Bill sudah dilunasi sebelum pergantian shift",
-        "Tutup kasir, hitung uang fisik & rekonsiliasi selisih kas shift pagi"
+        "Tutup kasir, hitung uang fisik & rekonsiliasi selisih kas shift"
       ],
       "kpiTarget": "Selisih kas Rp 0 & kecepatan checkout < 90 detik",
       "kpiScore": 94

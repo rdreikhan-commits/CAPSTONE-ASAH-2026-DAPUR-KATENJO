@@ -328,7 +328,7 @@ export function MobileCustomerApp({
               <div>
                 <div className="font-semibold text-stone-800">{item.name}</div>
                 <div className="text-[11px] text-stone-500 tabular-nums">
-                  {formatRupiah(item.price)} Ã— {item.qty}
+                  {formatRupiah(item.price)} × {item.qty}
                 </div>
               </div>
               <div className="flex items-center gap-2.5">
@@ -524,7 +524,7 @@ export function MobileCustomerApp({
             </option>
             {activePromos.map((p) => (
               <option key={p.code} value={p.code}>
-                {p.code} â€” {p.title}
+                {p.code} — {p.title}
               </option>
             ))}
           </select>
@@ -676,7 +676,7 @@ export function MobileCustomerApp({
                 <User className="w-3.5 h-3.5 text-[#0B5D3B]" />
                 {loggedInCustomer ? (
                   <span className="truncate max-w-[110px]">
-                    {loggedInCustomer.name.split(' ')[0]} Â· {loggedInCustomer.loyaltyPoints} Poin
+                    {loggedInCustomer.name.split(' ')[0]} · {loggedInCustomer.loyaltyPoints} Poin
                   </span>
                 ) : (
                   <span>Masuk / Daftar</span>
@@ -774,7 +774,7 @@ export function MobileCustomerApp({
                         <h2 className="font-extrabold text-base sm:text-xl leading-snug">{promo.title}</h2>
                         <p className="font-extrabold text-2xl sm:text-3xl leading-none">{discountLabel}</p>
                         <p className="text-[11px] sm:text-xs text-emerald-100/90">
-                          {promo.subtitle} Â· Kode: <strong>{promo.code}</strong>
+                          {promo.subtitle} · Kode: <strong>{promo.code}</strong>
                         </p>
                         <div className="pt-1">
                           <button
@@ -786,7 +786,7 @@ export function MobileCustomerApp({
                             }}
                             className="px-3.5 py-1.5 rounded-full bg-white text-[#0B5D3B] font-bold text-xs hover:bg-emerald-50 transition inline-flex items-center gap-1"
                           >
-                            Lihat Detail â†’
+                            Lihat Detail →
                           </button>
                         </div>
                       </div>
@@ -995,7 +995,7 @@ export function MobileCustomerApp({
                             <span className="absolute bottom-2 right-2 bg-white/90 text-slate-700 text-[9px] font-semibold px-1.5 py-0.5 rounded-md border border-slate-200/70">
                               {item.stockMode === 'ETALASE_BATCH'
                                 ? etalaseAvail > 0
-                                  ? `Etalase Â· ${etalaseAvail}`
+                                  ? `Etalase · ${etalaseAvail}`
                                   : `${item.category}`
                                 : item.category}
                             </span>
@@ -1063,7 +1063,7 @@ export function MobileCustomerApp({
                 <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2.5 text-xs">
                   <div>
                     <div className="font-bold text-amber-950">
-                      Draft Keranjang Belum Dikirim ({cartSummary.totalItems} item Â·{' '}
+                      Draft Keranjang Belum Dikirim ({cartSummary.totalItems} item ·{' '}
                       {formatRupiah(cartSummary.finalTotal)})
                     </div>
                     <p className="text-[11px] text-amber-800">
@@ -1154,12 +1154,12 @@ export function MobileCustomerApp({
                         </div>
                         <div className="text-xs text-stone-600">
                           <div className="font-semibold text-stone-800">
-                            {order.customer} Â· {order.table}
+                            {order.customer} · {order.table}
                           </div>
                           <ul className="mt-1 space-y-0.5 text-stone-600">
                             {order.items.map((i, idx) => (
                               <li key={idx}>
-                                {i.qty}Ã— {i.name}
+                                {i.qty}× {i.name}
                               </li>
                             ))}
                           </ul>
@@ -1201,7 +1201,7 @@ export function MobileCustomerApp({
                 onClick={openOrderDrawer}
                 className="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-[#0B5D3B] font-bold text-xs shrink-0 transition"
               >
-                Pesan Sekarang â†’
+                Pesan Sekarang →
               </button>
             </div>
           </div>
@@ -1248,7 +1248,7 @@ export function MobileCustomerApp({
                   {isSubmittingOrder && (
                     <span className="w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
                   )}
-                  {isSubmittingOrder ? 'Mengirim Pesananâ€¦' : 'Kirim Pesanan'}
+                  {isSubmittingOrder ? 'Mengirim Pesanan…' : 'Kirim Pesanan'}
                 </button>
               </div>
             </div>
@@ -1280,7 +1280,7 @@ export function MobileCustomerApp({
                   {cartSummary.detailedItems.map((item) => (
                     <div key={item.id} className="flex items-center justify-between gap-2">
                       <span className="text-stone-700">
-                        {item.name} <span className="text-stone-400">Ã—{item.qty}</span>
+                        {item.name} <span className="text-stone-400">×{item.qty}</span>
                       </span>
                       <span className="font-semibold text-stone-900 shrink-0">
                         {formatRupiah(item.price * item.qty)}
