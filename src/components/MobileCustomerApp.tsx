@@ -1428,17 +1428,28 @@ export function MobileCustomerApp({
 
         {/* Modal Login / Daftar Akun Pelanggan & Poin Loyalitas */}
         {showAuthModal && (
-          <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
             <div className="bg-white w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border border-stone-200">
-              <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
-                <h3 className="font-bold text-sm text-stone-900 flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-emerald-700" />
-                  {loggedInCustomer ? 'Profil Akun & Poin' : 'Akun Pelanggan & Poin'}
-                </h3>
+              <div className="px-5 py-4 bg-gradient-to-r from-emerald-900 to-stone-900 text-white flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
+                    <Award className="w-4 h-4 text-emerald-300" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm leading-tight">
+                      {loggedInCustomer ? 'Profil Member' : 'Member Dapoer Katendjo'}
+                    </h3>
+                    <p className="text-[11px] text-emerald-200/90">
+                      {loggedInCustomer
+                        ? 'Kelola poin & voucher loyalitas Anda'
+                        : 'Kumpulkan poin & nikmati promo spesial'}
+                    </p>
+                  </div>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowAuthModal(false)}
-                  className="p-1 text-stone-500 hover:text-stone-800"
+                  className="p-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1491,45 +1502,49 @@ export function MobileCustomerApp({
                         setLoggedInCustomerId(null);
                         setPointsToRedeem(0);
                       }}
-                      className="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 font-semibold inline-flex items-center justify-center gap-1.5"
+                      className="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-stone-50 transition"
                     >
                       <LogOut className="w-3.5 h-3.5" /> Keluar
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowAuthModal(false)}
-                      className="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
+                      className="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold transition"
                     >
                       Pesan Sekarang
                     </button>
                   </div>
                 </div>
               ) : (
-                <div className="p-5 space-y-3 text-xs">
-                  <div className="grid grid-cols-2 gap-1.5 bg-stone-100 p-1 rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode('register');
-                        setAuthError('');
-                      }}
-                      className={`py-1.5 rounded-lg font-semibold transition ${
-                        authMode === 'register' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-600'
-                      }`}
-                    >
-                      Daftar Baru (20%)
-                    </button>
+                <div className="p-5 space-y-4 text-xs">
+                  <div className="grid grid-cols-2 gap-1 bg-stone-100 p-1 rounded-xl">
                     <button
                       type="button"
                       onClick={() => {
                         setAuthMode('login');
                         setAuthError('');
                       }}
-                      className={`py-1.5 rounded-lg font-semibold transition ${
-                        authMode === 'login' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-600'
+                      className={`py-2 rounded-lg font-bold transition ${
+                        authMode === 'login'
+                          ? 'bg-white text-emerald-900 shadow-xs'
+                          : 'text-stone-500 hover:text-stone-800'
                       }`}
                     >
                       Masuk Akun
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('register');
+                        setAuthError('');
+                      }}
+                      className={`py-2 rounded-lg font-bold transition ${
+                        authMode === 'register'
+                          ? 'bg-white text-emerald-900 shadow-xs'
+                          : 'text-stone-500 hover:text-stone-800'
+                      }`}
+                    >
+                      Daftar Baru (20%)
                     </button>
                   </div>
 
@@ -1557,54 +1572,76 @@ export function MobileCustomerApp({
                         setAuthName('');
                         setAuthPhone('');
                       }}
-                      className="space-y-2.5"
+                      className="space-y-3"
                     >
-                      <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px]">
-                        Daftar 1x per nomor HP untuk dapat <strong>Diskon 20%</strong> +{' '}
-                        <strong>50 Poin</strong> (tidak dapat digabung dengan voucher promo lain).
+                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] leading-relaxed">
+                        Daftar 1x per nomor WhatsApp untuk mendapatkan{' '}
+                        <strong>Diskon 20%</strong> + <strong>50 Poin</strong> sambutan.
                       </div>
-                      <input
-                        type="text"
-                        required
-                        value={authName}
-                        onChange={(e) => setAuthName(e.target.value)}
-                        placeholder="Nama Lengkap Anda"
-                        className="w-full px-3 py-2 border border-stone-300 rounded-xl"
-                      />
-                      <input
-                        type="text"
-                        required
-                        value={authPhone}
-                        onChange={(e) => setAuthPhone(e.target.value)}
-                        placeholder="No. WhatsApp (wajib, mis. 081234567890)"
-                        className="w-full px-3 py-2 border border-stone-300 rounded-xl"
-                      />
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-stone-600">
+                          Nama Lengkap
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={authName}
+                          onChange={(e) => setAuthName(e.target.value)}
+                          placeholder="Contoh: Budi Santoso"
+                          className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-stone-600">
+                          No. WhatsApp
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          value={authPhone}
+                          onChange={(e) => setAuthPhone(e.target.value)}
+                          placeholder="081234567890"
+                          className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600"
+                        />
+                      </div>
                       {authError && (
-                        <div className="p-2 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[11px]">
+                        <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[11px] font-medium">
                           {authError}
                         </div>
                       )}
-                      <div className="grid grid-cols-2 gap-2">
-                        <select
-                          value={authSegment}
-                          onChange={(e) => setAuthSegment(e.target.value as Customer['segment'])}
-                          className="px-2.5 py-2 border border-stone-300 rounded-xl bg-white"
-                        >
-                          <option value="Pelajar/Mahasiswa">Pelajar / Mahasiswa</option>
-                          <option value="Komunitas">Komunitas</option>
-                          <option value="Umum">Umum</option>
-                        </select>
-                        <input
-                          type="password"
-                          value={authPin}
-                          onChange={(e) => setAuthPin(e.target.value)}
-                          placeholder="PIN 4 digit"
-                          className="px-3 py-2 border border-stone-300 rounded-xl font-mono"
-                        />
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-stone-600">
+                            Kategori
+                          </label>
+                          <select
+                            value={authSegment}
+                            onChange={(e) => setAuthSegment(e.target.value as Customer['segment'])}
+                            className="w-full px-3 py-2.5 border border-stone-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600"
+                          >
+                            <option value="Pelajar/Mahasiswa">Pelajar / Mahasiswa</option>
+                            <option value="Komunitas">Komunitas</option>
+                            <option value="Umum">Umum</option>
+                          </select>
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-stone-600">
+                            PIN Keamanan
+                          </label>
+                          <input
+                            type="password"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={authPin}
+                            onChange={(e) => setAuthPin(e.target.value)}
+                            placeholder="4 digit PIN"
+                            className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600"
+                          />
+                        </div>
                       </div>
                       <button
                         type="submit"
-                        className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
+                        className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-sm transition"
                       >
                         Daftar &amp; Klaim Diskon 20%
                       </button>
@@ -1629,55 +1666,46 @@ export function MobileCustomerApp({
                         setCustomerName(found.name);
                         setShowAuthModal(false);
                       }}
-                      className="space-y-2.5"
+                      className="space-y-3"
                     >
-                      <input
-                        type="text"
-                        required
-                        value={authName}
-                        onChange={(e) => setAuthName(e.target.value)}
-                        placeholder="Nama / Username Pelanggan"
-                        className="w-full px-3 py-2 border border-stone-300 rounded-xl"
-                      />
-                      <input
-                        type="password"
-                        value={authPin}
-                        onChange={(e) => setAuthPin(e.target.value)}
-                        placeholder="PIN (default demo: 1234)"
-                        className="w-full px-3 py-2 border border-stone-300 rounded-xl font-mono"
-                      />
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-stone-600">
+                          Nama atau Username
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={authName}
+                          onChange={(e) => setAuthName(e.target.value)}
+                          placeholder="Masukkan nama atau username"
+                          className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-semibold text-stone-600">
+                          PIN Akun
+                        </label>
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={authPin}
+                          onChange={(e) => setAuthPin(e.target.value)}
+                          placeholder="Masukkan PIN Anda"
+                          className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600"
+                        />
+                      </div>
                       {authError && (
-                        <div className="p-2 rounded-lg bg-red-50 text-red-700 text-[11px]">
+                        <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[11px] font-medium">
                           {authError}
                         </div>
                       )}
                       <button
                         type="submit"
-                        className="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold inline-flex items-center justify-center gap-1.5"
+                        className="w-full py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold inline-flex items-center justify-center gap-1.5 shadow-sm transition"
                       >
                         <LogIn className="w-3.5 h-3.5" /> Masuk Akun
                       </button>
-                      {state.customers.length > 0 && (
-                        <div className="pt-2 border-t border-stone-100 space-y-1.5">
-                          <div className="text-[11px] text-stone-500">Atau masuk cepat akun member:</div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {state.customers.slice(0, 3).map((c) => (
-                              <button
-                                key={c.id}
-                                type="button"
-                                onClick={() => {
-                                  setLoggedInCustomerId(c.id);
-                                  setCustomerName(c.name);
-                                  setShowAuthModal(false);
-                                }}
-                                className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold hover:bg-emerald-100"
-                              >
-                                {c.name.split(' ')[0]} ({c.loyaltyPoints} poin)
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
                     </form>
                   )}
                 </div>

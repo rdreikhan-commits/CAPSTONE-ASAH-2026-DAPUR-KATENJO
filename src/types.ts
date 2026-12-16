@@ -195,7 +195,7 @@ export interface PurchaseOrder {
   ingName: string;
   qtyGram: number;
   totalCost: number;
-  payMethod: 'Tunai / Kas' | 'Transfer Bank' | 'Utang Supplier (Tempo)';
+  payMethod: 'Tunai / Kas' | 'Tunai (Kas Pribadi / Owner)' | 'Transfer Bank' | 'Utang Supplier (Tempo)';
 }
 
 export type EmployeeDivision =

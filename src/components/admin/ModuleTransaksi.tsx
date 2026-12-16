@@ -1897,12 +1897,19 @@ export function ModuleTransaksi({
                     onChange={(e) => setExpMethod(e.target.value)}
                     className="w-full px-2.5 py-2 border border-stone-300 rounded-xl bg-white"
                   >
-                    <option value="Tunai / Kas">Tunai / Kas Laci Kasir</option>
+                    <option value="Tunai / Kas">Tunai — Kas Laci Kasir</option>
+                    <option value="Tunai (Kas Pribadi / Owner)">Tunai — Kas Pribadi / Kas Owner</option>
                     <option value="QRIS">QRIS / E-Wallet</option>
                     <option value="Transfer Bank">Transfer Bank</option>
                   </select>
                 </div>
               </div>
+
+              {expMethod === 'Tunai (Kas Pribadi / Owner)' && (
+                <div className="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] text-amber-900">
+                  Dicatat sebagai pengeluaran operasional menggunakan dana <strong>Kas Pribadi / Kas Owner</strong> (bukan uang laci kasir).
+                </div>
+              )}
 
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">Nominal (Rp)</label>
@@ -1946,8 +1953,19 @@ export function ModuleTransaksi({
                   >
                     <div>
                       <div className="font-semibold text-stone-900">{l.desc}</div>
-                      <div className="text-[11px] text-stone-500">
-                        {l.category} · {l.method} · {l.time}
+                      <div className="text-[11px] text-stone-500 flex flex-wrap items-center gap-1.5">
+                        <span>{l.category}</span>
+                        <span>·</span>
+                        <span
+                          className={
+                            l.method.includes('Pribadi') || l.method.includes('Owner')
+                              ? 'px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 font-semibold'
+                              : ''
+                          }
+                        >
+                          {l.method}
+                        </span>
+                        <span>· {l.time}</span>
                       </div>
                     </div>
                     <span className="font-bold text-red-700 tabular-nums shrink-0">

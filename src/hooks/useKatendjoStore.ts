@@ -1362,7 +1362,7 @@ export function useKatendjoStore() {
         ingId: string;
         addGram: number;
         totalCost: number;
-        payMethod: 'Tunai / Kas' | 'Transfer Bank' | 'Utang Supplier (Tempo)';
+        payMethod: 'Tunai / Kas' | 'Tunai (Kas Pribadi / Owner)' | 'Transfer Bank' | 'Utang Supplier (Tempo)';
         supplierId: string;
       },
       actorName: string,
