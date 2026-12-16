@@ -139,12 +139,20 @@ export function MobileCustomerApp({
   const [useWelcomeDiscount, setUseWelcomeDiscount] = useState(true);
   const [pointsToRedeem, setPointsToRedeem] = useState(0);
 
+  const CUSTOMER_TABLE_STORAGE_KEY = 'katendjo_customer_table_v1';
   const availableTables =
     state.tables && state.tables.length > 0 ? state.tables : DEFAULT_TABLES;
   const [customerName, setCustomerName] = useState('');
-  const [tableLoc, setTableLoc] = useState(
-    selectedTablePreset || availableTables[0]?.name || 'Meja 01 (Lt. 1 Indoor)'
-  );
+  const [tableLoc, setTableLoc] = useState(() => {
+    if (selectedTablePreset) return selectedTablePreset;
+    try {
+      const saved = localStorage.getItem(CUSTOMER_TABLE_STORAGE_KEY);
+      if (saved) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return availableTables[0]?.name || 'Meja 01 (Lt. 1 Indoor)';
+  });
   const [paymentMethod, setPaymentMethod] = useState('QRIS (Di Kasir)');
   const [promoCode, setPromoCode] = useState('NONE');
   const [notes, setNotes] = useState('');
@@ -168,6 +176,15 @@ export function MobileCustomerApp({
   React.useEffect(() => {
     if (selectedTablePreset) setTableLoc(selectedTablePreset);
   }, [selectedTablePreset]);
+
+  React.useEffect(() => {
+    if (!tableLoc) return;
+    try {
+      localStorage.setItem(CUSTOMER_TABLE_STORAGE_KEY, tableLoc);
+    } catch {
+      // ignore storage errors
+    }
+  }, [tableLoc]);
 
   const activePromos = useMemo(() => state.promos.filter((p) => p.active), [state.promos]);
 
