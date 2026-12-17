@@ -38,7 +38,7 @@ EOF
 fi
 
 # Pengaturan model bahasa (bukan rahasia). Ditambahkan bila belum ada; kunci diisi lewat `katendjo llm-key`
-for line in LLM_PROVIDER=openrouter OPENROUTER_MODEL=qwen/qwen4-35b-a3b; do
+for line in LLM_PROVIDER=openrouter OPENROUTER_MODEL=deepseek/deepseek-v4.1-flash-1214; do
   grep -q "^${line%%=*}=" "$PREFIX/env" || echo "$line" >> "$PREFIX/env"
 done
 

@@ -64,7 +64,7 @@ def test_request_shape_for_tool_choice(sent):
     llm = client()
     msg = llm.chat([{"role": "user", "content": "ada diskon?"}], CUSTOMER_TOOLS, num_predict=160)
     body, req = sent.body(), sent.requests[0]
-    assert body["model"] == "qwen/qwen4-35b-a3b" and "models" not in body
+    assert body["model"] == "deepseek/deepseek-v4.1-flash-1214" and "models" not in body
     assert body["max_tokens"] == 160 and body["temperature"] == 0 and body["tools"] == CUSTOMER_TOOLS
     assert body["reasoning"] == {"enabled": False}          # tanpa token berpikir
     assert body["provider"] == {"require_parameters": True, "data_collection": "deny"}
