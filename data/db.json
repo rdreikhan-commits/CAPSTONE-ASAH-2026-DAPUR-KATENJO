@@ -12,7 +12,7 @@
       "costPerGram": 14,
       "supplierId": "sup_1",
       "unitType": "RESTO",
-      "usedGram": 7780,
+      "usedGram": 8580,
       "wasteGram": 0
     },
     {
@@ -27,7 +27,7 @@
       "costPerGram": 38,
       "supplierId": "sup_2",
       "unitType": "RESTO",
-      "usedGram": 5760,
+      "usedGram": 6660,
       "wasteGram": 0
     },
     {
@@ -57,7 +57,7 @@
       "costPerGram": 40,
       "supplierId": "sup_1",
       "unitType": "RESTO",
-      "usedGram": 1895,
+      "usedGram": 2070,
       "wasteGram": 0
     },
     {
@@ -147,7 +147,7 @@
       "costPerGram": 450,
       "supplierId": "sup_3",
       "unitType": "CAFE",
-      "usedGram": 159,
+      "usedGram": 187,
       "wasteGram": 0
     },
     {
@@ -312,7 +312,7 @@
       "costPerGram": 7.5,
       "supplierId": "sup_1",
       "unitType": "CAFE",
-      "usedGram": 27485,
+      "usedGram": 27835,
       "wasteGram": 0
     },
     {
@@ -342,7 +342,7 @@
       "costPerGram": 1000,
       "supplierId": "sup_3",
       "unitType": "CAFE",
-      "usedGram": 8,
+      "usedGram": 9,
       "wasteGram": 0
     },
     {
@@ -597,7 +597,7 @@
       "costPerGram": 15,
       "supplierId": "sup_2",
       "unitType": "RESTO",
-      "usedGram": 975,
+      "usedGram": 2600,
       "wasteGram": 0
     },
     {
@@ -792,7 +792,7 @@
       "costPerGram": 62.5,
       "supplierId": "sup_5",
       "unitType": "RESTO",
-      "usedGram": 450,
+      "usedGram": 1200,
       "wasteGram": 0
     },
     {
@@ -867,7 +867,7 @@
       "costPerGram": 26.17,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 1980,
+      "usedGram": 2105,
       "wasteGram": 0
     },
     {
@@ -1122,7 +1122,7 @@
       "costPerGram": 60.8,
       "supplierId": "sup_1",
       "unitType": "RESTO",
-      "usedGram": 75,
+      "usedGram": 200,
       "wasteGram": 0
     },
     {
@@ -1347,7 +1347,7 @@
       "costPerGram": 22.03,
       "supplierId": "sup_1",
       "unitType": "RESTO",
-      "usedGram": 1500,
+      "usedGram": 4000,
       "wasteGram": 0
     },
     {
@@ -1390,9 +1390,9 @@
       "cupCost": 0,
       "badge": "Manual Brew",
       "desc": "Seduhan manual single origin lokal 15g dengan paper filter V60.",
-      "image": "/images/espresso.svg",
+      "image": "/uploads/menu-cof_1-1796316340842.jpg",
       "available": true,
-      "soldCount": 8,
+      "soldCount": 9,
       "recipe": [
         {
           "ingId": "ba005",
@@ -1419,7 +1419,7 @@
       "desc": "Kopi single origin 13g seduh tubruk autentik.",
       "image": "/images/espresso.svg",
       "available": true,
-      "soldCount": 3,
+      "soldCount": 4,
       "recipe": [
         {
           "ingId": "ba005",
@@ -6017,14 +6017,14 @@
       "menuId": "des_7",
       "menuName": "Pisang Goreng Katenjo",
       "category": "Dessert",
-      "cookedQty": 15,
+      "cookedQty": 40,
       "soldQty": 9,
       "wasteQty": 0,
       "unitCostHPP": 5488,
-      "totalCookedCost": 82317.75,
+      "totalCookedCost": 219514,
       "totalSoldCost": 49390.65,
       "totalWasteCost": 0,
-      "lastCookedAt": "Hari ini, 09:00"
+      "lastCookedAt": "Hari ini, Baru saja"
     },
     {
       "menuId": "des_8",
@@ -6043,14 +6043,14 @@
       "menuId": "mkn_1",
       "menuName": "Paket Ayam Bakar Katendjo",
       "category": "Makanan",
-      "cookedQty": 25,
+      "cookedQty": 30,
       "soldQty": 17,
-      "wasteQty": 0,
+      "wasteQty": 1,
       "unitCostHPP": 10480,
-      "totalCookedCost": 262000,
+      "totalCookedCost": 314400,
       "totalSoldCost": 178160,
-      "totalWasteCost": 0,
-      "lastCookedAt": "Hari ini, 09:00"
+      "totalWasteCost": 10480,
+      "lastCookedAt": "Hari ini, Baru saja"
     },
     {
       "menuId": "mkn_2",
@@ -6095,7 +6095,6 @@
   "promos": [
     {
       "code": "MAHASISWA20",
-      "bannerImage": "/images/promo-ayam-madu.jpg",
       "title": "Diskon Mahasiswa & Pelajar 20%",
       "subtitle": "Khusus area nugas Lt. 2 & pemegang kartu pelajar/KTM (min. Rp 20.000).",
       "type": "PERCENT",
@@ -6104,11 +6103,11 @@
       "usageCount": 28,
       "totalDiscountGiven": 134800,
       "active": true,
-      "targetSegment": "Pelajar & Mahasiswa"
+      "targetSegment": "Pelajar & Mahasiswa",
+      "bannerImage": "/images/promo-ayam-madu.jpg"
     },
     {
       "code": "NUGASHEMAT",
-      "bannerImage": "/images/promo-mix-platter.jpg",
       "title": "Potongan Nugas Hemat Rp 5.000",
       "subtitle": "Potongan langsung Rp 5.000 minimal jajan Rp 25.000.",
       "type": "FIXED",
@@ -6117,10 +6116,41 @@
       "usageCount": 16,
       "totalDiscountGiven": 53000,
       "active": true,
-      "targetSegment": "Komunitas & Umum"
+      "targetSegment": "Komunitas & Umum",
+      "bannerImage": "/images/promo-mix-platter.jpg"
     }
   ],
   "orders": [
+    {
+      "id": "ORD-111",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-04T11:11:06.708Z",
+      "period": "today",
+      "channel": "Mobile Self-Order",
+      "customer": "Anissya Putri",
+      "table": "Meja Lt. 2 (Area Nugas)",
+      "items": [
+        {
+          "menuId": "cof_1",
+          "name": "V.60 Lokal",
+          "qty": 1,
+          "price": 23000
+        },
+        {
+          "menuId": "cof_2",
+          "name": "Kopi Tubruk",
+          "qty": 1,
+          "price": 21000
+        }
+      ],
+      "subtotal": 44000,
+      "discount": 10000,
+      "total": 34000,
+      "promoCode": "NONE",
+      "payment": "QRIS (Di Kasir)",
+      "status": "Selesai",
+      "notes": ""
+    },
     {
       "id": "#ORD-206",
       "time": "Hari ini, 14:25",
@@ -6129,7 +6159,7 @@
       "channel": "Mobile Self-Order",
       "customer": "Anissya Putri",
       "customerId": "cust_1",
-      "table": "Meja 05 (Lt. 2 Area Nugas)",
+      "table": "Meja Lt. 2 (Area Nugas)",
       "items": [
         {
           "menuId": "cof_8",
@@ -6149,7 +6179,7 @@
       "total": 47200,
       "promoCode": "MAHASISWA20",
       "payment": "QRIS (Di Kasir)",
-      "status": "Baru",
+      "status": "Selesai",
       "notes": "Es kopi aren normal ice"
     },
     {
@@ -6160,7 +6190,7 @@
       "channel": "POS Walk-in",
       "customer": "Raka & Komunitas UNIGA",
       "customerId": "cust_2",
-      "table": "Meja 09 (Semi-Outdoor)",
+      "table": "Area Semi-Outdoor",
       "items": [
         {
           "menuId": "mck_1",
@@ -6186,7 +6216,7 @@
       "total": 108000,
       "promoCode": "NONE",
       "payment": "Tunai / Cash",
-      "status": "Diproses",
+      "status": "Selesai",
       "notes": "Sambal ayam bakar dipisah"
     },
     {
@@ -6197,7 +6227,7 @@
       "channel": "Mobile Self-Order",
       "customer": "Siti Rahmawati",
       "customerId": "cust_3",
-      "table": "Meja 05 (Lt. 2 Area Nugas)",
+      "table": "Meja Lt. 2 (Area Nugas)",
       "items": [
         {
           "menuId": "mlk_1",
@@ -6228,7 +6258,7 @@
       "channel": "POS Walk-in",
       "customer": "Rekap Penjualan Beverage & Dessert (Minggu Ini)",
       "customerId": "cust_4",
-      "table": "Meja 01 (Lt. 1 Indoor)",
+      "table": "Meja Lt. 1 (Indoor)",
       "items": [
         {
           "menuId": "cof_6",
@@ -6526,6 +6556,66 @@
   ],
   "ledger": [
     {
+      "id": "FIN-335",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-09T11:47:23.710Z",
+      "period": "today",
+      "category": "Operasional & Utilitas",
+      "flowGroup": "OPERASIONAL",
+      "desc": "[Kasir: Arfiadjie Rayina] isi galon 14 rb",
+      "method": "Tunai / Kas",
+      "type": "EXPENSE",
+      "amount": 14000
+    },
+    {
+      "id": "FIN-334",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-09T11:46:41.945Z",
+      "period": "today",
+      "category": "Belanja Stok Bahan Baku",
+      "flowGroup": "OPERASIONAL",
+      "desc": "[Kasir: Arfiadjie Rayina] Beli es batu kristal",
+      "method": "Tunai / Kas",
+      "type": "EXPENSE",
+      "amount": 25000
+    },
+    {
+      "id": "FIN-333",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-09T09:32:16.104Z",
+      "period": "today",
+      "category": "Kemasan & Perlengkapan",
+      "flowGroup": "OPERASIONAL",
+      "desc": "[Kasir: Arfiadjie Rayina] Plastik & kemasan tambahan",
+      "method": "Tunai / Kas",
+      "type": "EXPENSE",
+      "amount": 25000
+    },
+    {
+      "id": "FIN-332",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-09T09:07:50.267Z",
+      "period": "today",
+      "category": "Operasional & Utilitas",
+      "flowGroup": "OPERASIONAL",
+      "desc": "[Kasir: Arfiadjie Rayina] Isi ulang gas LPG / galon",
+      "method": "Tunai / Kas",
+      "type": "EXPENSE",
+      "amount": 25000
+    },
+    {
+      "id": "FIN-313",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-04T11:11:06.708Z",
+      "period": "today",
+      "category": "Penjualan Aplikasi",
+      "flowGroup": "OPERASIONAL",
+      "desc": "Pesanan #ORD-111 — Anissya Putri (379g bahan)",
+      "method": "QRIS (Di Kasir)",
+      "type": "INCOME",
+      "amount": 34000
+    },
+    {
       "id": "TRX-206",
       "time": "Hari ini, 14:25",
       "createdAt": "2026-10-15T14:25:00",
@@ -6660,6 +6750,62 @@
   ],
   "stockLogs": [
     {
+      "id": "sl_1796922447571",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Masak Batch Etalase: Pisang Goreng Katenjo (+5 porsi)",
+      "detail": "Bahan dipindah ke etalase (Pisang Tanduk Segar 325g, Adonan Pisang Goreng (Tepung, Butter Anchor, Gula) 500g, Susu Kental Manis (Bar) 25g, Cheddar Cheese Parut 150g, Palm Sugar Tabur 25g) · Nilai aset Rp 27.439"
+    },
+    {
+      "id": "sl_1796922443467",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Masak Batch Etalase: Pisang Goreng Katenjo (+5 porsi)",
+      "detail": "Bahan dipindah ke etalase (Pisang Tanduk Segar 325g, Adonan Pisang Goreng (Tepung, Butter Anchor, Gula) 500g, Susu Kental Manis (Bar) 25g, Cheddar Cheese Parut 150g, Palm Sugar Tabur 25g) · Nilai aset Rp 27.439"
+    },
+    {
+      "id": "sl_1796918094009",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Masak Batch Etalase: Pisang Goreng Katenjo (+5 porsi)",
+      "detail": "Bahan dipindah ke etalase (Pisang Tanduk Segar 325g, Adonan Pisang Goreng (Tepung, Butter Anchor, Gula) 500g, Susu Kental Manis (Bar) 25g, Cheddar Cheese Parut 150g, Palm Sugar Tabur 25g) · Nilai aset Rp 27.439"
+    },
+    {
+      "id": "sl_1796905037898",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Masak Batch Etalase: Pisang Goreng Katenjo (+5 porsi)",
+      "detail": "Bahan dipindah ke etalase (Pisang Tanduk Segar 325g, Adonan Pisang Goreng (Tepung, Butter Anchor, Gula) 500g, Susu Kental Manis (Bar) 25g, Cheddar Cheese Parut 150g, Palm Sugar Tabur 25g) · Nilai aset Rp 27.439"
+    },
+    {
+      "id": "sl_1796905034642",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Masak Batch Etalase: Pisang Goreng Katenjo (+5 porsi)",
+      "detail": "Bahan dipindah ke etalase (Pisang Tanduk Segar 325g, Adonan Pisang Goreng (Tepung, Butter Anchor, Gula) 500g, Susu Kental Manis (Bar) 25g, Cheddar Cheese Parut 150g, Palm Sugar Tabur 25g) · Nilai aset Rp 27.439"
+    },
+    {
+      "id": "sl_1796382666708",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Pemotongan Otomatis #ORD-111 (Anissya Putri)",
+      "detail": "Kopi Single Origin Lokal 28g, Air Galon / Mineral Bar 350ml, Paper Filter V60 1pcs (Bahan baru keluar 379g)"
+    },
+    {
+      "id": "sl_1796120466070",
+      "time": "Hari ini, Baru saja",
+      "type": "WASTE",
+      "title": "Sisa / Waste Etalase: Paket Ayam Bakar Katendjo (-1 porsi)",
+      "detail": "Kedaluwarsa / Lewat Masa Simpan Etalase · Beban Waste Rp 10.480"
+    },
+    {
+      "id": "sl_1796120448651",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Masak Batch Etalase: Paket Ayam Bakar Katendjo (+5 porsi)",
+      "detail": "Bahan dipindah ke etalase (Beras Pandan Wangi 800g, Daging Ayam Segar Fillet/Potong 900g, Bumbu Rempah, Kecap & Sambal 175g) · Nilai aset Rp 52.400"
+    },
+    {
       "id": "SL-101",
       "time": "Hari ini, 14:25",
       "type": "OUT",
@@ -6759,62 +6905,47 @@
     {
       "id": "cust_1",
       "name": "Anissya Putri",
-      "username": "anissya.putri",
-      "pin": "1234",
       "segment": "Pelajar/Mahasiswa",
       "phoneMasked": "0812-****-4410",
-      "phoneNormalized": "081200004410",
-      "visits": 11,
-      "totalSpent": 342000,
-      "loyaltyPoints": 171,
+      "visits": 12,
+      "totalSpent": 376000,
+      "loyaltyPoints": 105,
       "privacyConsent": true,
-      "lastVisit": "Hari ini",
-      "welcomeDiscountUsed": true
+      "lastVisit": "Hari ini, Baru saja",
+      "welcomeDiscountUsed": false
     },
     {
       "id": "cust_2",
       "name": "Raka & Komunitas UNIGA",
-      "username": "raka.uniga",
-      "pin": "1234",
       "segment": "Komunitas",
       "phoneMasked": "0857-****-8821",
-      "phoneNormalized": "085700008821",
       "visits": 8,
       "totalSpent": 710000,
       "loyaltyPoints": 355,
       "privacyConsent": true,
-      "lastVisit": "Hari ini",
-      "welcomeDiscountUsed": true
+      "lastVisit": "Hari ini"
     },
     {
       "id": "cust_3",
       "name": "Siti Rahmawati",
-      "username": "siti.rahmawati",
-      "pin": "1234",
       "segment": "Pelajar/Mahasiswa",
       "phoneMasked": "0813-****-1904",
-      "phoneNormalized": "081300001904",
       "visits": 9,
       "totalSpent": 289000,
       "loyaltyPoints": 144,
       "privacyConsent": true,
-      "lastVisit": "Hari ini",
-      "welcomeDiscountUsed": true
+      "lastVisit": "Hari ini"
     },
     {
       "id": "cust_4",
       "name": "Budi Santoso",
-      "username": "budi.santoso",
-      "pin": "1234",
       "segment": "Umum",
       "phoneMasked": "0821-****-5532",
-      "phoneNormalized": "082100005532",
       "visits": 5,
       "totalSpent": 195000,
       "loyaltyPoints": 97,
       "privacyConsent": true,
-      "lastVisit": "Kemarin",
-      "welcomeDiscountUsed": true
+      "lastVisit": "Kemarin"
     }
   ],
   "suppliers": [
@@ -7039,45 +7170,143 @@
       "kpiScore": 89
     }
   ],
-  "attendances": [
-    {
-      "id": "att_1",
-      "employeeId": "emp_2",
-      "employeeName": "Dimas Pratama",
-      "roleLabel": "Kasir POS & Frontliner",
-      "date": "2026-12-03",
-      "checkIn": "08:52",
-      "status": "Hadir",
-      "note": "Tepat waktu, modal awal Rp 300.000",
-      "tasksDone": 2,
-      "tasksTotal": 3
-    },
-    {
-      "id": "att_2",
-      "employeeId": "emp_4",
-      "employeeName": "Rendi Hermawan",
-      "roleLabel": "Kepala Bar & Dapur",
-      "date": "2026-12-03",
-      "checkIn": "08:58",
-      "status": "Hadir",
-      "note": "Persiapan batch etalase pagi selesai",
-      "tasksDone": 2,
-      "tasksTotal": 3
-    },
-    {
-      "id": "att_3",
-      "employeeId": "emp_5",
-      "employeeName": "Siti Rahmawati",
-      "roleLabel": "Waiters & Layanan Meja (Shift Pagi)",
-      "date": "2026-12-03",
-      "checkIn": "09:05",
-      "status": "Hadir",
-      "note": "Area lantai 1 & meja sudah disanitasi",
-      "tasksDone": 3,
-      "tasksTotal": 3
-    }
-  ],
   "activityLogs": [
+    {
+      "id": "act_1796922447571",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memasak 5 porsi Pisang Goreng Katenjo ke Stok Etalase Resto (HPP Rp 27.439)."
+    },
+    {
+      "id": "act_1796922443467",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memasak 5 porsi Pisang Goreng Katenjo ke Stok Etalase Resto (HPP Rp 27.439)."
+    },
+    {
+      "id": "act_1796918094009",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memasak 5 porsi Pisang Goreng Katenjo ke Stok Etalase Resto (HPP Rp 27.439)."
+    },
+    {
+      "id": "act_1796905037898",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memasak 5 porsi Pisang Goreng Katenjo ke Stok Etalase Resto (HPP Rp 27.439)."
+    },
+    {
+      "id": "act_1796905034642",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memasak 5 porsi Pisang Goreng Katenjo ke Stok Etalase Resto (HPP Rp 27.439)."
+    },
+    {
+      "id": "act_1796816843710",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Laporan & Pembukuan",
+      "action": "Mencatat jurnal kas keluar (Operasional & Utilitas): Rp 14.000."
+    },
+    {
+      "id": "act_1796816801945",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Laporan & Pembukuan",
+      "action": "Mencatat jurnal kas keluar (Belanja Stok Bahan Baku): Rp 25.000."
+    },
+    {
+      "id": "act_1796808736104",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Laporan & Pembukuan",
+      "action": "Mencatat jurnal kas keluar (Kemasan & Perlengkapan): Rp 25.000."
+    },
+    {
+      "id": "act_1796807270267",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Laporan & Pembukuan",
+      "action": "Mencatat jurnal kas keluar (Operasional & Utilitas): Rp 25.000."
+    },
+    {
+      "id": "act_1796384165268",
+      "time": "Hari ini, 18:36",
+      "actor": "Bagas Saputra",
+      "role": "WAITERS",
+      "module": "Pegawai & Absensi",
+      "action": "Absensi Hadir dicatat untuk Bagas Saputra (Waiters & Area Semi-Outdoor (Shift Sore)) pukul 18:36."
+    },
+    {
+      "id": "act_1796383648802",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Mengubah status pesanan ##ORD-205 menjadi \"Selesai\"."
+    },
+    {
+      "id": "act_1796383546684",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Mengubah status pesanan ##ORD-206 menjadi \"Selesai\"."
+    },
+    {
+      "id": "act_1796383544796",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Mengubah status pesanan #ORD-111 menjadi \"Selesai\"."
+    },
+    {
+      "id": "act_1796382666708",
+      "time": "Hari ini, Baru saja",
+      "actor": "Anissya Putri",
+      "role": "PEMILIK",
+      "module": "Penjualan Online",
+      "action": "Transaksi #ORD-111 (Rp 34.000) memotong 379g stok dapur."
+    },
+    {
+      "id": "act_1796316342184",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memperbarui foto produk menu \"V.60 Lokal\"."
+    },
+    {
+      "id": "act_1796120466071",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Mencatat 1 porsi waste etalase Paket Ayam Bakar Katendjo (Rp 10.480)."
+    },
+    {
+      "id": "act_1796120448651",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memasak 5 porsi Paket Ayam Bakar Katendjo ke Stok Etalase Resto (HPP Rp 52.400)."
+    },
     {
       "id": "ACT-1",
       "time": "Hari ini, 14:25",
@@ -7138,5 +7367,131 @@
   "otherTaxExpense": 0,
   "baseInitialCash": 3200000,
   "baseOwnerCapitalOffset": 0,
-  "aiHistory": []
+  "attendances": [
+    {
+      "id": "att_1796384165268",
+      "employeeId": "emp_6",
+      "employeeName": "Bagas Saputra",
+      "roleLabel": "Waiters & Area Semi-Outdoor (Shift Sore)",
+      "date": "2026-12-04",
+      "checkIn": "18:36",
+      "status": "Hadir",
+      "note": "-",
+      "tasksDone": 3,
+      "tasksTotal": 3
+    },
+    {
+      "id": "att_1",
+      "employeeId": "emp_2",
+      "employeeName": "Dimas Pratama",
+      "roleLabel": "Kasir POS & Frontliner",
+      "date": "2026-12-03",
+      "checkIn": "08:52",
+      "status": "Hadir",
+      "note": "Tepat waktu, modal awal Rp 300.000",
+      "tasksDone": 2,
+      "tasksTotal": 3
+    },
+    {
+      "id": "att_2",
+      "employeeId": "emp_4",
+      "employeeName": "Rendi Hermawan",
+      "roleLabel": "Kepala Bar & Dapur",
+      "date": "2026-12-03",
+      "checkIn": "08:58",
+      "status": "Hadir",
+      "note": "Persiapan batch etalase pagi selesai",
+      "tasksDone": 2,
+      "tasksTotal": 3
+    },
+    {
+      "id": "att_3",
+      "employeeId": "emp_5",
+      "employeeName": "Siti Rahmawati",
+      "roleLabel": "Waiters & Layanan Meja (Shift Pagi)",
+      "date": "2026-12-03",
+      "checkIn": "09:05",
+      "status": "Hadir",
+      "note": "Area lantai 1 & meja sudah disanitasi",
+      "tasksDone": 3,
+      "tasksTotal": 3
+    }
+  ],
+  "aiHistory": [
+    {
+      "id": "ai_1796522559530",
+      "createdAt": "2026-12-06T02:02:39.530Z",
+      "focus": "promo",
+      "prompt": "Rekomendasi promo minggu ini",
+      "provider": "Dapoer Katendjo Backend AI Service",
+      "answer": "Strategi promo untuk \"Rekomendasi promo minggu ini\": kombinasikan diskon member baru 20% dengan penukaran poin loyalitas pada menu margin tinggi (Mangga Juice (56 terjual, Rp 15000)) agar pelanggan kembali memesan."
+    }
+  ],
+  "dsInsights": {
+    "modelVersion": "katendjo-ds-ols-v1.1",
+    "generatedAt": "2026-12-06T03:14:54.866643+00:00",
+    "demandForecast": [
+      {
+        "menuId": "jui_1",
+        "menuName": "Mangga Juice",
+        "predictedQtyNext7d": 30,
+        "confidence": 0.94,
+        "trend": "naik"
+      },
+      {
+        "menuId": "jui_2",
+        "menuName": "Strawberry Juice Fresh",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      },
+      {
+        "menuId": "mkn_1",
+        "menuName": "Paket Ayam Bakar Katendjo",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      },
+      {
+        "menuId": "jui_3",
+        "menuName": "Es Jeruk Peras",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      },
+      {
+        "menuId": "tea_1",
+        "menuName": "Es Teh Manis",
+        "predictedQtyNext7d": 23,
+        "confidence": 0.96,
+        "trend": "naik"
+      }
+    ],
+    "restockAlerts": [
+      {
+        "ingId": "bh024",
+        "ingName": "Buah Mangga Harum Manis",
+        "daysUntilEmpty": 1.7,
+        "recommendedRestockGram": 3000
+      },
+      {
+        "ingId": "bh039",
+        "ingName": "Strawberry Segar",
+        "daysUntilEmpty": 1.7,
+        "recommendedRestockGram": 2400
+      },
+      {
+        "ingId": "ds_bundcake",
+        "ingName": "Bund Cake Red Velvet / Brownies",
+        "daysUntilEmpty": 1.9,
+        "recommendedRestockGram": 500
+      },
+      {
+        "ingId": "ds_croissant",
+        "ingName": "Croissant Butter Pastry",
+        "daysUntilEmpty": 2,
+        "recommendedRestockGram": 500
+      }
+    ]
+  }
 }
