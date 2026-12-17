@@ -4,7 +4,7 @@
 Browser -> aplikasi web (127.0.0.1:3500) -> layanan AI (127.0.0.1:8000)
 ```
 
-**Model bahasa (11 Des 2026):** chatbot memakai OpenRouter (`qwen/qwen4-35b-a3b`). Sebelum kunci diisi chatbot
+**Model bahasa (11 Des 2026):** chatbot memakai OpenRouter (`deepseek/deepseek-v4.1-flash-1214`). Sebelum kunci diisi chatbot
 berjalan dengan aturan kata kunci. Rekomendasi menu tidak terpengaruh. Isi kunci dari
 [openrouter.ai/keys](https://openrouter.ai/keys) dengan `katendjo llm-key` (diketik tersembunyi, tidak masuk
 riwayat shell). Atur batas biaya harian di `env` (`OPENROUTER_DAILY_USD`, `OPENROUTER_DAILY_CALLS`).

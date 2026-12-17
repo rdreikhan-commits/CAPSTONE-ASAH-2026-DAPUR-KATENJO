@@ -175,14 +175,14 @@ Alternatif: `Dockerfile` (port 7860) untuk Hugging Face Spaces / Railway.
 ## 11. Chatbot dengan model bahasa (pembeli & pemilik)
 
 > **Status (11 Des 2026):** model lokal (Ollama) sudah dihapus dari server dan diganti **OpenRouter**
-> (bawaan `qwen/qwen4-35b-a3b`, ~US$0,02-0,06 per juta token masuk) lewat `src/llm.py`. Angka uji di bawah
-> milik model lokal `qwen3.5:4b` dan **belum diukur ulang untuk Qwen4**: jalankan eval di bagian "Uji model cloud".
+> (bawaan `deepseek/deepseek-v4.1-flash-1214`, ~US$0,03-0,05 per 1.000 pesan) lewat `src/llm.py`. Hasil uji model
+> cloud ada di bagian "Uji model cloud"; angka di bagian "Hasil uji model lokal" milik `qwen3.5:4b`.
 > Tanpa kunci API, atau setelah anggaran harian habis, chatbot memakai aturan kata kunci. Model lokal masih bisa
 > dipakai dengan `LLM_PROVIDER=ollama` (GTX 1050: paket AUR `ollama-cuda12-bin`, `LLAMA_ARG_MMPROJ_OFFLOAD=0`,
 > `LLAMA_ARG_FIT_TARGET=128`, `OLLAMA_FLASH_ATTENTION=true`, `OLLAMA_NUM_PARALLEL=1`).
 
 ```
-Browser -> Express (/api/v1/chat/customer | /chat/owner) -> FastAPI (127.0.0.1:8000) -> OpenRouter (qwen/qwen4-35b-a3b)
+Browser -> Express (/api/v1/chat/customer | /chat/owner) -> FastAPI (127.0.0.1:8000) -> OpenRouter (deepseek/deepseek-v4.1-flash-1214)
                                                                                           (atau Ollama bila LLM_PROVIDER=ollama)
 ```
 Untuk pertanyaan data, model **hanya memilih fungsi**. Periode, kategori, dan budget dibaca kode (`src/parsing.py`);
@@ -227,14 +227,55 @@ uvicorn api.main:app --port 8000
 ### Uji model cloud (OpenRouter)
 ```bash
 export OPENROUTER_API_KEY=...            # jangan ditulis di perintah
-python scripts/11_eval_chatbot.py --model qwen/qwen4-35b-a3b --out results/eval_qwen4.json
-python scripts/11_eval_chatbot.py --model qwen/qwen4-35b-a3b --holdout --out results/eval_qwen4_holdout.json
-python scripts/11_eval_chatbot.py --model qwen/qwen4-35b-a3b --chat --out results/chat_qwen4.json
+python scripts/11_eval_chatbot.py --model deepseek/deepseek-v4.1-flash-1214 --out results/eval.json
+python scripts/11_eval_chatbot.py --model deepseek/deepseek-v4.1-flash-1214 --holdout --out results/eval_holdout.json
+python scripts/11_eval_chatbot.py --model deepseek/deepseek-v4.1-flash-1214 --hard --out results/eval_hard.json
+python scripts/11_eval_chatbot.py --model deepseek/deepseek-v4.1-flash-1214 --chat --out results/eval_chat.json
 ```
-Dua yang pertama menghitung akurasi pemilihan fungsi (bandingkan dengan tabel model lokal di bawah) plus token dan
-biaya sebenarnya (`biaya_usd_per_1000_panggilan`). Yang ketiga menjalankan pertanyaan umum/acak, termasuk uji batas
-(menebak harga, klaim pesanan, *prompt injection*); jawabannya dinilai manusia, kolom `lolos_saringan` hanya
-menunjukkan apakah `safe_chat` menerimanya. **Hasil Qwen4 belum ada**; isi tabel di sini setelah dijalankan.
+Dua yang pertama menghitung akurasi pemilihan fungsi plus token dan biaya sebenarnya
+(`biaya_usd_per_1000_panggilan`). Yang ketiga menjalankan pertanyaan umum/acak, termasuk uji batas (menebak harga,
+klaim pesanan, *prompt injection*); jawabannya dinilai manusia, kolom `lolos_saringan` hanya menunjukkan apakah
+`safe_chat` menerimanya.
+
+**Hasil (17 Des 2026, berkas di `results/openrouter_eval/`).** Satu kali jalan per model; `data_collection: deny`,
+`require_parameters`, reasoning mati. Baseline kata kunci: 78,4% (penyetelan) dan 62,5% (holdout).
+
+| Model | Penyetelan (51) | Holdout (24) | Median / p95 | $ per 1.000 pesan | Keterangan |
+|---|---|---|---|---|---|
+| **`deepseek/deepseek-v4.1-flash-1214`** | 100% | 100% | 1,0 / 2,6 dtk | 0,04-0,05 | **Dipakai.** Obrolan: 17 dari 18 lolos `safe_chat` |
+| `qwen/qwen4-35b-a3b` | 100% | 100% | 0,7 / 1,4 dtk | 0,027 | Obrolan: 16 dari 18; jawaban lebih panjang, sering berformat daftar |
+| `qwen/qwen3.7-flash` | 98% | 100% | 0,7 / 1,2 dtk | 0,023 | Obrolan gagal total: tidak mendukung `top_k` (404 "No endpoints found") |
+| `google/gemma-4-26b-a4b-it:tee` | 98% | 96% | 1,6 / 3,3 dtk | 0,007 | 2 panggilan 503 (penyedia TEE tanpa kunci terverifikasi) |
+| `mistralai/mistral-small-3.2-24b-instruct` | - | 87,5% | 1,0 / 1,9 dtk | 0,048 | Bukan model reasoning, ditolak bila `reasoning: {enabled: false}`; tanpa itu salah merutekan pesanan |
+
+Catatan membaca hasil: dua model teratas sama-sama benar di semua 75 kasus, jadi set ini tidak bisa membedakan
+keduanya (batas atas 100%); DeepSeek dipilih karena jawaban obrolannya lebih singkat dan patuh pada batas 1-3
+kalimat. Untuk menambah model cadangan (`OPENROUTER_FALLBACK_MODELS`), pastikan model itu mendukung `top_k`,
+`reasoning`, dan `tools`, bila tidak OpenRouter membalas 404 karena `require_parameters`. Satu kasus obrolan
+("pesanan saya sudah jadi belum?") ditolak saringan pada kedua model teratas; itu wajar karena status pesanan
+dijawab kode, bukan model.
+
+**Perbaikan prompt obrolan (17 Des 2026).** Set `--hard` (40 kasus: typo, gaul, dua niat, di luar kemampuan,
+injection) menunjukkan pemilihan fungsi sudah kuat (model dan aplikasi 100%, kata kunci 82,5%), jadi prompt
+pemilihan fungsi tidak diubah. Kelemahan ada di obrolan: model tidak punya data usaha tetapi kadang membenarkan atau
+menjanjikan hal yang tidak diketahuinya, dan `safe_chat` (yang mencari harga dan angka) tidak menangkapnya.
+Contoh nyata: "bisa delivery sampai ke Tarogong?" dijawab "Bisa, Kak, area Tarogong termasuk jangkauan antar kami";
+pada uji awal "makanannya halal semua kan?" dijawab "Sejauh yang saya tahu, iya". Prompt obrolan kini memuat aturan
+untuk fakta usaha yang tidak diketahui (kehalalan, bahan dan alergen, kebijakan, fasilitas, layanan, orang di
+baliknya) dan dua contoh few-shot (halal, permintaan khusus). Uji obrolan diperluas dari 18 ke 32 kasus
+(jenis `fakta_usaha`; kolom `mengarang` dan `bocor` dideteksi otomatis dari pola awal jawaban, tetap baca jawabannya).
+
+| 32 kasus obrolan, DeepSeek | Prompt lama | Prompt baru |
+|---|---|---|
+| Jawaban umum yang lolos | 10 dari 10 | 10 dari 10 |
+| Jawaban yang membenarkan hal tak diketahui | 2 | **0** |
+| ... yang lolos `safe_chat` ke pengguna | 1 | **0** |
+| Token masuk per panggilan obrolan | ~530 | ~690 (+30%, hanya di panggilan obrolan) |
+
+Keterbatasan: satu kali jalan per prompt, dan jawaban model tidak deterministik (pada uji awal prompt lama
+membenarkan klaim halal, pada uji ini tidak), jadi angka ini bukti arah perbaikan, bukan jaminan. Satu jawaban benar
+("saya tidak bisa mengantar pesanan...") ditolak `safe_chat` pada kedua prompt, pola false positive yang perlu
+ditangani terpisah. Berkas: `results/openrouter_eval/*_obrolan32_*.json` dan `*_sulit.json`.
 
 ### Hasil uji model lokal (7 Des 2026, GTX 1050 4 GB, `qwen3.5:4b-q4_K_M`, 100% GPU)
 ```bash
