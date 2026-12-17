@@ -884,29 +884,11 @@ export function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {activeRole === 'PEMILIK' ? (
-              <div className="flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 text-xs">
-                <Handshake className="w-3.5 h-3.5 text-emerald-800" />
-                <select
-                  value={activeRole}
-                  onChange={(e) => handleRoleChange(e.target.value as UserRole)}
-                  className="bg-transparent font-bold text-emerald-900 focus:outline-none cursor-pointer"
-                >
-                  <option value="PEMILIK">
-                    {state.employees.find((e) => e.role === 'PEMILIK')?.name || 'Pemilik'}
-                  </option>
-                  <option value="KASIR">Kasir</option>
-                  <option value="DAPUR">Staf Dapur</option>
-                  <option value="WAITERS">Waiters</option>
-                </select>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 text-xs font-bold text-emerald-900">
-                <Handshake className="w-3.5 h-3.5 text-emerald-800" />
-                <span>{activeActorName}</span>
-                <span className="px-1.5 py-0.5 rounded bg-emerald-200/70 text-[10px]">{activeRole}</span>
-              </div>
-            )}
+            <div className="flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 text-xs font-bold text-emerald-900">
+              <Handshake className="w-3.5 h-3.5 text-emerald-800" />
+              <span>{activeActorName}</span>
+              <span className="px-1.5 py-0.5 rounded bg-emerald-200/70 text-[10px]">{activeRole}</span>
+            </div>
             <button
               type="button"
               onClick={() => {

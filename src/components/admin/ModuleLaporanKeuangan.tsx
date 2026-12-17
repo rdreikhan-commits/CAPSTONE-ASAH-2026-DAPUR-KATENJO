@@ -1256,88 +1256,218 @@ export function ModuleLaporanKeuangan({
       )}
 
       {/* Subtab 4: Aset Tetap & Penyusutan */}
-      {subTab === 'aset' && (
-        <div className="space-y-5">
-          <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2">
-              <span className="font-bold text-sm text-stone-900">
-                Daftar Aset Tetap & Penyusutan
-              </span>
-              <span className="text-xs font-bold text-emerald-800 tabular-nums">
-                Penyusutan Bulanan: {formatRupiah(fin.fullMonthlyDepreciation)} / bln
-              </span>
+      {subTab === 'aset' && (() => {
+        const totalAcquisitionCost = fin.assetComputations.reduce((s, x) => s + x.asset.cost, 0);
+        const totalAccumulatedDep = fin.assetComputations.reduce(
+          (s, x) => s + x.calc.accumulatedTotal,
+          0
+        );
+        const totalBookValue = fin.assetComputations.reduce(
+          (s, x) => s + x.calc.currentBookValue,
+          0
+        );
+        const depRatio =
+          totalAcquisitionCost > 0
+            ? Math.min(100, Math.round((totalAccumulatedDep / totalAcquisitionCost) * 100))
+            : 0;
+
+        return (
+          <div className="space-y-5">
+            {/* Ringkasan KPI Aset Tetap */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="bg-white p-4 rounded-2xl border border-stone-200/90">
+                <div className="text-[11px] font-medium text-stone-500">Total Harga Perolehan</div>
+                <div className="text-lg font-extrabold text-stone-900 mt-1 tabular-nums">
+                  {formatRupiah(totalAcquisitionCost)}
+                </div>
+                <div className="text-[11px] text-stone-400 mt-0.5">
+                  {fin.assetComputations.length} aset tetap aktif
+                </div>
+              </div>
+              <div className="bg-white p-4 rounded-2xl border border-stone-200/90">
+                <div className="text-[11px] font-medium text-stone-500">Akumulasi Penyusutan</div>
+                <div className="text-lg font-extrabold text-amber-700 mt-1 tabular-nums">
+                  {formatRupiah(totalAccumulatedDep)}
+                </div>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <div className="flex-1 h-1.5 bg-stone-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-amber-500 rounded-full"
+                      style={{ width: `${depRatio}%` }}
+                    />
+                  </div>
+                  <span className="text-[10px] font-bold text-stone-500 tabular-nums">
+                    {depRatio}%
+                  </span>
+                </div>
+              </div>
+              <div className="bg-white p-4 rounded-2xl border border-stone-200/90">
+                <div className="text-[11px] font-medium text-stone-500">Nilai Buku Saat Ini</div>
+                <div className="text-lg font-extrabold text-emerald-800 mt-1 tabular-nums">
+                  {formatRupiah(totalBookValue)}
+                </div>
+                <div className="text-[11px] text-emerald-700/80 mt-0.5">
+                  Nilai aset bersih tercatat
+                </div>
+              </div>
+              <div className="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200">
+                <div className="text-[11px] font-semibold text-emerald-900">Beban Susut / Bulan</div>
+                <div className="text-lg font-extrabold text-emerald-900 mt-1 tabular-nums">
+                  {formatRupiah(fin.fullMonthlyDepreciation)}
+                </div>
+                <div className="text-[11px] text-emerald-700 mt-0.5">
+                  Otomatis masuk Laba Rugi
+                </div>
+              </div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-stone-200 text-stone-500 bg-stone-50/80">
-                    <th className="py-3 px-4 font-medium">Aset</th>
-                    <th className="py-3 px-3 font-medium">Kategori</th>
-                    <th className="py-3 px-3 font-medium text-right">Harga Beli</th>
-                    <th className="py-3 px-3 font-medium text-right">Residu</th>
-                    <th className="py-3 px-3 font-medium text-center">Umur</th>
-                    <th className="py-3 px-3 font-medium text-right">Susut / Bln</th>
-                    <th className="py-3 px-3 font-medium text-right">Nilai Buku</th>
-                    <th className="py-3 px-4 font-medium text-center">Metode</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-100 tabular-nums">
-                  {fin.assetComputations.map(({ asset, calc }) => (
-                    <tr
-                      key={asset.id}
-                      onClick={() => setSelectedChartAssetId(asset.id)}
-                      className={`cursor-pointer hover:bg-emerald-50/40 ${
-                        selectedChartAssetId === asset.id ? 'bg-emerald-50/60' : ''
-                      }`}
-                    >
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-stone-800">
-                          {asset.code} · {asset.name}
-                        </div>
-                        <div className="text-[11px] text-stone-400">{asset.acquisitionDate}</div>
-                      </td>
-                      <td className="py-3 px-3 text-stone-600">{asset.category}</td>
-                      <td className="py-3 px-3 text-right font-medium">
-                        {formatRupiah(asset.cost)}
-                      </td>
-                      <td className="py-3 px-3 text-right text-stone-500">
-                        {formatRupiah(asset.residualValue)}
-                      </td>
-                      <td className="py-3 px-3 text-center">{asset.usefulLifeYears} thn</td>
-                      <td className="py-3 px-3 text-right font-bold text-emerald-800">
-                        {formatRupiah(calc.monthlyDepreciation)}
-                      </td>
-                      <td className="py-3 px-3 text-right font-bold text-emerald-800">
-                        {formatRupiah(calc.currentBookValue)}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleAssetMethod(asset.id);
-                          }}
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                            asset.method === 'STRAIGHT_LINE'
-                              ? 'bg-stone-100 border-stone-300 text-stone-700'
-                              : 'bg-emerald-50 border-emerald-300 text-emerald-900'
+
+            {/* Tabel Daftar Aset Tetap */}
+            <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-sm text-stone-900">
+                    Daftar Aset Tetap &amp; Penyusutan
+                  </h3>
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    Klik baris aset untuk melihat grafik proyeksi penyusutan, atau klik tombol metode untuk mengubah metode perhitungan.
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-700 text-[11px] font-semibold">
+                  {fin.assetComputations.length} Aset Terdaftar
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-stone-200 text-stone-500 bg-stone-50/80">
+                      <th className="py-3 px-4 font-semibold">Aset</th>
+                      <th className="py-3 px-3 font-semibold">Kategori</th>
+                      <th className="py-3 px-3 font-semibold text-right">Harga Beli</th>
+                      <th className="py-3 px-3 font-semibold text-right">Residu</th>
+                      <th className="py-3 px-3 font-semibold text-center">Umur</th>
+                      <th className="py-3 px-3 font-semibold text-center">Progres Susut</th>
+                      <th className="py-3 px-3 font-semibold text-right">Susut / Bln</th>
+                      <th className="py-3 px-3 font-semibold text-right">Nilai Buku</th>
+                      <th className="py-3 px-4 font-semibold text-center">Metode</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100 tabular-nums">
+                    {fin.assetComputations.map(({ asset, calc }) => {
+                      const depreciable = Math.max(1, asset.cost - asset.residualValue);
+                      const pct = Math.min(
+                        100,
+                        Math.round((calc.accumulatedTotal / depreciable) * 100)
+                      );
+                      const isSelected = selectedChartAssetId === asset.id;
+
+                      return (
+                        <tr
+                          key={asset.id}
+                          onClick={() => setSelectedChartAssetId(asset.id)}
+                          className={`cursor-pointer transition-colors hover:bg-emerald-50/40 ${
+                            isSelected ? 'bg-emerald-50/70' : ''
                           }`}
                         >
-                          {asset.method === 'STRAIGHT_LINE' ? 'Garis Lurus' : 'Saldo Menurun 2x'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`w-1.5 h-6 rounded-full shrink-0 ${
+                                  isSelected ? 'bg-emerald-600' : 'bg-stone-200'
+                                }`}
+                              />
+                              <div>
+                                <div className="font-semibold text-stone-900">
+                                  <span className="text-stone-400 font-mono mr-1">{asset.code}</span>
+                                  {asset.name}
+                                </div>
+                                <div className="text-[11px] text-stone-400">
+                                  Perolehan: {asset.acquisitionDate}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <span className="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 text-[11px] font-medium">
+                              {asset.category}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-right font-medium text-stone-800">
+                            {formatRupiah(asset.cost)}
+                          </td>
+                          <td className="py-3 px-3 text-right text-stone-500">
+                            {formatRupiah(asset.residualValue)}
+                          </td>
+                          <td className="py-3 px-3 text-center text-stone-700">
+                            {asset.usefulLifeYears} thn
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="flex items-center gap-1.5 min-w-[84px]">
+                              <div className="flex-1 h-1.5 bg-stone-100 rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-emerald-600 rounded-full"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                              <span className="text-[10px] font-semibold text-stone-500 w-7 text-right">
+                                {pct}%
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 text-right font-bold text-amber-700">
+                            {formatRupiah(calc.monthlyDepreciation)}
+                          </td>
+                          <td className="py-3 px-3 text-right font-bold text-emerald-800">
+                            {formatRupiah(calc.currentBookValue)}
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <button
+                              type="button"
+                              title="Klik untuk ganti metode penyusutan"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleAssetMethod(asset.id);
+                              }}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+                                asset.method === 'STRAIGHT_LINE'
+                                  ? 'bg-stone-100 border-stone-300 text-stone-700 hover:bg-stone-200'
+                                  : 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+                              }`}
+                            >
+                              {asset.method === 'STRAIGHT_LINE' ? 'Garis Lurus' : 'Saldo Menurun 2x'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-stone-200/90">
-            {chartAsset && <AssetDepreciationChart asset={chartAsset} />}
+            {/* Grafik Proyeksi Penyusutan Aset Terpilih */}
+            {chartAsset && (
+              <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+                      Proyeksi Nilai Buku &amp; Penyusutan Tahunan
+                    </div>
+                    <div className="text-sm font-bold text-stone-900 mt-0.5">
+                      {chartAsset.code} · {chartAsset.name}
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                    {chartAsset.method === 'STRAIGHT_LINE'
+                      ? 'Metode Garis Lurus'
+                      : 'Metode Saldo Menurun 2x'}
+                  </span>
+                </div>
+                <AssetDepreciationChart asset={chartAsset} />
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Modals for Add Ledger / Add Asset */}
       {modalMode === 'ledger' && (
@@ -1445,7 +1575,8 @@ export function ModuleLaporanKeuangan({
                   onChange={(e) => setFinMethod(e.target.value)}
                   className="px-3 py-2 border border-stone-300 rounded-xl bg-white"
                 >
-                  <option value="Tunai / Kas">Tunai / Kas</option>
+                  <option value="Tunai / Kas">Tunai — Kas Usaha / Laci Kasir</option>
+                  <option value="Tunai (Kas Pribadi / Owner)">Tunai — Kas Pribadi / Kas Owner</option>
                   <option value="Transfer Bank">Transfer Bank</option>
                   <option value="QRIS">QRIS</option>
                 </select>

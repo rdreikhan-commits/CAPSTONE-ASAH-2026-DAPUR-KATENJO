@@ -53,7 +53,7 @@ interface ModuleProdukInventoriProps {
     ingId: string;
     addGram: number;
     totalCost: number;
-    payMethod: 'Tunai / Kas' | 'Transfer Bank' | 'Utang Supplier (Tempo)';
+    payMethod: 'Tunai / Kas' | 'Tunai (Kas Pribadi / Owner)' | 'Transfer Bank' | 'Utang Supplier (Tempo)';
     supplierId: string;
   }) => void;
   onOpnameWaste: (params: { ingId: string; lossGram: number; reason: string }) => void;
@@ -166,7 +166,7 @@ export function ModuleProdukInventori({
   const [restockQty, setRestockQty] = useState(2000);
   const [restockCost, setRestockCost] = useState(30000);
   const [restockMethod, setRestockMethod] = useState<
-    'Tunai / Kas' | 'Transfer Bank' | 'Utang Supplier (Tempo)'
+    'Tunai / Kas' | 'Tunai (Kas Pribadi / Owner)' | 'Transfer Bank' | 'Utang Supplier (Tempo)'
   >('Tunai / Kas');
   const [restockSupplierId, setRestockSupplierId] = useState(state.suppliers[0]?.id || 'sup_1');
 
@@ -185,7 +185,7 @@ export function ModuleProdukInventori({
       ingId: string;
       addGram: number;
       totalCost: number;
-      payMethod: 'Tunai / Kas' | 'Transfer Bank' | 'Utang Supplier (Tempo)';
+      payMethod: 'Tunai / Kas' | 'Tunai (Kas Pribadi / Owner)' | 'Transfer Bank' | 'Utang Supplier (Tempo)';
       supplierId: string;
     } | null
   >(null);
@@ -1183,7 +1183,8 @@ export function ModuleProdukInventori({
                     onChange={(e) => setRestockMethod(e.target.value as typeof restockMethod)}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
                   >
-                    <option value="Tunai / Kas">Kas Tunai</option>
+                    <option value="Tunai / Kas">Tunai — Kas Usaha</option>
+                    <option value="Tunai (Kas Pribadi / Owner)">Tunai — Kas Pribadi / Kas Owner</option>
                     <option value="Transfer Bank">Transfer Bank</option>
                     <option value="Utang Supplier (Tempo)">Utang Supplier (Tempo)</option>
                   </select>
