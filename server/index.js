@@ -8,7 +8,15 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createInitialState } from './defaultState.js';
 import { createStore } from './store.js';
 import { createRateLimiter } from './rateLimit.js';
-import { checkAnonymousChange, checkRoleChange, checkStateIntegrity, revMatches, stateRev, stripEmployeePins } from './stateRules.js';
+import {
+  checkAnonymousChange,
+  checkRoleChange,
+  checkStateIntegrity,
+  keepServerOwned,
+  revMatches,
+  stateRev,
+  stripEmployeePins,
+} from './stateRules.js';
 import {
   TOKEN_TTL_MS,
   createLoginGuard,
@@ -358,6 +366,10 @@ v1.get('/auth/me', requireStaff, async (req, res, next) => {
 // Verifikasi PIN pegawai (absensi masuk/pulang) tanpa PIN pernah dikirim ke browser.
 v1.post('/auth/verify-pin', requireStaff, loginRateLimit, validateBody(verifyPinSchema), async (req, res, next) => {
   try {
+    // Absensi dengan bantuan Pemilik: hanya Pemilik yang boleh memeriksa PIN pegawai lain.
+    if (req.user.role !== 'PEMILIK' && req.body.employeeId !== req.user.id) {
+      return res.status(403).json({ ok: false, error: 'Hanya Pemilik yang boleh memeriksa PIN pegawai lain.' });
+    }
     const key = `${req.ip}|verify:${req.body.employeeId}`;
     const locked = loginGuard.lockedFor(key);
     if (locked) {
@@ -480,7 +492,9 @@ function putStateHandler(req, res, next) {
     // Browser publik hanya menerima sebagian data; sambung kembali bagian yang disembunyikan,
     // isi ulang kolom tersembunyi, lalu pisahkan PIN pelanggan.
     const submitted = stripEmployeePins(req.body);
-    const merged = req.user ? submitted : mergePublicSubmission(current, submitted, { ...view, isStaff: false });
+    const merged = req.user
+      ? keepServerOwned(current, submitted)
+      : mergePublicSubmission(current, submitted, { ...view, isStaff: false });
     const restored = restoreHiddenFields(current, merged);
     const { state: nextState, pins } = extractCustomerPins(restored);
     const problems = [...checkStateIntegrity(nextState), ...checkCustomerIntegrity(nextState, pins)];
@@ -501,7 +515,7 @@ function putStateHandler(req, res, next) {
     }
     // Pengunjung hanya boleh lewat alur pelanggan; staf dibatasi menurut perannya.
     const violations = req.user
-      ? [...checkRoleChange(req.user.role, current, nextState), ...(await checkStaffCustomerPins(req.user.role, current, pins))]
+      ? [...checkRoleChange(req.user.role, current, nextState, req.user.id), ...(await checkStaffCustomerPins(req.user.role, current, pins))]
       : [
           ...checkAnonymousChange(current, nextState),
           ...checkAnonymousValues(current, nextState, pins, view.viewer?.id ?? null),
@@ -799,7 +813,14 @@ function requireStaffOrDsKey(req, res, next) {
   return res.status(401).json({ ok: false, error: 'Perlu login staf atau kunci Data Science.' });
 }
 
-v1.post('/analytics/predictions', requireStaffOrDsKey, validateBody(dsPredictionSchema), async (req, res, next) => {
+// Hasil prediksi hanya dikirim pipeline Data Science (x-ds-key) atau Pemilik; staf lain cukup membaca.
+function requireOwnerOrDsKey(req, res, next) {
+  if (hasDsKey(req) || req.user?.role === 'PEMILIK') return next();
+  if (req.user) return res.status(403).json({ ok: false, error: 'Hanya Pemilik atau pipeline Data Science yang boleh mengirim prediksi.' });
+  return res.status(401).json({ ok: false, error: 'Perlu login Pemilik atau kunci Data Science.' });
+}
+
+v1.post('/analytics/predictions', requireOwnerOrDsKey, validateBody(dsPredictionSchema), async (req, res, next) => {
   try {
     const dsInsights = {
       ...req.body,

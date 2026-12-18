@@ -59,6 +59,20 @@ export function checkStateIntegrity(state) {
   return errors;
 }
 
+// Bagian state yang hanya ditulis server sendiri: riwayat AI (/ai/*) dan hasil prediksi DS
+// (POST /analytics/predictions). Kiriman PUT /state dari staf tidak bisa mengubah atau menghapusnya.
+const SERVER_OWNED_KEYS = ['aiHistory', 'dsInsights'];
+
+/** Salinan state kiriman dengan bagian milik server diambil dari data tersimpan. */
+export function keepServerOwned(current, next) {
+  const out = { ...next };
+  for (const key of SERVER_OWNED_KEYS) {
+    if (key in current) out[key] = current[key];
+    else delete out[key];
+  }
+  return out;
+}
+
 /** Salinan state tanpa PIN pegawai (PIN hanya hidup sebagai hash di accounts.json). */
 export function stripEmployeePins(state) {
   if (!Array.isArray(state.employees) || !state.employees.some((e) => 'pin' in e)) return state;
@@ -210,8 +224,8 @@ export function checkAnonymousChange(current, next) {
 }
 
 // Siapa selain Pemilik yang boleh mengubah isi penuh suatu bagian state. Mengikuti akses modul di UI
-// (App.tsx ADMIN_MODULES): bagian lain yang tidak tercantum bebas bagi semua staf yang login,
-// kecuali pelanggan dan jurnal yang punya aturan sendiri di checkRoleChange.
+// (App.tsx ADMIN_MODULES). Pesanan, pelanggan, jurnal, absensi, dan catatan log punya aturan sendiri
+// di checkRoleChange; hasil AI/DS (aiHistory, dsInsights) diisi server lewat keepServerOwned.
 const FULL_ACCESS = {
   employees: [],
   fixedAssets: [],
@@ -228,11 +242,164 @@ const FULL_ACCESS = {
   promos: [],
 };
 
+// Bagian pesanan yang boleh diubah Kasir selama pesanan belum lunas: tambah/kurangi item (Edit Bill)
+// dan pelunasan. Pesanan yang sudah lunas hanya boleh berubah statusnya (Baru/Diproses/Selesai).
+const OPEN_BILL_FIELDS = ['items', 'subtotal', 'total', 'notes', 'discount', 'promoCode', 'payment', 'paymentStatus', 'status'];
+const ORDER_STATUSES = ['Baru', 'Diproses', 'Selesai'];
+const WELCOME_BONUS_POINTS = 50;
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const norm = (s) => String(s || '').trim().toLowerCase();
+
+function promoDiscount(promos, code, subtotal) {
+  const promo = (promos || []).find((p) => p.code === code);
+  if (!promo || !promo.active || subtotal < (promo.minSpend || 0)) return 0;
+  const raw = promo.type === 'PERCENT' ? Math.round((subtotal * promo.value) / 100) : promo.value;
+  return Math.min(subtotal, Math.max(0, Number(raw) || 0));
+}
+
+/** Pesanan lama: hapus/ubah dibatasi menurut peran (lihat OPEN_BILL_FIELDS). */
+function checkOrderChanges(role, current, next, bad) {
+  const nextOrders = byId(next.orders);
+  const menus = byId(current.menus);
+  for (const old of current.orders || []) {
+    const now = nextOrders.get(old.id);
+    const openBill = old.paymentStatus === 'UNPAID';
+    if (!now) {
+      if (!(role === 'KASIR' && openBill)) bad.push(`orders: ${old.id} hanya boleh dihapus Pemilik`);
+      continue;
+    }
+    if (old.status !== now.status && !ORDER_STATUSES.includes(now.status)) bad.push(`orders: ${old.id} status tidak dikenal`);
+    if (!onlyFieldsDiffer(old, now, ['status'])) continue;
+    if (role !== 'KASIR' || !openBill) {
+      bad.push(
+        openBill
+          ? `orders: ${old.id} hanya statusnya yang boleh diubah peran ${role}`
+          : `orders: ${old.id} sudah lunas, hanya Pemilik yang boleh mengubahnya`
+      );
+      continue;
+    }
+    const field = onlyFieldsDiffer(old, now, OPEN_BILL_FIELDS);
+    if (field) {
+      bad.push(`orders: ${old.id}.${field} tidak boleh diubah`);
+      continue;
+    }
+    if (!['UNPAID', 'PAID'].includes(now.paymentStatus)) bad.push(`orders: ${old.id} status bayar tidak dikenal`);
+    // Harga item lama tetap; item baru memakai harga menu.
+    const oldPrice = new Map((old.items || []).map((it) => [it.menuId, it.price]));
+    for (const it of now.items || []) {
+      const expected = oldPrice.has(it.menuId) ? oldPrice.get(it.menuId) : menus.get(it.menuId)?.price;
+      if (expected !== undefined && !same(expected, it.price)) bad.push(`orders: ${old.id} harga ${it.menuId} tidak sesuai`);
+    }
+    const sub = num(now.subtotal);
+    const total = num(now.total);
+    const disc = num(now.discount) ?? 0;
+    const items = now.items || [];
+    if (sub !== null && items.every((it) => num(it.price) !== null && num(it.qty) !== null)) {
+      const sum = items.reduce((s, it) => s + it.price * it.qty, 0);
+      if (Math.abs(sum - sub) > 1) bad.push(`orders: ${old.id} subtotal tidak sesuai item`);
+    }
+    if (disc < 0 || (sub !== null && disc > sub)) bad.push(`orders: ${old.id} diskon tidak sah`);
+    // Diskon open bill hanya dari voucher promo saat pelunasan.
+    if (sub !== null && disc !== (num(old.discount) ?? 0) && disc > promoDiscount(current.promos, now.promoCode, sub) + 1) {
+      bad.push(`orders: ${old.id} diskon melebihi voucher`);
+    }
+    if (sub !== null && total !== null && Math.abs(total - Math.max(0, sub - disc)) > 1) {
+      bad.push(`orders: ${old.id} total tidak sesuai subtotal dan diskon`);
+    }
+  }
+}
+
+/** Pesanan yang lunas di kiriman ini (baru lunas, atau open bill yang dilunasi). */
+function newlyPaid(current, next) {
+  const cur = byId(current.orders);
+  return (next.orders || []).filter((o) => o.paymentStatus === 'PAID' && cur.get(o.id)?.paymentStatus !== 'PAID');
+}
+
+/** Jatah perubahan poin/kunjungan seorang pelanggan dari pesanan yang lunas di kiriman ini. */
+function allowanceFor(customer, paid) {
+  const mine = paid.filter((o) =>
+    o.customerId ? o.customerId === customer.id : norm(o.customer) !== '' && norm(o.customer) === norm(customer.name)
+  );
+  return {
+    count: mine.length,
+    spent: mine.reduce((s, o) => s + Math.max(0, Number(o.total) || 0), 0),
+    earned: mine.reduce((s, o) => s + Math.floor(Math.max(0, Number(o.total) || 0) / 1000), 0),
+    redeemable: mine.reduce((s, o) => s + Math.ceil(Math.max(0, Number(o.discount) || 0) / 100), 0),
+  };
+}
+
+/**
+ * Poin, kunjungan, total belanja, dan status diskon member hanya boleh berubah sebesar pesanan
+ * yang lunas di kiriman yang sama, bukan diisi angka bebas.
+ */
+function checkLoyaltyChanges(current, next, bad) {
+  const paid = newlyPaid(current, next);
+  const cur = byId(current.customers);
+  for (const c of next.customers || []) {
+    const old = cur.get(c.id);
+    const a = allowanceFor(c, paid);
+    const visits = Number(c.visits) || 0;
+    const spent = Number(c.totalSpent) || 0;
+    const pts = Number(c.loyaltyPoints) || 0;
+    if (pts < 0) bad.push(`customers: ${c.id} poin negatif`);
+    if (!old) {
+      // Pelanggan baru dari kasir/self-order: bonus pendaftaran + poin dari pesanannya.
+      if (pts > WELCOME_BONUS_POINTS + a.earned || visits > a.count || spent > a.spent + 1) {
+        bad.push(`customers: ${c.id} poin/kunjungan awal tidak sesuai pesanan`);
+      }
+      continue;
+    }
+    const oldVisits = Number(old.visits) || 0;
+    const oldSpent = Number(old.totalSpent) || 0;
+    const oldPts = Number(old.loyaltyPoints) || 0;
+    if (visits < oldVisits || visits > oldVisits + a.count) bad.push(`customers: ${c.id}.visits tidak sesuai pesanan`);
+    if (spent < oldSpent - 1 || spent > oldSpent + a.spent + 1) bad.push(`customers: ${c.id}.totalSpent tidak sesuai pesanan`);
+    if (pts > oldPts + a.earned || pts < oldPts - a.redeemable) bad.push(`customers: ${c.id}.loyaltyPoints tidak sesuai pesanan`);
+    if (old.welcomeDiscountUsed && !c.welcomeDiscountUsed) bad.push(`customers: ${c.id} diskon member tidak bisa diaktifkan lagi`);
+    if (!old.welcomeDiscountUsed && c.welcomeDiscountUsed && a.count === 0) {
+      bad.push(`customers: ${c.id} diskon member hanya terpakai lewat pesanan`);
+    }
+    if (!old.isNewMember && c.isNewMember) bad.push(`customers: ${c.id} status member baru tidak bisa dikembalikan`);
+  }
+}
+
+// Catatan yang hanya boleh ditambah staf selain Pemilik (yang lama tidak boleh diubah/dihapus).
+const APPEND_ONLY_FOR_STAFF = ['activityLogs', 'stockLogs', 'shiftReconciliations'];
+
+function checkAppendOnly(current, next, bad) {
+  for (const k of APPEND_ONLY_FOR_STAFF) {
+    const nxt = byId(next[k]);
+    for (const old of current[k] || []) {
+      if (old?.id === undefined) continue;
+      const now = nxt.get(old.id);
+      if (!now) bad.push(`${k}: ${old.id} hanya boleh dihapus Pemilik`);
+      else if (!same(old, now)) bad.push(`${k}: ${old.id} catatan lama tidak boleh diubah`);
+    }
+  }
+}
+
+/** Absensi: selain Pemilik hanya boleh mencatat dan mengubah absensinya sendiri. */
+function checkOwnAttendance(userId, current, next, bad) {
+  if (!userId) return;
+  const cur = byId(current.attendances);
+  const nxt = byId(next.attendances);
+  for (const old of current.attendances || []) {
+    const now = nxt.get(old.id);
+    if (!now) bad.push(`attendances: ${old.id} hanya boleh dihapus Pemilik`);
+    else if (!same(old, now) && (old.employeeId !== userId || now.employeeId !== userId)) {
+      bad.push(`attendances: ${old.id} absensi pegawai lain hanya boleh diubah Pemilik`);
+    }
+  }
+  for (const a of next.attendances || []) {
+    if (!cur.has(a.id) && a.employeeId !== userId) bad.push(`attendances: ${a.id} absensi pegawai lain hanya boleh dicatat Pemilik`);
+  }
+}
+
 /**
  * Batas perubahan state bagi staf yang login selain Pemilik. Pemilik tidak dibatasi.
- * Mengembalikan daftar pelanggaran (kosong = boleh).
+ * `userId` adalah ID pegawai yang login (untuk absensi). Mengembalikan daftar pelanggaran (kosong = boleh).
  */
-export function checkRoleChange(role, current, next) {
+export function checkRoleChange(role, current, next, userId = null) {
   if (role === 'PEMILIK') return [];
   const bad = [];
   // Hanya Kasir (selain Pemilik) yang mengelola open bill, jadi hanya Kasir yang mendapat jatah ini.
@@ -262,5 +429,9 @@ export function checkRoleChange(role, current, next) {
     if (!now) bad.push(`ledger: ${old.id} hanya boleh dihapus Pemilik`);
     else if (!same(old, now)) bad.push(`ledger: ${old.id} hanya boleh diubah Pemilik`);
   }
+  checkOrderChanges(role, current, next, bad);
+  checkLoyaltyChanges(current, next, bad);
+  checkAppendOnly(current, next, bad);
+  checkOwnAttendance(userId, current, next, bad);
   return bad.slice(0, 10);
 }

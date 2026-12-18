@@ -13,6 +13,7 @@ const dataDir = mkdtempSync(join(tmpdir(), 'katendjo-authz-'));
 copyFileSync('data/db.json', join(dataDir, 'db.json'));
 const db = JSON.parse(readFileSync('data/db.json', 'utf8'));
 const emp = (role) => db.employees.find((e) => e.role === role && e.pin);
+const DS_KEY = 'kunci-ds-uji-authz';
 let server;
 
 const call = (path, { method = 'GET', body, token, headers = {} } = {}) =>
@@ -106,7 +107,10 @@ function addOrders(s, { customer, customerId, count = 1, promoCode = 'NONE', dis
 
 before(async () => {
   server = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, AUTH_SECRET: 'rahasia-uji-authz', VERCEL: '', REGISTER_PER_HOUR: '50' },
+    env: {
+      ...process.env, PORT: String(PORT), DATA_DIR: dataDir, AUTH_SECRET: 'rahasia-uji-authz', VERCEL: '', REGISTER_PER_HOUR: '50',
+      DS_INGEST_KEY: DS_KEY,
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   await new Promise((resolve, reject) => {
@@ -258,4 +262,204 @@ test('poin yang dipakai harus mengurangi saldo', async () => {
   const sah = addOrders(v.s, { customer: 'UJI Poin', customerId: me.id, discounts: { points: 5000 }, pointsUsed: 50 }).n;
   const r = await put(sah, v.etag, { headers: { 'x-customer-token': me.token } });
   assert.equal(r.status, 200, await r.clone().text());
+});
+
+// ---------- 4. Hak peran atas pesanan, poin, PIN pegawai, dan prediksi ----------
+/** Buka open bill (belum lunas) seperti Kasir POS; mengembalikan id pesanan dan menunya. */
+async function openBill(token, customer = 'UJI Meja Open Bill') {
+  const v = await view({ token });
+  const n = structuredClone(v.s);
+  const menu = n.menus.find((m) => m.stockMode !== 'ETALASE_BATCH' && (m.recipe || []).length && m.price >= 20000);
+  const id = `ORD-${Math.max(104, ...n.orders.map((o) => Number(String(o.id).replace(/\D/g, '')) || 0)) + 1}`;
+  n.orders.unshift({
+    id, time: 'Baru saja', period: 'today', channel: 'POS Walk-in', customer, table: 'Meja 02',
+    items: [{ menuId: menu.id, name: menu.name, qty: 2, price: menu.price }], subtotal: menu.price * 2, discount: 0,
+    total: menu.price * 2, promoCode: 'NONE', payment: 'Open Bill (Belum Lunas)', paymentStatus: 'UNPAID', status: 'Baru', notes: '',
+  });
+  n.menus.find((m) => m.id === menu.id).soldCount += 2;
+  for (const r of menu.recipe) n.ingredients.find((i) => i.id === r.ingId).usedGram += r.gram * 2;
+  const r = await put(n, v.etag, { token });
+  assert.equal(r.status, 200, await r.clone().text());
+  return { id, menu };
+}
+
+const paidOrder = (s) => s.orders.find((o) => o.paymentStatus === 'PAID' && Array.isArray(o.items) && o.items.length);
+
+test('Waiters dan Dapur hanya boleh mengubah status pesanan', async () => {
+  for (const role of ['WAITERS', 'DAPUR']) {
+    const tok = await staff(role);
+    let v = await view({ token: tok });
+    const target = paidOrder(v.s);
+    const status = structuredClone(v.s);
+    const o = status.orders.find((x) => x.id === target.id);
+    o.status = o.status === 'Selesai' ? 'Diproses' : 'Selesai';
+    assert.equal((await put(status, v.etag, { token: tok })).status, 200, `${role} ubah status`);
+
+    v = await view({ token: tok });
+    const total = structuredClone(v.s);
+    total.orders.find((x) => x.id === target.id).total = 1;
+    assert.equal((await put(total, v.etag, { token: tok })).status, 403, `${role} ubah total`);
+    const hapus = structuredClone(v.s);
+    hapus.orders = hapus.orders.filter((x) => x.id !== target.id);
+    assert.equal((await put(hapus, v.etag, { token: tok })).status, 403, `${role} hapus pesanan`);
+    const aneh = structuredClone(v.s);
+    aneh.orders.find((x) => x.id === target.id).status = 'Dibatalkan';
+    assert.equal((await put(aneh, v.etag, { token: tok })).status, 403, `${role} status tidak dikenal`);
+  }
+});
+
+test('Kasir tidak boleh mengubah atau menghapus pesanan yang sudah lunas', async () => {
+  const kasir = await staff('KASIR');
+  const v = await view({ token: kasir });
+  const target = paidOrder(v.s);
+  const total = structuredClone(v.s);
+  total.orders.find((x) => x.id === target.id).total = 1;
+  assert.equal((await put(total, v.etag, { token: kasir })).status, 403, 'ubah total');
+  const hapus = structuredClone(v.s);
+  hapus.orders = hapus.orders.filter((x) => x.id !== target.id);
+  assert.equal((await put(hapus, v.etag, { token: kasir })).status, 403, 'hapus');
+  const owner = await staff('PEMILIK');
+  const ov = await view({ token: owner });
+  const koreksi = structuredClone(ov.s);
+  koreksi.orders.find((x) => x.id === target.id).notes = 'Koreksi Pemilik';
+  assert.equal((await put(koreksi, ov.etag, { token: owner })).status, 200, 'pemilik boleh koreksi');
+});
+
+test('Kasir tetap bisa menambah, melunasi, dan membatalkan open bill', async () => {
+  const kasir = await staff('KASIR');
+  const { id, menu } = await openBill(kasir);
+  // Tambah 1 porsi (Edit Bill).
+  let v = await view({ token: kasir });
+  let n = structuredClone(v.s);
+  let o = n.orders.find((x) => x.id === id);
+  o.items[0].qty = 3;
+  o.subtotal = menu.price * 3;
+  o.total = menu.price * 3;
+  n.menus.find((m) => m.id === menu.id).soldCount += 1;
+  for (const r of menu.recipe) n.ingredients.find((i) => i.id === r.ingId).usedGram += r.gram;
+  let r = await put(n, v.etag, { token: kasir });
+  assert.equal(r.status, 200, await r.clone().text());
+
+  // Total tidak sesuai item ditolak.
+  v = await view({ token: kasir });
+  n = structuredClone(v.s);
+  n.orders.find((x) => x.id === id).total = 1000;
+  assert.equal((await put(n, v.etag, { token: kasir })).status, 403, 'total palsu');
+  // Diskon tanpa voucher ditolak.
+  n = structuredClone(v.s);
+  o = n.orders.find((x) => x.id === id);
+  o.discount = 10000;
+  o.total = o.subtotal - 10000;
+  assert.equal((await put(n, v.etag, { token: kasir })).status, 403, 'diskon tanpa voucher');
+
+  // Pelunasan tunai.
+  n = structuredClone(v.s);
+  o = n.orders.find((x) => x.id === id);
+  o.paymentStatus = 'PAID';
+  o.payment = 'Tunai / Cash';
+  n.ledger.unshift({
+    id: 'FIN-UJI-LUNAS', time: 'Baru saja', period: 'today', type: 'INCOME', category: 'Penjualan Offline',
+    flowGroup: 'OPERASIONAL', desc: `Pelunasan Open Bill #${id}`, method: 'Tunai / Cash', amount: o.total,
+  });
+  r = await put(n, v.etag, { token: kasir });
+  assert.equal(r.status, 200, await r.clone().text());
+
+  // Open bill lain dibatalkan (dihapus, stok kembali).
+  const second = await openBill(kasir, 'UJI Batal Bill');
+  v = await view({ token: kasir });
+  n = structuredClone(v.s);
+  n.orders = n.orders.filter((x) => x.id !== second.id);
+  n.menus.find((m) => m.id === second.menu.id).soldCount -= 2;
+  for (const rr of second.menu.recipe) n.ingredients.find((i) => i.id === rr.ingId).usedGram -= rr.gram * 2;
+  r = await put(n, v.etag, { token: kasir });
+  assert.equal(r.status, 200, await r.clone().text());
+});
+
+test('Waiters dan Dapur tidak bisa mengisi poin pelanggan sesuka hati', async () => {
+  for (const role of ['WAITERS', 'DAPUR']) {
+    const tok = await staff(role);
+    const v = await view({ token: tok });
+    const pts = structuredClone(v.s);
+    pts.customers[0].loyaltyPoints += 1000;
+    assert.equal((await put(pts, v.etag, { token: tok })).status, 403, `${role} tambah poin`);
+    const visits = structuredClone(v.s);
+    visits.customers[0].visits += 5;
+    visits.customers[0].totalSpent += 500000;
+    assert.equal((await put(visits, v.etag, { token: tok })).status, 403, `${role} tambah kunjungan`);
+    const welcome = structuredClone(v.s);
+    const used = welcome.customers.find((c) => c.welcomeDiscountUsed);
+    if (used) {
+      used.welcomeDiscountUsed = false;
+      assert.equal((await put(welcome, v.etag, { token: tok })).status, 403, `${role} aktifkan ulang diskon member`);
+    }
+  }
+});
+
+test('poin pelanggan tetap bertambah dari pesanan kasir yang lunas', async () => {
+  const kasir = await staff('KASIR');
+  const v = await view({ token: kasir });
+  const cust = v.s.customers.find((c) => c.name && !/umum|tamu/i.test(c.name));
+  const { n } = addOrders(v.s, { customer: cust.name });
+  const c = n.customers.find((x) => x.id === cust.id);
+  const total = n.orders[0].total;
+  c.visits += 1;
+  c.totalSpent += total;
+  c.loyaltyPoints += Math.floor(total / 1000);
+  const r = await put(n, v.etag, { token: kasir });
+  assert.equal(r.status, 200, await r.clone().text());
+});
+
+test('catatan aktivitas dan absensi pegawai lain tidak bisa diubah selain oleh Pemilik', async () => {
+  const tok = await staff('WAITERS');
+  const me = emp('WAITERS');
+  const v = await view({ token: tok });
+  const log = structuredClone(v.s);
+  log.activityLogs[0].action = 'Diubah';
+  assert.equal((await put(log, v.etag, { token: tok })).status, 403, 'ubah log');
+  const other = v.s.attendances.find((a) => a.employeeId !== me.id);
+  if (other) {
+    const att = structuredClone(v.s);
+    att.attendances.find((a) => a.id === other.id).checkOut = '23:59';
+    assert.equal((await put(att, v.etag, { token: tok })).status, 403, 'absensi orang lain');
+  }
+  const mine = structuredClone(v.s);
+  mine.attendances.unshift({
+    id: 'att_uji_sendiri', employeeId: me.id, employeeName: me.name, roleLabel: me.roleLabel, date: '2026-12-19',
+    checkIn: '08:00', status: 'Hadir', tasksDone: 0, tasksTotal: 0,
+  });
+  const r = await put(mine, v.etag, { token: tok });
+  assert.equal(r.status, 200, await r.clone().text());
+});
+
+test('cek PIN pegawai lain hanya untuk Pemilik', async () => {
+  const kasir = await staff('KASIR');
+  const owner = await staff('PEMILIK');
+  const waiter = emp('WAITERS');
+  const self = emp('KASIR');
+  const verify = (token, employeeId, pin) => call('/auth/verify-pin', { method: 'POST', body: { employeeId, pin }, token });
+  assert.equal((await verify(kasir, waiter.id, waiter.pin)).status, 403, 'kasir cek PIN waiters');
+  assert.equal((await verify(kasir, self.id, self.pin)).status, 200, 'kasir cek PIN sendiri');
+  assert.equal((await verify(owner, waiter.id, waiter.pin)).status, 200, 'pemilik cek PIN waiters');
+});
+
+test('kirim prediksi hanya pipeline Data Science atau Pemilik; staf lain tetap bisa membaca', async () => {
+  const body = {
+    modelVersion: 'uji-authz',
+    demandForecast: [{ menuId: 'm1', menuName: 'Uji', predictedQtyNext7d: 3, confidence: 0.5, trend: 'stabil' }],
+  };
+  const send = (opts) => call('/analytics/predictions', { method: 'POST', body, ...opts });
+  assert.equal((await send({})).status, 401, 'tanpa login');
+  for (const role of ['KASIR', 'WAITERS', 'DAPUR']) assert.equal((await send({ token: await staff(role) })).status, 403, role);
+  assert.equal((await send({ headers: { 'x-ds-key': DS_KEY } })).status, 200, 'kunci DS');
+  assert.equal((await send({ token: await staff('PEMILIK') })).status, 200, 'pemilik');
+  assert.equal((await call('/analytics/predictions', { token: await staff('KASIR') })).status, 200, 'kasir baca');
+
+  // Hasil prediksi juga tidak bisa diganti lewat PUT /state.
+  const kasir = await staff('KASIR');
+  const v = await view({ token: kasir });
+  const n = structuredClone(v.s);
+  n.dsInsights = { ...body, modelVersion: 'palsu' };
+  assert.equal((await put(n, v.etag, { token: kasir })).status, 200);
+  const after = await view({ token: await staff('PEMILIK') });
+  assert.equal(after.s.dsInsights?.modelVersion, 'uji-authz');
 });
