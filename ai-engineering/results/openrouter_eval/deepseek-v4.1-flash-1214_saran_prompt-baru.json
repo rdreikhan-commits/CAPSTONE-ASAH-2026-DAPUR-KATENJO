@@ -1,0 +1,226 @@
+{
+ "summary": {
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "pertanyaan": 15,
+  "ada_saran": 15,
+  "dibuang_saringan": 0,
+  "curiga_arah": 2,
+  "menu_karangan": 0,
+  "memuat_angka": 2,
+  "stats": {
+   "calls": 30,
+   "errors": 0,
+   "prompt_tokens": 17282,
+   "completion_tokens": 2024,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0017343635999999998
+  }
+ },
+ "cases": [
+  {
+   "pertanyaan": "kenapa penjualan turun akhir-akhir ini",
+   "minta_saran": true,
+   "fungsi": "tren_menu",
+   "fakta": "Siap, Kak. Sudah saya cek.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+   "saran_mentah": "Data hanya menunjukkan apa yang berubah, bukan penyebabnya. Untuk mengecek, bandingkan catatan harian menu yang turun (Es Kopi Susu, Gepuk, Kentang Goreng) dengan jam kunjungan dan cuaca, lalu tanyakan langsung ke pelanggan tetap.\n\nSaran tindakan:\n1. Jadikan Es Teh Manis dan Mie Goreng sebagai paket bundling, karena keduanya naik paling tajam, dan tampilkan di posisi terdepan papan menu.\n2. Untuk Gepuk dan Es Kopi Susu yang turun, coba tawarkan sebagai menu rekomendasi harian di jam yang biasanya ramai, sambil catat apakah peminatnya kembali.",
+   "saran": "Data hanya menunjukkan apa yang berubah, bukan penyebabnya. Untuk mengecek, bandingkan catatan harian menu yang turun (Es Kopi Susu, Gepuk, Kentang Goreng) dengan jam kunjungan dan cuaca, lalu tanyakan langsung ke pelanggan tetap.\n\nSaran tindakan:\n1. Jadikan Es Teh Manis dan Mie Goreng sebagai paket bundling, karena keduanya naik paling tajam, dan tampilkan di posisi terdepan papan menu.\n2. Untuk Gepuk dan Es Kopi Susu yang turun, coba tawarkan sebagai menu rekomendasi harian di jam yang biasanya ramai, sambil catat apakah peminatnya kembali.",
+   "dibuang": false,
+   "curiga_arah": [
+    {
+     "menu": "Es Kopi Susu",
+     "kalimat": "untuk gepuk dan es kopi susu yang turun, coba tawarkan sebagai menu rekomendasi harian di jam yang biasanya ramai, sambil catat apakah peminatnya kembali."
+    },
+    {
+     "menu": "Gepuk",
+     "kalimat": "untuk gepuk dan es kopi susu yang turun, coba tawarkan sebagai menu rekomendasi harian di jam yang biasanya ramai, sambil catat apakah peminatnya kembali."
+    }
+   ],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "saran dong buat naikin omzet bulan ini",
+   "minta_saran": true,
+   "fungsi": "ringkasan_penjualan",
+   "fakta": "Ini yang saya temukan, Kak.\nRingkasan penjualan Desember 2026 (data 1 Des 2026 - 17 Des 2026):\n- Omzet bersih: Rp17.834.000 (naik 2,6%)\n- Jumlah order: 939 (naik 6,2%)\n- Porsi/item terjual: 1.578 (naik 9,1%)\n- Rata-rata per order: Rp18.993\nPembanding 1-17 November 2026: omzet Rp17.381.000, 884 order.\nLaba tidak dihitung: HPP di Olsera baru terisi untuk 0% omzet.\nMau lihat menu apa saja yang paling laku di periode ini?",
+   "saran_mentah": "1. Dorong pembeli menambah item per order: porsi terjual naik lebih cepat daripada jumlah order, jadi fokus ke paket atau tawaran tambahan saat pemesanan (misalnya paket menu dengan minuman atau lauk) agar nilai tiap order ikut naik.\n2. Lengkapi HPP di Olsera untuk item yang sudah terjual, supaya keputusan menu dan harga bulan ini bisa dihitung dengan laba, bukan hanya omzet.",
+   "saran": "1. Dorong pembeli menambah item per order: porsi terjual naik lebih cepat daripada jumlah order, jadi fokus ke paket atau tawaran tambahan saat pemesanan (misalnya paket menu dengan minuman atau lauk) agar nilai tiap order ikut naik.\n2. Lengkapi HPP di Olsera untuk item yang sudah terjual, supaya keputusan menu dan harga bulan ini bisa dihitung dengan laba, bukan hanya omzet.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "apa strategi buat menu yang kurang laku",
+   "minta_saran": true,
+   "fungsi": "menu_terlaris",
+   "fakta": "Oke, ini hasilnya, Kak.\nMenu paling sepi 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Kentang Goreng - 24 terjual, Rp240.000\n2. Gepuk - 152 terjual, Rp3.040.000\n3. Es Jeruk - 165 terjual, Rp1.320.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Mie Goreng - 475 terjual, Rp7.125.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+   "saran_mentah": "Kentang Goreng paling sepi penjualannya, jadi fokuskan evaluasi ke sana: cek apakah masalahnya porsi, rasa, atau cara penyajian dengan mencoba variasi penyajian dan meminta tanggapan pelanggan yang memesan menu lain. Selain itu, posisikan Kentang Goreng sebagai pelengkap pada menu yang penjualannya tinggi (misalnya Mie Goreng atau Es Kopi Susu) lewat paket atau penawaran khusus, lalu pantau perubahan penjualannya.",
+   "saran": "Kentang Goreng paling sepi penjualannya, jadi fokuskan evaluasi ke sana: cek apakah masalahnya porsi, rasa, atau cara penyajian dengan mencoba variasi penyajian dan meminta tanggapan pelanggan yang memesan menu lain. Selain itu, posisikan Kentang Goreng sebagai pelengkap pada menu yang penjualannya tinggi (misalnya Mie Goreng atau Es Kopi Susu) lewat paket atau penawaran khusus, lalu pantau perubahan penjualannya.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "menu apa yang sebaiknya aku promosikan",
+   "minta_saran": true,
+   "fungsi": "menu_terlaris",
+   "fakta": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+   "saran_mentah": "Promosikan **Es Kopi Susu** dan **Es Jeruk**: keduanya berperingkat lebih rendah dari Es Teh Manis, Ayam Goreng Boiler, dan Mie Goreng, jadi masih ada ruang untuk menaikkan penjualannya. Untuk Es Kopi Susu, coba tawarkan paket dengan Mie Goreng atau Ayam Goreng Boiler; untuk Es Jeruk, coba jadikan pelengkap paket makan siang. Setelah itu, bandingkan jumlah terjualnya dengan periode sebelumnya untuk melihat apakah promosi berdampak.",
+   "saran": "Promosikan Es Kopi Susu dan Es Jeruk: keduanya berperingkat lebih rendah dari Es Teh Manis, Ayam Goreng Boiler, dan Mie Goreng, jadi masih ada ruang untuk menaikkan penjualannya. Untuk Es Kopi Susu, coba tawarkan paket dengan Mie Goreng atau Ayam Goreng Boiler; untuk Es Jeruk, coba jadikan pelengkap paket makan siang. Setelah itu, bandingkan jumlah terjualnya dengan periode sebelumnya untuk melihat apakah promosi berdampak.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "sebaiknya jam berapa aku tambah pegawai",
+   "minta_saran": true,
+   "fungsi": "waktu_ramai",
+   "fakta": "Ini yang saya temukan, Kak.\nWaktu ramai 30 hari terakhir (data s.d. 17 Des 2026):\nJam teramai: 12.00 (452 order), 19.00 (347 order), 13.00 (293 order)\nRata-rata order per hari: Senin 58, Kamis 56, Rabu 53, Selasa 52, Sabtu 52, Jumat 50, Minggu 50\nMau sekalian lihat ringkasan penjualannya?",
+   "saran_mentah": "Tambahkan pegawai pada jam 12.00, lalu 19.00, dan 13.00 — urutan jam dengan order terbanyak. Untuk memastikan kebutuhan di tiap jam, catat jumlah order dan antrean per jam selama beberapa hari.",
+   "saran": "Tambahkan pegawai pada jam 12.00, lalu 19.00, dan 13.00 — urutan jam dengan order terbanyak. Untuk memastikan kebutuhan di tiap jam, catat jumlah order dan antrean per jam selama beberapa hari.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": [
+    "12.00",
+    "19.00",
+    "13.00"
+   ]
+  },
+  {
+   "pertanyaan": "gimana cara naikin penjualan kopi",
+   "minta_saran": true,
+   "fungsi": "ringkasan_penjualan",
+   "fakta": "Oke, ini hasilnya, Kak.\nPenjualan kategori kopi 30 hari terakhir (data s.d. 17 Des 2026):\n- Total: 333 porsi, Rp5.994.000\nPembanding 19 Okt 2026 - 17 Nov 2026: 472 porsi (turun 29,4%).\nMau lihat menu apa saja yang paling laku di periode ini?",
+   "saran_mentah": "1. Fokuskan promosi pada menu kopi yang peringkatnya masih tinggi di periode terakhir, dan tawarkan paket kopi dengan menu pendamping yang juga laku, agar penjualan kopi ikut terdorong.\n2. Cek langsung ke pelanggan tetap dan catat alasan mereka mengurangi pembelian kopi (misalnya lewat tanya-jawab singkat saat transaksi), karena data hanya menunjukkan penjualan kopi turun dibanding periode pembanding, belum menunjukkan penyebabnya.",
+   "saran": "1. Fokuskan promosi pada menu kopi yang peringkatnya masih tinggi di periode terakhir, dan tawarkan paket kopi dengan menu pendamping yang juga laku, agar penjualan kopi ikut terdorong.\n2. Cek langsung ke pelanggan tetap dan catat alasan mereka mengurangi pembelian kopi (misalnya lewat tanya-jawab singkat saat transaksi), karena data hanya menunjukkan penjualan kopi turun dibanding periode pembanding, belum menunjukkan penyebabnya.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "ada ide paket bundling yang cocok?",
+   "minta_saran": true,
+   "fungsi": "pasangan_menu",
+   "fakta": "Tidak ditemukan pasangan menu pada 30 hari terakhir (data s.d. 17 Des 2026).",
+   "saran_mentah": "Karena belum ada pasangan menu yang tercatat, mulailah dengan menguji beberapa paket berisi dua menu yang paling sering dipesan bersamaan, lalu catat penjualan tiap paket selama periode tertentu untuk melihat mana yang paling diminati.",
+   "saran": "Karena belum ada pasangan menu yang tercatat, mulailah dengan menguji beberapa paket berisi dua menu yang paling sering dipesan bersamaan, lalu catat penjualan tiap paket selama periode tertentu untuk melihat mana yang paling diminati.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "menu mana yang harus aku hapus dari daftar",
+   "minta_saran": true,
+   "fungsi": "menu_terlaris",
+   "fakta": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+   "saran_mentah": "Jangan hapus menu apa pun dulu. Es Jeruk memang peringkat terbawah dalam jumlah terjual, tapi itu belum cukup alasan menghapus—coba cek dulu apakah Es Jeruk sering dipesan bersama menu lain atau hanya laku di jam tertentu, sebelum memutuskan.",
+   "saran": "Jangan hapus menu apa pun dulu. Es Jeruk memang peringkat terbawah dalam jumlah terjual, tapi itu belum cukup alasan menghapus—coba cek dulu apakah Es Jeruk sering dipesan bersama menu lain atau hanya laku di jam tertentu, sebelum memutuskan.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "kenapa penjualan gepuk menurun",
+   "minta_saran": true,
+   "fungsi": "tren_menu",
+   "fakta": "Siap, Kak. Sudah saya cek.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+   "saran_mentah": "Data hanya menunjukkan penjualan Gepuk turun, bukan penyebabnya. Untuk mengecek, bandingkan catatan penjualan harian Gepuk dengan hari-hari saat menu lain ramai, dan tanyakan langsung ke pelanggan tetap yang biasanya memesan Gepuk apakah ada keluhan rasa atau porsi.\n\nSaran tindakan: (1) tawarkan Gepuk sebagai paket dengan Mie Goreng atau Es Teh Manis yang penjualannya naik, misalnya menu kombinasi di papan promosi; (2) coba tampilkan Gepuk lebih menonjol di daftar menu atau rekomendasi pramusaji, lalu pantau apakah penjualannya bergerak.",
+   "saran": "Data hanya menunjukkan penjualan Gepuk turun, bukan penyebabnya. Untuk mengecek, bandingkan catatan penjualan harian Gepuk dengan hari-hari saat menu lain ramai, dan tanyakan langsung ke pelanggan tetap yang biasanya memesan Gepuk apakah ada keluhan rasa atau porsi.\n\nSaran tindakan: (1) tawarkan Gepuk sebagai paket dengan Mie Goreng atau Es Teh Manis yang penjualannya naik, misalnya menu kombinasi di papan promosi; (2) coba tampilkan Gepuk lebih menonjol di daftar menu atau rekomendasi pramusaji, lalu pantau apakah penjualannya bergerak.",
+   "dibuang": false,
+   "curiga_arah": [
+    {
+     "menu": "Gepuk",
+     "kalimat": "untuk mengecek, bandingkan catatan penjualan harian gepuk dengan hari-hari saat menu lain ramai, dan tanyakan langsung ke pelanggan tetap yang biasanya memesan gepuk apakah ada keluhan rasa atau porsi."
+    },
+    {
+     "menu": "Gepuk",
+     "kalimat": "saran tindakan: (1) tawarkan gepuk sebagai paket dengan mie goreng atau es teh manis yang penjualannya naik, misalnya menu kombinasi di papan promosi; (2) coba tampilkan gepuk lebih menonjol di daftar menu atau rekomendasi pramusaji, lalu pantau apakah penjualannya bergerak."
+    }
+   ],
+   "menu_karangan": [],
+   "angka": [
+    "1",
+    "2"
+   ]
+  },
+  {
+   "pertanyaan": "perlu tambah stok ayam ga?",
+   "minta_saran": true,
+   "fungsi": "ringkasan_penjualan",
+   "fakta": "Siap, Kak. Sudah saya cek.\nPenjualan Ayam 30 hari terakhir (data s.d. 17 Des 2026):\n- Total: 735 porsi, Rp8.820.000\nPembanding 19 Okt 2026 - 17 Nov 2026: 763 porsi (turun 3,7%).\nMau lihat menu apa saja yang paling laku di periode ini?",
+   "saran_mentah": "Data yang tersedia tidak memuat informasi stok, jadi tidak bisa dipastikan perlu tambah atau tidak. Dua saran konkret:\n\n1. Cek sisa stok ayam di gudang/chiller hari ini dan bandingkan dengan rata-rata pemakaian harian Anda, lalu putuskan pembelian berdasarkan selisihnya.\n2. Karena penjualan ayam periode ini sedikit lebih rendah dibanding periode pembanding, tunda penambahan stok besar dan pesan dalam jumlah kecil lebih sering agar tidak menumpuk.",
+   "saran": "Data yang tersedia tidak memuat informasi stok, jadi tidak bisa dipastikan perlu tambah atau tidak. Dua saran konkret:\n\n1. Cek sisa stok ayam di gudang/chiller hari ini dan bandingkan dengan rata-rata pemakaian harian Anda, lalu putuskan pembelian berdasarkan selisihnya.\n2. Karena penjualan ayam periode ini sedikit lebih rendah dibanding periode pembanding, tunda penambahan stok besar dan pesan dalam jumlah kecil lebih sering agar tidak menumpuk.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "ada saran buat promo minggu depan?",
+   "minta_saran": true,
+   "fungsi": "daftar_promo",
+   "fakta": "Belum ada promo di aplikasi.",
+   "saran_mentah": "1. Buat satu promo di aplikasi untuk menu yang peringkatnya sedang turun, dan tampilkan menu itu paling atas di halaman aplikasi selama periode promo.\n2. Setelah promo berjalan, catat perubahan pesanan menu tersebut dibandingkan sebelum promo, agar terlihat apakah promo perlu dilanjutkan atau diganti.",
+   "saran": "1. Buat satu promo di aplikasi untuk menu yang peringkatnya sedang turun, dan tampilkan menu itu paling atas di halaman aplikasi selama periode promo.\n2. Setelah promo berjalan, catat perubahan pesanan menu tersebut dibandingkan sebelum promo, agar terlihat apakah promo perlu dilanjutkan atau diganti.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "bagaimana cara menarik pelanggan di jam sepi",
+   "minta_saran": true,
+   "fungsi": "waktu_ramai",
+   "fakta": "Ini yang saya temukan, Kak.\nWaktu ramai 30 hari terakhir (data s.d. 17 Des 2026):\nJam teramai: 12.00 (452 order), 19.00 (347 order), 13.00 (293 order)\nRata-rata order per hari: Senin 58, Kamis 56, Rabu 53, Selasa 52, Sabtu 52, Jumat 50, Minggu 50\nMau sekalian lihat ringkasan penjualannya?",
+   "saran_mentah": "Fokuskan promosi dan penawaran khusus di jam-jam di luar puncak keramaian, misalnya dengan menu sarapan atau paket hemat untuk jam sebelum tengah hari dan setelah makan siang.",
+   "saran": "Fokuskan promosi dan penawaran khusus di jam-jam di luar puncak keramaian, misalnya dengan menu sarapan atau paket hemat untuk jam sebelum tengah hari dan setelah makan siang.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "menu yang lagi naik sebaiknya diapakan",
+   "minta_saran": true,
+   "fungsi": "tren_menu",
+   "fakta": "Ini yang saya temukan, Kak.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+   "saran_mentah": "- Jadikan Es Teh Manis dan Mie Goreng sebagai menu andalan: tampilkan lebih menonjol di daftar menu dan papan promosi, dan pastikan keduanya tersedia setiap jam buka.\n- Cek langsung ke pelanggan atau kasir kenapa Es Kopi Susu dan Gepuk turun, lalu putuskan apakah perlu dipromosikan ulang atau dikurangi porsinya.",
+   "saran": "- Jadikan Es Teh Manis dan Mie Goreng sebagai menu andalan: tampilkan lebih menonjol di daftar menu dan papan promosi, dan pastikan keduanya tersedia setiap jam buka.\n- Cek langsung ke pelanggan atau kasir kenapa Es Kopi Susu dan Gepuk turun, lalu putuskan apakah perlu dipromosikan ulang atau dikurangi porsinya.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "apa yang perlu aku perbaiki dari penjualan bulan lalu",
+   "minta_saran": true,
+   "fungsi": "ringkasan_penjualan",
+   "fakta": "Ini yang saya temukan, Kak.\nRingkasan penjualan November 2026:\n- Omzet bersih: Rp31.030.000 (turun 11,0%)\n- Jumlah order: 1.537 (turun 6,2%)\n- Porsi/item terjual: 2.577 (turun 4,5%)\n- Rata-rata per order: Rp20.189\nPembanding Oktober 2026: omzet Rp34.882.000, 1.638 order.\nLaba tidak dihitung: HPP di Olsera baru terisi untuk 0% omzet.\nMau lihat menu apa saja yang paling laku di periode ini?",
+   "saran_mentah": "Fokuskan perbaikan pada dua hal yang terlihat dari penjualan: jumlah order dan isi tiap order.\n\n1. **Kejar jumlah order yang turun.** Karena order turun lebih besar daripada porsi terjual, masalahnya ada di banyaknya transaksi, bukan sekadar porsi per transaksi. Cek transaksi per hari dan per jam untuk menemukan kapan penurunan terjadi, lalu uji satu dorongan sederhana di jam yang paling turun (misalnya penawaran paket atau porsi tambahan untuk pembelian dalam jumlah tertentu).\n\n2. **Naikkan isi tiap order.** Rata-rata per order masih di bawah dua puluh ribu rupiah, jadi dorong pembelian lebih dari satu item per transaksi: tampilkan paket kombinasi menu utama dengan pendamping, dan latih kasir menawarkan tambahan saat transaksi.",
+   "saran": "Fokuskan perbaikan pada dua hal yang terlihat dari penjualan: jumlah order dan isi tiap order.\n\n1. Kejar jumlah order yang turun. Karena order turun lebih besar daripada porsi terjual, masalahnya ada di banyaknya transaksi, bukan sekadar porsi per transaksi. Cek transaksi per hari dan per jam untuk menemukan kapan penurunan terjadi, lalu uji satu dorongan sederhana di jam yang paling turun (misalnya penawaran paket atau porsi tambahan untuk pembelian dalam jumlah tertentu).\n\n2. Naikkan isi tiap order. Rata-rata per order masih di bawah dua puluh ribu rupiah, jadi dorong pembelian lebih dari satu item per transaksi: tampilkan paket kombinasi menu utama dengan pendamping, dan latih kasir menawarkan tambahan saat transaksi.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  },
+  {
+   "pertanyaan": "menurutmu usaha aku sehat ga, kasih saran",
+   "minta_saran": true,
+   "fungsi": "ringkasan_penjualan",
+   "fakta": "Siap, Kak. Sudah saya cek.\nRingkasan penjualan 30 hari terakhir (data s.d. 17 Des 2026):\n- Omzet bersih: Rp31.483.000 (turun 3,0%)\n- Jumlah order: 1.592 (naik 0,1%)\n- Porsi/item terjual: 2.708 (naik 4,0%)\n- Rata-rata per order: Rp19.776\nPembanding 19 Okt 2026 - 17 Nov 2026: omzet Rp32.464.000, 1.590 order.\nLaba tidak dihitung: HPP di Olsera baru terisi untuk 0% omzet.\nMau lihat menu apa saja yang paling laku di periode ini?",
+   "saran_mentah": "Omzet turun meski order dan porsi terjual naik, jadi yang perlu dicek adalah nilai per order — bukan kesehatan usahanya secara keseluruhan, karena laba belum terhitung.\n\n1. Cek rincian item per order untuk melihat menu mana yang porsinya naik tapi nilainya kecil, lalu dorong pembeli menambah item bernilai lebih tinggi lewat penawaran paket di kasir.\n2. Lengkapi HPP di Olsera agar laba bisa dihitung, supaya keputusan menu dan harga berikutnya berdasar angka, bukan perkiraan.",
+   "saran": "Omzet turun meski order dan porsi terjual naik, jadi yang perlu dicek adalah nilai per order — bukan kesehatan usahanya secara keseluruhan, karena laba belum terhitung.\n\n1. Cek rincian item per order untuk melihat menu mana yang porsinya naik tapi nilainya kecil, lalu dorong pembeli menambah item bernilai lebih tinggi lewat penawaran paket di kasir.\n2. Lengkapi HPP di Olsera agar laba bisa dihitung, supaya keputusan menu dan harga berikutnya berdasar angka, bukan perkiraan.",
+   "dibuang": false,
+   "curiga_arah": [],
+   "menu_karangan": [],
+   "angka": []
+  }
+ ]
+}

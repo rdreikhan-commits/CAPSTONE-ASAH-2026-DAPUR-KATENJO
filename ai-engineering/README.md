@@ -202,8 +202,9 @@ sepertiga narasinya keliru. Bila model mati atau anggaran habis, pemilihan fungs
 | Fungsi | cari menu, promo, info outlet, rekomendasi, siapkan pesanan | ringkasan (juga per menu/kategori/tanggal), terlaris/sepi, tren, jam ramai, pasangan menu, daftar promo |
 
 - Pesanan tidak pernah dibuat chatbot. Pembeli menekan "Masukkan ke keranjang" lalu checkout seperti biasa.
-- Saran bisnis tulisan model **dimatikan** (`OWNER_CHAT_ADVICE=1` untuk menyalakan). Pada uji coba, 2 dari 4
-  contoh membalik fakta (menu paling sepi disebut paling laku) walau angkanya lolos saringan.
+- Saran bisnis tulisan model **menyala** secara bawaan sejak lolos uji dengan DeepSeek (`OWNER_CHAT_ADVICE=0` untuk
+  mematikan; wajib dimatikan untuk model lokal kecil, yang dulu membalik fakta: menu paling sepi disebut paling laku).
+  Saran tidak dijamin benar; UI menandainya "periksa kembali sebelum dijalankan". Lihat "Saran bisnis pemilik" di bawah.
 - **Privasi (OpenRouter):** yang dikirim ke cloud hanyalah pesan pengguna, prompt, definisi fungsi, dan sebagian
   riwayat percakapan (untuk pertanyaan lanjutan, jawaban sebelumnya ikut, termasuk angka yang pernah tampil).
   Basis data penjualan tidak pernah dikirim: model hanya memilih fungsi, kode yang menghitung. Permintaan memakai
@@ -276,6 +277,44 @@ Keterbatasan: satu kali jalan per prompt, dan jawaban model tidak deterministik 
 membenarkan klaim halal, pada uji ini tidak), jadi angka ini bukti arah perbaikan, bukan jaminan. Satu jawaban benar
 ("saya tidak bisa mengantar pesanan...") ditolak `safe_chat` pada kedua prompt, pola false positive yang perlu
 ditangani terpisah. Berkas: `results/openrouter_eval/*_obrolan32_*.json` dan `*_sulit.json`.
+
+**Saringan obrolan `safe_chat` (18 Des 2026).** `safe_chat` berupa daftar larangan, dan 10 dari 25 kalimat uji
+buatan sendiri salah ditangani: angka huruf ("jam sepuluh") lolos, begitu pula klaim usaha tanpa angka ("masih buka",
+"ada promo", "menu kami halal", "bisa QRIS") dan kebocoran prompt, sedangkan kalimat penolakan benar ("saya tidak bisa
+memastikan ...") kadang ditolak. Kini ada pola klaim usaha, kata bilangan, deteksi kutipan prompt (7 kata berurutan),
+pengecualian kalimat penolakan orang pertama, dan angka harus berdekatan dengan istilah usaha. Set uji tetap ada di
+`tests/test_safe_chat.py`, termasuk 32 jawaban nyata DeepSeek yang tidak boleh salah tolak. Tetap daftar larangan:
+klaim dengan kata yang belum terdaftar akan lolos, dan "Saya tidak bisa memastikan. Halal kok." lolos karena kalimat
+sesudah penolakan ikut dianggap bagian penolakan.
+
+**Saran bisnis pemilik (18 Des 2026).** Saran (`_advise`) hanya dipanggil bila pemilik menulis kata seperti "saran",
+"strategi", "harus", "kenapa"; ia menerima fakta yang sudah dihitung kode dan menulis maksimal 2 saran. Kelemahan awal:
+penyaringnya hanya memeriksa angka, tidak arah naik/turun, nama menu, atau klaim di luar data, dan saat saran mati
+pemilik hanya mendapat angka tanpa penjelasan. Perubahan: (1) prompt melarang klaim margin, stok, penyebab, dan
+layanan yang tidak ada di data, mengharuskan koreksi bila pertanyaan berisi anggapan yang bertentangan dengan data,
+dan melarang mengulang ringkasan; (2) `safe_advice` kini juga menolak klaim margin/stok/penyebab, nama menu yang tidak
+ada di data, dan arah atau peringkat terbalik, serta tidak salah menolak pengakuan batas data ("data tidak memuat
+stok"); (3) bila saran diminta tetapi tidak ada, jawaban diawali "Saran otomatis sedang dimatikan" atau "tidak lolos
+pemeriksaan data". Diukur dengan `scripts/16_eval_advice.py` pada data buatan yang arahnya diketahui (Es Teh Manis dan
+Mie Goreng naik, Es Kopi Susu dan Gepuk turun, Ayam datar, Kentang Goreng sepi), semua jawaban dibaca manual.
+
+| DeepSeek, saran pemilik | Prompt dan saringan lama (15 pertanyaan) | Final (3 set, 39 pertanyaan) |
+|---|---|---|
+| Membalik arah naik/turun | 0 | 0 |
+| Klaim di luar data lolos ke pengguna (margin tinggi, stok cukup, penyebab) | 3 (#4, #9, #10) | 0 |
+| Nama menu karangan lolos | 0 | 0 |
+| Saran dibuang saringan pada akhir (jawaban mentah memang aman) | 0 | 0 dari 38 (satu pertanyaan tidak memicu saran) |
+| Biaya per pertanyaan (routing + saran) | ~$0,00014 | ~$0,00012 |
+
+Temuan jujur: (a) kegagalan terbesar ternyata bukan pembalikan arah (0 dari 15 pada DeepSeek) melainkan klaim
+tanpa dasar seperti "marginnya tinggi", "stok sudah cukup", "pergeseran preferensi pelanggan"; penjaga arah tetap
+dipasang karena itu kegagalan model 2B. (b) Saringan disetel pada set pertama, lalu prompt dan saringan direvisi
+setelah membaca set kedua dan ketiga, jadi tidak ada set yang benar-benar bersih; angka di atas bukan jaminan.
+(c) Satu kesalahan turunan lolos pada set kedua: "Sabtu termasuk hari dengan order di atas rata-rata harian" padahal
+di bawah rata-rata. Perbandingan hitungan seperti itu tidak bisa ditangkap pola, jadi label "periksa kembali" tetap
+penting. (d) Jawaban tidak deterministik antarpanggilan: pertanyaan "turunin harga gepuk" dijawab "jangan turunkan
+dulu" pada satu jalan dan "turunkan untuk menguji" pada jalan lain. (e) Kata pemicu saran terbatas: "menu mana yang
+cocok dijadikan menu andalan" tidak memicu saran. Berkas: `results/openrouter_eval/*_saran_*.json`.
 
 ### Hasil uji model lokal (7 Des 2026, GTX 1050 4 GB, `qwen3.5:4b-q4_K_M`, 100% GPU)
 ```bash

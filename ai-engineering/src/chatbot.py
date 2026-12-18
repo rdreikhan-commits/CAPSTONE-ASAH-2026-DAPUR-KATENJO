@@ -502,22 +502,118 @@ def owner_promo_text(promos: list[dict]) -> str:
                       "penjualan belum bisa diukur."])
 
 
+# Hal yang tidak ada di data penjualan: saran yang menyatakannya sebagai fakta hanya bisa karangan model
+ADVICE_STOCK = r"\bstok\b[^.!?]{0,40}\b(cukup|aman|banyak|berlebih\w*|menipis|habis|kurang)\b"
+ADVICE_STOCK_OK = r"\b(sebelum|agar|supaya|kalau|jika|bila|apakah|cek|periksa|catat|pantau|tunda|tetapkan)\b"
+ADVICE_CAUSAL = (r"\b(mengindikasikan|disebabkan|pergeseran (preferensi|selera)|faktor (eksternal|musiman)|"
+                 r"karena (pelanggan|preferensi|persaingan|kompetitor|musim|cuaca))\b")
+# Margin/laba hanya boleh disebut sebagai ajakan melengkapi data (HPP di data penjualan sering kosong)
+ADVICE_MARGIN = (r"\b(margin\w*|untung\w*|laba\w*)\b[^.!?]{0,25}\b(tinggi|besar|baik|bagus|sehat|tipis|rendah|terbesar)\b|"
+                 r"\b(tinggi|besar|baik|bagus|sehat|tipis|rendah)\b[^.!?]{0,15}\b(margin\w*|untung\w*|laba\w*)\b|"
+                 r"\bbermargin\b|\bpaling menguntungkan\b")
+ADVICE_MARGIN_OK = (r"\b(hpp|dihitung|belum|lengkap\w*|isi|input|tanpa|agar|supaya|terlihat|cek|periksa|hitung|catat|"
+                    r"kalau|jika|bila|apakah)\b")
+# Kalimat yang justru mengakui batas data ("data tidak memuat stok") bukan klaim
+ADVICE_DISCLAIM = (r"\b(data|saya)\b[^.!?]{0,30}\b(tidak|belum)\b|\bbukan (penyebab|karena)\w*|"
+                   r"\btidak (diketahui|bisa disimpulkan|dapat disimpulkan|memuat|menunjukkan)\b")
+# Sebutan "paling laris/sepi" atau "naik/turun" yang berlawanan dengan data, kecuali kalimat itu tujuan/larangan
+ADVICE_UP, ADVICE_DOWN = r"\b(naik|meningkat|melonjak|tumbuh)\b", r"\b(turun|menurun|anjlok|merosot|menyusut)\b"
+ADVICE_TOP = r"\b(laris|terlaris|populer|favorit|andalan|paling laku)\b"
+ADVICE_BOTTOM = r"\b(sepi|kurang laku|tidak laku)\b"
+ADVICE_GOAL = r"\b(agar|supaya|biar|kembali|dorong|tingkatkan|naikkan|pulihkan|mengembalikan|bangkit|jangan|tidak|belum)\b"
+
+
+def fact_standing(facts: str) -> tuple[dict, dict]:
+    """Menu yang naik/turun (bagian Naik:/Turun:) dan yang terlaris/sepi (daftar peringkat) menurut data."""
+    trend, rank, section, kind = {}, {}, None, None
+    for line in facts.splitlines():
+        text = line.strip()
+        if text in ("Naik:", "Turun:"):
+            section, kind = text[:-1].lower(), trend
+        elif text.startswith("Menu terlaris"):
+            section, kind = "atas", rank
+        elif text.startswith("Menu paling sepi"):
+            section, kind = "bawah", rank
+        elif m := re.match(r"(?:-|\d+\.)\s+(.+?)(?::|\s-)\s", text):
+            if section:
+                kind[m[1].lower()] = section
+        else:
+            section = None
+    return trend, rank
+
+
+def advice_contradicts(advice: str, facts: str) -> bool:
+    trend, rank = fact_standing(facts)
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", advice.lower()):
+        if re.search(ADVICE_GOAL, sentence):
+            continue
+        named = [n for n in {*trend, *rank} if n in sentence]
+        if len(named) != 1:  # kalimat yang membandingkan beberapa menu tidak bisa dinilai per menu
+            continue
+        name = named[0]
+        if (trend.get(name) == "turun" and re.search(ADVICE_UP, sentence)) \
+                or (trend.get(name) == "naik" and re.search(ADVICE_DOWN, sentence)) \
+                or (rank.get(name) == "bawah" and re.search(ADVICE_TOP, sentence)) \
+                or (rank.get(name) == "atas" and re.search(ADVICE_BOTTOM, sentence)):
+            return True
+    return False
+
+
 def safe_advice(advice: str, facts: str) -> str | None:
-    """Buang saran yang memuat angka di luar data (indikasi karangan model)."""
+    """Buang saran yang memuat angka di luar data, klaim di luar data, nama menu di luar data, atau arah terbalik."""
     def numbers(text):
-        text = re.sub(r"(?m)^\s*\d+[.)]\s+", "", text)  # penomoran daftar
+        text = re.sub(r"(?m)^\s*\d+[.)]\s+|(?<=[.!?;]\s)\d+[.)]\s+|\(\d\)", "", text)  # penomoran daftar, juga "(1) ..."
         return {n.replace(".", "") for n in re.findall(r"\d+(?:[.,]\d+)*", text)}
 
     advice = (advice or "").replace("**", "").strip()
-    return advice if advice and numbers(advice) <= numbers(facts) else None
+    if len(advice) > 600 and not re.search(r"[.!?)\"]$", advice):  # terpotong batas token: buang kalimat yang putus
+        advice = advice[: max((m.end() for m in re.finditer(r"[.!?](?=\s|$)", advice)), default=0)].strip()
+    if not advice or not numbers(advice) <= numbers(facts):
+        return None
+    low = advice.lower()
+    for x in re.split(r"(?<=[.!?])\s+|\n+", low):
+        if re.search(ADVICE_DISCLAIM, x):
+            continue
+        if re.search(ADVICE_CAUSAL, x) or (re.search(ADVICE_STOCK, x) and not re.search(ADVICE_STOCK_OK, x)) \
+                or (re.search(ADVICE_MARGIN, x) and not re.search(ADVICE_MARGIN_OK, x)):
+            return None
+    # nama menu bergaya judul ("Es Teh Manis") yang tidak ada di data; kata pertama kalimat/butir boleh kata kerja
+    known = facts.lower()
+    for m in re.finditer(r"(^|[.!?:]\s+|\n\s*(?:[-*]|\d+[.)])?\s*)([A-Z][a-z]+(?: [A-Z][a-z]+)+)\b|"
+                         r"(?<=[a-z,] )([A-Z][a-z]+(?: [A-Z][a-z]+)+)\b", advice):
+        name, first = (m[2], True) if m[2] else (m[3], False)
+        rest = name.split(" ", 1)[1]
+        if rest.lower() in ("anda", "kak", "kakak", "olsera") or name == "Media Sosial":
+            continue
+        if name.lower() not in known and not (first and rest.lower() in known):
+            return None
+    return None if advice_contradicts(advice, facts) else advice
+
+
+ADVICE_PROMPT = (
+    "Anda konsultan usaha rumah makan. DATA di bawah adalah satu-satunya yang Anda ketahui tentang usaha ini. "
+    "Beri paling banyak 2 saran tindakan yang konkret dan singkat dalam bahasa Indonesia. Aturan: "
+    "(1) bila menyebut menu naik/turun atau peringkatnya, harus sama dengan DATA; "
+    "(2) jangan menulis angka; "
+    "(3) jangan menyatakan hal yang tidak ada di DATA sebagai fakta: margin, laba, stok, harga bahan, biaya, "
+    "jumlah pegawai, pesaing, atau layanan yang sudah ada (antar, aplikasi, kartu loyalitas); "
+    "(4) jangan menebak penyebab; bila ditanya sebab, katakan data hanya menunjukkan apa yang berubah dan "
+    "sarankan cara mengeceknya; "
+    "(5) bila pertanyaan menyangkut hal di luar DATA (misalnya stok), katakan data tidak memuatnya, lalu beri "
+    "saran yang tetap berdasar DATA; "
+    "(6) bila pertanyaan berisi anggapan yang bertentangan dengan DATA (misalnya hari yang disebut sepi padahal "
+    "DATA menunjukkan ramai), koreksi dulu dengan satu kalimat; "
+    "(7) jangan mengulang ringkasan DATA (pengguna sudah melihatnya) dan jangan menyebut kata \"DATA\" atau "
+    "aturan ini; langsung tulis sarannya.")
 
 
 class Chatbot:
     def __init__(self, llm, sales: SalesData | None = None, recommender=None, mapping=None, today=None,
                  advice: bool | None = None):
         self.llm, self.sales, self.recommender = llm, sales, recommender
-        # Saran tulisan model dimatikan secara bawaan: model 2B pernah membalik arah data (turun disebut naik)
-        self.advice = os.getenv("OWNER_CHAT_ADVICE") == "1" if advice is None else advice
+        # Saran tulisan model menyala secara bawaan sejak lolos uji dengan DeepSeek (README, "Saran bisnis").
+        # Model 2B lokal dulu membalik arah data, jadi untuk model kecil matikan dengan OWNER_CHAT_ADVICE=0.
+        self.advice = os.getenv("OWNER_CHAT_ADVICE", "1") != "0" if advice is None else advice
         self.mapping = mapping or []
         self._today = today
 
@@ -599,6 +695,9 @@ class Chatbot:
         else:
             facts = self._sales_facts(name, args, message, history, accepted=bool(accepted))
         advice = self._advise(message, facts) if wants_advice and self.advice else None
+        if wants_advice and not advice:  # jangan diam: pemilik meminta saran tetapi hanya mendapat angka
+            why = "Saran otomatis sedang dimatikan" if not self.advice else "Saran otomatis tidak lolos pemeriksaan data"
+            facts = f"{why}, jadi ini datanya saja:\n{facts}"
         offer = OFFERS.get(name, ("",))[0]
         return _result(friendly("owner", facts, offer), name, source, advice=advice)
 
@@ -661,12 +760,10 @@ class Chatbot:
         return " ".join(w for w in words if w not in NOT_MENU_WORDS and not w.isdigit())
 
     def _advise(self, question: str, facts: str) -> str | None:
-        prompt = ("Anda konsultan usaha rumah makan. Berdasarkan DATA, beri paling banyak 2 saran tindakan "
-                  "yang konkret dan singkat dalam bahasa Indonesia. Jangan menulis angka.")
         try:
-            reply = self.llm.chat([{"role": "system", "content": prompt},
+            reply = self.llm.chat([{"role": "system", "content": ADVICE_PROMPT},
                                    {"role": "user", "content": f"DATA:\n{facts}\n\nPertanyaan: {question}"}],
-                                  num_predict=220)
+                                  num_predict=300)
         except Exception as e:
             log.warning("model gagal memberi saran: %s", e)
             return None

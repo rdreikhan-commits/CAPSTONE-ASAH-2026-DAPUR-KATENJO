@@ -118,7 +118,7 @@ def test_advice_with_invented_numbers_is_dropped(sales):
     assert bad["advice"] is None
     llm = FakeLLM("ringkasan_penjualan", content="1. Buat paket es teh.\n2. Latih kasir.")
     assert owner(sales, llm, ask, advice=True)["advice"].startswith("1. Buat paket")
-    assert owner(sales, llm, ask)["advice"] is None  # bawaan: dimatikan
+    assert owner(sales, llm, ask)["advice"] is None  # advice=False: dimatikan
     assert safe_advice("Omzet Rp110.000 perlu dijaga", "Omzet bersih: Rp110.000")
 
 
