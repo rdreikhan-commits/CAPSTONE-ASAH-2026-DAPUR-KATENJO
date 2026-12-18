@@ -409,6 +409,106 @@ test('poin pelanggan tetap bertambah dari pesanan kasir yang lunas', async () =>
   assert.equal(r.status, 200, await r.clone().text());
 });
 
+/** Pesanan POS lunas buatan staf (bisa dipalsukan lewat `patch`), plus poin pelanggan bila ada. */
+function posOrder(s, { customer, patch = {}, custom = null, points = true } = {}) {
+  const n = structuredClone(s);
+  const menu = n.menus.find((m) => m.stockMode !== 'ETALASE_BATCH' && (m.recipe || []).length && m.price >= 20000);
+  const id = `ORD-${Math.max(104, ...n.orders.map((o) => Number(String(o.id).replace(/\D/g, '')) || 0)) + 1}`;
+  const items = [{ menuId: menu.id, name: menu.name, qty: 1, price: menu.price }];
+  if (custom) items.push(custom);
+  const subtotal = items.reduce((t, it) => t + it.price * it.qty, 0);
+  const order = {
+    id, time: 'Baru saja', period: 'today', channel: 'POS Walk-in', customer: customer?.name || 'Pelanggan Walk-in',
+    table: 'Meja 03', items, subtotal, discount: 0, total: subtotal, promoCode: 'NONE', payment: 'Tunai / Cash',
+    paymentStatus: 'PAID', status: 'Diproses', notes: '', ...patch,
+  };
+  n.orders.unshift(order);
+  n.menus.find((m) => m.id === menu.id).soldCount += 1;
+  for (const r of menu.recipe) n.ingredients.find((i) => i.id === r.ingId).usedGram += r.gram;
+  if (customer && points) {
+    const c = n.customers.find((x) => x.id === customer.id);
+    c.visits += 1;
+    c.totalSpent += order.total;
+    c.loyaltyPoints += Math.floor(order.total / 1000);
+  }
+  return { n, order };
+}
+
+const namedCustomer = (s) => s.customers.find((c) => c.name && !/umum|tamu|walk/i.test(c.name));
+
+test('Waiters dan Dapur tidak boleh membuat pesanan baru (termasuk pesanan palsu untuk menaikkan poin)', async () => {
+  for (const role of ['WAITERS', 'DAPUR']) {
+    const tok = await staff(role);
+    const v = await view({ token: tok });
+    const cust = namedCustomer(v.s);
+    const palsu = posOrder(v.s, { customer: cust, patch: { subtotal: 5000000, total: 5000000 } });
+    palsu.n.customers.find((c) => c.id === cust.id).loyaltyPoints += 5000;
+    assert.equal((await put(palsu.n, v.etag, { token: tok })).status, 403, `${role} pesanan palsu + poin`);
+    const biasa = posOrder(v.s, {});
+    assert.equal((await put(biasa.n, v.etag, { token: tok })).status, 403, `${role} pesanan baru biasa`);
+  }
+});
+
+test('pesanan baru dari Kasir harus bernilai sah', async () => {
+  const kasir = await staff('KASIR');
+  const v = await view({ token: kasir });
+  const cust = namedCustomer(v.s);
+  const cases = {
+    'total digelembungkan': (s) => posOrder(s, { customer: cust, patch: { total: 9000000 } }).n,
+    'diskon tanpa voucher/poin': (s) => {
+      const { n, order } = posOrder(s, { customer: cust, points: false });
+      order.discount = 5000;
+      order.total = order.subtotal - 5000;
+      return n;
+    },
+    'menu tidak ada': (s) => posOrder(s, { custom: { menuId: 'menu_palsu', name: 'X', qty: 1, price: 1000 } }).n,
+  };
+  const murah = posOrder(v.s, { customer: cust });
+  murah.order.items[0].price -= 1000;
+  murah.order.subtotal -= 1000;
+  murah.order.total -= 1000;
+  assert.equal((await put(murah.n, v.etag, { token: kasir })).status, 403, 'harga di bawah menu');
+  for (const [label, make] of Object.entries(cases)) {
+    assert.equal((await put(make(v.s), v.etag, { token: kasir })).status, 403, label);
+  }
+});
+
+test('Kasir tetap bisa transaksi POS dengan voucher, item custom, dan poin pelanggan', async () => {
+  const kasir = await staff('KASIR');
+  let v = await view({ token: kasir });
+  const cust = namedCustomer(v.s);
+  const promo = v.s.promos.find((p) => p.code === 'MAHASISWA20');
+  // Voucher MAHASISWA20 + item custom berharga bebas.
+  const { n, order } = posOrder(v.s, {
+    customer: cust, points: false, custom: { menuId: 'custom_uji_1', name: 'Es Batu Tambahan', qty: 2, price: 3000 },
+  });
+  order.subtotal = order.items.reduce((t, it) => t + it.price * it.qty, 0);
+  order.discount = Math.round((order.subtotal * promo.value) / 100);
+  order.total = order.subtotal - order.discount;
+  order.promoCode = 'MAHASISWA20';
+  const p = n.promos.find((x) => x.code === 'MAHASISWA20');
+  p.usageCount += 1;
+  p.totalDiscountGiven += order.discount;
+  const c = n.customers.find((x) => x.id === cust.id);
+  c.visits += 1;
+  c.totalSpent += order.total;
+  c.loyaltyPoints += Math.floor(order.total / 1000);
+  let r = await put(n, v.etag, { token: kasir });
+  assert.equal(r.status, 200, await r.clone().text());
+
+  // Bayar sebagian dengan 20 poin (Rp2.000): saldo berkurang 20 lalu bertambah poin pesanan.
+  v = await view({ token: kasir });
+  const second = posOrder(v.s, { customer: cust, points: false });
+  second.order.discount = 2000;
+  second.order.total = second.order.subtotal - 2000;
+  const c2 = second.n.customers.find((x) => x.id === cust.id);
+  c2.visits += 1;
+  c2.totalSpent += second.order.total;
+  c2.loyaltyPoints = c2.loyaltyPoints - 20 + Math.floor(second.order.total / 1000);
+  r = await put(second.n, v.etag, { token: kasir });
+  assert.equal(r.status, 200, await r.clone().text());
+});
+
 test('catatan aktivitas dan absensi pegawai lain tidak bisa diubah selain oleh Pemilik', async () => {
   const tok = await staff('WAITERS');
   const me = emp('WAITERS');

@@ -309,6 +309,98 @@ function checkOrderChanges(role, current, next, bad) {
   }
 }
 
+// Pesanan baru dari staf hanya lewat Kasir POS (Pemilik tidak dibatasi). Item custom POS (id custom_…)
+// boleh berharga bebas karena dipakai untuk menu di luar katalog.
+const NEW_ORDER_ROLES = ['KASIR'];
+const MAX_QTY_PER_ITEM = 200;
+const WELCOME_DISCOUNT_RATE = 0.2;
+const isCustomItem = (it, menus) => String(it?.menuId || '').startsWith('custom_') && !menus.has(it.menuId);
+
+/** Pelanggan yang dituju pesanan: lewat customerId, atau nama untuk pesanan kasir. */
+function customerOf(order, customers) {
+  if (order.customerId) return customers.find((c) => c.id === order.customerId) || null;
+  const name = norm(order.customer);
+  return name ? customers.find((c) => norm(c.name) === name) || null : null;
+}
+
+/**
+ * Pesanan baru dari staf: hanya Kasir yang boleh menambah, dan nilainya harus sah (harga menu,
+ * subtotal, total, serta diskon yang tertutup voucher, diskon member, atau poin yang benar-benar dipakai).
+ */
+function checkNewOrders(role, current, next, bad) {
+  const known = new Set((current.orders || []).map((o) => o.id));
+  const added = (next.orders || []).filter((o) => !known.has(o?.id));
+  if (added.length === 0) return;
+  if (!NEW_ORDER_ROLES.includes(role)) {
+    bad.push(`orders: pesanan baru hanya boleh dibuat Kasir atau Pemilik`);
+    return;
+  }
+  const menus = byId(current.menus);
+  const curCust = current.customers || [];
+  const nextCust = next.customers || [];
+  // Sisa poin yang benar-benar dipakai per pelanggan = saldo lama + poin didapat − saldo baru.
+  const paid = newlyPaid(current, next);
+  const pointsBudget = new Map();
+  const welcomeUsed = new Set();
+  for (const c of curCust) {
+    const now = nextCust.find((x) => x.id === c.id);
+    if (!now) continue;
+    const earned = allowanceFor(now, paid).earned;
+    pointsBudget.set(c.id, Math.max(0, (Number(c.loyaltyPoints) || 0) + earned - (Number(now.loyaltyPoints) || 0)));
+    if (!c.welcomeDiscountUsed && now.welcomeDiscountUsed) welcomeUsed.add(c.id);
+  }
+
+  for (const o of added) {
+    const items = Array.isArray(o.items) ? o.items : [];
+    if (items.length === 0) bad.push(`orders: ${o.id} tanpa item`);
+    let subtotal = 0;
+    for (const it of items) {
+      const qtyOk = Number.isInteger(it?.qty) && it.qty >= 1 && it.qty <= MAX_QTY_PER_ITEM;
+      if (!qtyOk) bad.push(`orders: ${o.id} jumlah item tidak wajar`);
+      const menu = menus.get(it?.menuId);
+      if (menu) {
+        if (it.price !== menu.price) bad.push(`orders: ${o.id} harga ${menu.name} tidak sesuai menu`);
+      } else if (!isCustomItem(it, menus) || o.channel !== 'POS Walk-in') {
+        bad.push(`orders: ${o.id} memuat menu yang tidak ada`);
+      } else if (num(it.price) === null || it.price < 0) {
+        bad.push(`orders: ${o.id} harga item custom tidak sah`);
+      }
+      subtotal += (Number(it?.price) || 0) * (Number(it?.qty) || 0);
+    }
+    const sub = num(o.subtotal);
+    if (sub === null || Math.abs(sub - subtotal) > 1) bad.push(`orders: ${o.id} subtotal tidak sesuai item`);
+    if (!ORDER_STATUSES.includes(o.status)) bad.push(`orders: ${o.id} status tidak dikenal`);
+    if (!['PAID', 'UNPAID'].includes(o.paymentStatus)) bad.push(`orders: ${o.id} status bayar tidak sah`);
+    const discount = num(o.discount) ?? 0;
+    if (discount < 0 || discount > subtotal) bad.push(`orders: ${o.id} diskon tidak sah`);
+    const total = num(o.total);
+    if (total === null || Math.abs(total - (subtotal - discount)) > 1) {
+      bad.push(`orders: ${o.id} total tidak sesuai subtotal dan diskon`);
+    }
+    if (o.paymentStatus === 'UNPAID') {
+      if (discount !== 0) bad.push(`orders: ${o.id} open bill belum boleh diberi diskon`);
+      continue;
+    }
+    if (discount <= 1) continue;
+    // Dasar diskon: voucher promo, atau diskon member baru 20% (sekali, tidak bisa digabung voucher).
+    const cust = customerOf(o, curCust);
+    let base = promoDiscount(current.promos, o.promoCode, subtotal);
+    if (!base && cust && welcomeUsed.has(cust.id)) {
+      base = Math.round(subtotal * WELCOME_DISCOUNT_RATE);
+      welcomeUsed.delete(cust.id);
+    }
+    const rest = Math.max(0, discount - base - 1);
+    if (rest === 0) continue;
+    const need = Math.ceil(rest / 100);
+    const left = cust ? pointsBudget.get(cust.id) || 0 : 0;
+    if (need > left) {
+      bad.push(`orders: ${o.id} diskon melebihi voucher dan poin pelanggan`);
+      continue;
+    }
+    pointsBudget.set(cust.id, left - need);
+  }
+}
+
 /** Pesanan yang lunas di kiriman ini (baru lunas, atau open bill yang dilunasi). */
 function newlyPaid(current, next) {
   const cur = byId(current.orders);
@@ -430,6 +522,7 @@ export function checkRoleChange(role, current, next, userId = null) {
     else if (!same(old, now)) bad.push(`ledger: ${old.id} hanya boleh diubah Pemilik`);
   }
   checkOrderChanges(role, current, next, bad);
+  checkNewOrders(role, current, next, bad);
   checkLoyaltyChanges(current, next, bad);
   checkAppendOnly(current, next, bad);
   checkOwnAttendance(userId, current, next, bad);

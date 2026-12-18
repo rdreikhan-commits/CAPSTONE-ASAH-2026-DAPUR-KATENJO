@@ -571,10 +571,12 @@ export function ModuleDasbor({
               </div>
               <div>
                 <h4 className="font-bold text-sm text-slate-900 leading-snug">
-                  Terus berkembang bersama {state.settings.name}!
+                  {canViewFinance ? 'Laporan Keuangan' : 'Antrean Pesanan'}
                 </h4>
                 <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                  Kelola stok gramasi, etalase resto, dan pembukuan keuangan otomatis lebih rapi.
+                  {canViewFinance
+                    ? 'Buku kas, laba rugi, arus kas, neraca, dan aset tetap dari transaksi yang tercatat.'
+                    : 'Pesanan yang menunggu diproses beserta statusnya.'}
                 </p>
               </div>
             </div>
@@ -593,7 +595,7 @@ export function ModuleDasbor({
                 onClick={() => onNavigate('transaksi')}
                 className="w-full py-2.5 rounded-xl bg-[#0D945B] hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition shadow-xs"
               >
-                Buka Antrean Transaksi <ArrowRight className="w-3.5 h-3.5" />
+                Buka Antrean Pesanan <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
