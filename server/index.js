@@ -26,8 +26,17 @@ import {
   getMenuRecommendations,
 } from './aiService.js';
 import {
+  checkAnonymousValues,
+  checkCustomerIntegrity,
+  extractCustomerPins,
+  findCustomerCandidates,
+  publicState,
+  restoreHiddenFields,
+} from './publicGuard.js';
+import {
   aiPromptSchema,
   customerChatSchema,
+  customerLoginSchema,
   dsPredictionSchema,
   expenseClassifySchema,
   financeNarrativeSchema,
@@ -94,19 +103,30 @@ const loginGuard = createLoginGuard();
 let migrating = null;
 async function ensureDb() {
   const state = await loadRawDb();
-  if (!Array.isArray(state.employees) || !state.employees.some((e) => 'pin' in e)) return state;
+  const staffPins = Array.isArray(state.employees) && state.employees.some((e) => 'pin' in e);
+  const customerPins = Array.isArray(state.customers) && state.customers.some((c) => 'pin' in c);
+  if (!staffPins && !customerPins) return state;
   if (!migrating) {
     migrating = (async () => {
       const accounts = await loadAccounts();
       let changed = false;
-      for (const emp of state.employees) {
+      for (const emp of state.employees || []) {
         if ('pin' in emp && !accounts.staff[emp.id]) {
           accounts.staff[emp.id] = { pinHash: hashPin(String(emp.pin || '1234')) };
           changed = true;
         }
       }
+      // PIN pelanggan juga dipindah ke hash; state yang dikirim ke browser tidak pernah memuatnya.
+      const { state: noCustomerPins, pins } = extractCustomerPins(state);
+      accounts.customers ||= {};
+      for (const [id, pin] of pins) {
+        if (!accounts.customers[id]) {
+          accounts.customers[id] = { pinHash: hashPin(pin) };
+          changed = true;
+        }
+      }
       if (changed) await saveAccounts(accounts);
-      const clean = stripEmployeePins(state);
+      const clean = stripEmployeePins(noCustomerPins);
       await saveDb(clean);
       return clean;
     })().finally(() => {
@@ -117,6 +137,9 @@ async function ensureDb() {
 }
 
 const app = express();
+// Di balik proxy (Vercel, Nginx) IP asli ada di X-Forwarded-For. Tanpa ini semua pengguna berbagi satu
+// IP, sehingga batas login & chat berlaku bersama dan akun Pemilik mudah dikunci orang lain.
+if (IS_VERCEL || process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
 const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
   : true;
@@ -262,33 +285,46 @@ v1.get('/health', (_req, res) => {
     version: 'v1',
     service: 'dapoer-katendjo-api',
     features: ['joi-validation', 'genai-backend', 'data-science-analytics'],
+    authSecretConfigured: Boolean(process.env.AUTH_SECRET),
   });
 });
 
 // Versi state (ETag): klien mengirimnya kembali lewat If-Match saat menyimpan, sehingga
 // perubahan dari perangkat lain tidak tertimpa diam-diam oleh salinan yang sudah basi.
-v1.get('/state', async (_req, res, next) => {
+v1.get('/state', async (req, res, next) => {
   try {
     const state = await ensureDb();
     res.set('ETag', `"${stateRev(state)}"`);
-    res.json(state);
+    res.json(publicState(state, Boolean(req.user)));
   } catch (err) {
     next(err);
   }
 });
 
-// Cek versi + simpan harus atomik antar permintaan, jadi diserialkan.
+// Semua tulis state (PUT, prediksi DS, riwayat AI, reset) lewat satu antrean supaya baca-ubah-simpan
+// tidak saling menimpa.
 let stateWriteQueue = Promise.resolve();
+function withStateLock(fn) {
+  const run = stateWriteQueue.then(fn);
+  stateWriteQueue = run.catch(() => {});
+  return run;
+}
+
 function putStateHandler(req, res, next) {
-  const run = stateWriteQueue.then(async () => {
-    const nextState = stripEmployeePins(req.body);
-    const problems = checkStateIntegrity(nextState);
+  if (!req.get('If-Match')) {
+    return res.status(428).json({ ok: false, error: 'Muat ulang data terlebih dahulu (versi data wajib dikirim).' });
+  }
+  const run = withStateLock(async () => {
+    const current = await ensureDb();
+    // Browser tidak menerima kolom tersembunyi; isi ulang dari server lalu pisahkan PIN pelanggan.
+    const restored = restoreHiddenFields(current, stripEmployeePins(req.body));
+    const { state: nextState, pins } = extractCustomerPins(restored);
+    const problems = [...checkStateIntegrity(nextState), ...checkCustomerIntegrity(nextState, pins)];
     if (problems.length > 0) {
       return res
         .status(400)
         .json({ ok: false, error: 'Validasi data gagal', details: problems.slice(0, 10) });
     }
-    const current = await ensureDb();
     const currentRev = stateRev(current);
     if (!revMatches(req.get('If-Match'), currentRev)) {
       res.set('ETag', `"${currentRev}"`);
@@ -296,13 +332,13 @@ function putStateHandler(req, res, next) {
         ok: false,
         error: 'Data sudah diubah dari perangkat lain.',
         rev: currentRev,
-        state: current,
+        state: publicState(current, Boolean(req.user)),
       });
     }
     // Pengunjung hanya boleh lewat alur pelanggan; staf dibatasi menurut perannya.
     const violations = req.user
       ? checkRoleChange(req.user.role, current, nextState)
-      : checkAnonymousChange(current, nextState);
+      : [...checkAnonymousChange(current, nextState), ...checkAnonymousValues(current, nextState, pins)].slice(0, 10);
     if (violations.length > 0) {
       return res.status(403).json({
         ok: false,
@@ -312,14 +348,50 @@ function putStateHandler(req, res, next) {
         details: violations,
       });
     }
+    if (pins.size > 0) {
+      const accounts = await loadAccounts();
+      accounts.customers ||= {};
+      for (const [id, pin] of pins) accounts.customers[id] = { pinHash: hashPin(pin) };
+      await saveAccounts(accounts);
+    }
     await saveDb(nextState);
     const rev = stateRev(nextState);
     res.set('ETag', `"${rev}"`);
     return res.json({ ok: true, rev });
   });
-  stateWriteQueue = run.catch(() => {});
   run.catch(next);
 }
+
+// Login pelanggan diperiksa di server; PIN tidak pernah dikirim ke browser.
+v1.post('/customers/login', loginRateLimit, validateBody(customerLoginSchema), async (req, res, next) => {
+  try {
+    const key = `${req.ip}|cust|${req.body.identifier.trim().toLowerCase()}`;
+    const locked = loginGuard.lockedFor(key);
+    if (locked) {
+      res.set('Retry-After', String(locked));
+      return res.status(429).json({ ok: false, error: `Terlalu banyak percobaan gagal. Coba lagi dalam ${locked} detik.` });
+    }
+    const state = await ensureDb();
+    const accounts = await loadAccounts();
+    let found = null;
+    for (const c of findCustomerCandidates(state.customers, req.body.identifier)) {
+      const stored = accounts.customers?.[c.id]?.pinHash;
+      if (stored && (await verifyPin(req.body.pin, stored))) {
+        found = c;
+        break;
+      }
+    }
+    if (!found) {
+      await verifyPin(req.body.pin, DUMMY_PIN_HASH);
+      loginGuard.fail(key);
+      return res.status(401).json({ ok: false, error: 'Akun tidak ditemukan atau PIN salah.' });
+    }
+    loginGuard.succeed(key);
+    res.json({ ok: true, customer: publicState({ customers: [found] }, false).customers[0] });
+  } catch (err) {
+    next(err);
+  }
+});
 
 v1.put('/state', validateBody(stateSchema), putStateHandler);
 
@@ -377,8 +449,12 @@ v1.post('/ai/recommendations', requireStaff, validateBody(aiPromptSchema), async
       provider: result.provider,
       answer: result.answer,
     };
-    const nextHistory = [entry, ...(state.aiHistory || [])].slice(0, 30);
-    await saveDb({ ...state, aiHistory: nextHistory });
+    const nextHistory = await withStateLock(async () => {
+      const latest = await ensureDb();
+      const history = [entry, ...(latest.aiHistory || [])].slice(0, 30);
+      await saveDb({ ...latest, aiHistory: history });
+      return history;
+    });
     res.json({ ok: true, item: entry, history: nextHistory });
   } catch (err) {
     next(err);
@@ -475,14 +551,24 @@ v1.get('/analytics/predictions', async (_req, res, next) => {
   }
 });
 
-v1.post('/analytics/predictions', validateBody(dsPredictionSchema), async (req, res, next) => {
+// Pipeline Data Science mengirim dengan header x-ds-key (DS_INGEST_KEY); staf yang login juga boleh.
+function requireStaffOrDsKey(req, res, next) {
+  if (req.user) return next();
+  const expected = process.env.DS_INGEST_KEY || '';
+  const given = String(req.get('x-ds-key') || '');
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  if (expected && a.length === b.length && timingSafeEqual(a, b)) return next();
+  return res.status(401).json({ ok: false, error: 'Perlu login staf atau kunci Data Science.' });
+}
+
+v1.post('/analytics/predictions', requireStaffOrDsKey, validateBody(dsPredictionSchema), async (req, res, next) => {
   try {
-    const state = await ensureDb();
     const dsInsights = {
       ...req.body,
       generatedAt: req.body.generatedAt || new Date().toISOString(),
     };
-    await saveDb({ ...state, dsInsights });
+    await withStateLock(async () => saveDb({ ...(await ensureDb()), dsInsights }));
     res.json({ ok: true, data: dsInsights });
   } catch (err) {
     next(err);
@@ -491,7 +577,7 @@ v1.post('/analytics/predictions', validateBody(dsPredictionSchema), async (req, 
 
 v1.post('/reset', requireOwner, async (_req, res, next) => {
   try {
-    await saveDb({ ...createInitialState(), aiHistory: [] });
+    await withStateLock(() => saveDb({ ...createInitialState(), aiHistory: [] }));
     // Dibaca ulang lewat ensureDb: PIN dari data awal dimigrasi ke hash dan tidak ikut terkirim.
     const fresh = await ensureDb();
     res.set('ETag', `"${stateRev(fresh)}"`);
@@ -524,7 +610,7 @@ app.post('/api/upload-image', requireStaff, validateBody(uploadImageSchema), asy
 });
 app.post('/api/reset', requireOwner, async (_req, res, next) => {
   try {
-    await saveDb({ ...createInitialState(), aiHistory: [] });
+    await withStateLock(() => saveDb({ ...createInitialState(), aiHistory: [] }));
     res.json(await ensureDb());
   } catch (err) {
     next(err);
@@ -533,10 +619,12 @@ app.post('/api/reset', requireOwner, async (_req, res, next) => {
 
 // Global Error Handler (Keandalan pesan error API & Gen AI)
 app.use((err, _req, res, _next) => {
-  const status = err.statusCode || 500;
+  const status = err.statusCode || err.status || 500;
+  // Galat 5xx bisa memuat jalur berkas atau detail internal: catat di log server, jangan kirim ke browser.
+  if (status >= 500) console.error('[server]', err);
   res.status(status).json({
     ok: false,
-    error: err.message || 'Terjadi kesalahan pada server.',
+    error: status >= 500 ? 'Terjadi kesalahan pada server.' : err.message || 'Permintaan tidak valid.',
   });
 });
 

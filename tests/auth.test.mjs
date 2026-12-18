@@ -19,13 +19,20 @@ const kasir = pick('KASIR');
 const dapur = pick('DAPUR');
 const waiters = seedEmployees.filter((e) => e.role === 'WAITERS' && e.username);
 
-const call = (path, { method = 'GET', body, token, headers = {} } = {}) =>
+// Simpan state wajib membawa versi (If-Match) seperti browser; bila tes tidak menyebutnya, ambil yang terbaru.
+const withRev = async (path, method, token, headers) => {
+  if (path !== '/state' || method !== 'PUT') return headers;
+  if (Object.keys(headers).some((h) => h.toLowerCase() === 'if-match')) return headers;
+  const r = await fetch(`${BASE}/state`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  return { ...headers, 'if-match': r.headers.get('etag') };
+};
+const call = async (path, { method = 'GET', body, token, headers = {} } = {}) =>
   fetch(`${BASE}${path}`, {
     method,
     headers: {
       ...(body ? { 'content-type': 'application/json' } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
-      ...headers,
+      ...(await withRev(path, method, token, headers)),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -127,7 +134,8 @@ test('dengan login staf: token palsu atau kedaluwarsa ditolak', async () => {
 
 const putAs = async (emp, change) => {
   const token = await tokenOf(emp);
-  const state = await getState();
+  // Browser staf mengambil state dengan tokennya (tampilan staf memuat gaji pegawai).
+  const state = await (await call('/state', { token })).json();
   const next = structuredClone(state);
   change(next);
   return call('/state', { method: 'PUT', body: next, token });

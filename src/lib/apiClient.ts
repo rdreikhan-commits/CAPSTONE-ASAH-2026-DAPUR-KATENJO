@@ -44,7 +44,12 @@ apiClient.interceptors.response.use(
   (err) => {
     // Token ditolak server (kedaluwarsa / akun dinonaktifkan): paksa masuk ulang.
     const url = String(err?.config?.url || '');
-    if (err?.response?.status === 401 && getAuthToken() && !url.includes('/auth/login')) {
+    if (
+      err?.response?.status === 401 &&
+      getAuthToken() &&
+      !url.includes('/auth/login') &&
+      !url.includes('/customers/login')
+    ) {
       setAuthToken(null);
       window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
     }
@@ -59,6 +64,15 @@ export async function loginStaff(username: string, pin: string): Promise<Employe
   });
   setAuthToken(res.data.token);
   return res.data.employee;
+}
+
+/** Login pelanggan diperiksa di server (PIN tidak pernah dikirim ke browser). */
+export async function loginCustomer(identifier: string, pin: string): Promise<{ id: string; name: string }> {
+  const res = await apiClient.post<{ ok: boolean; customer: { id: string; name: string } }>(
+    '/api/v1/customers/login',
+    { identifier, pin }
+  );
+  return res.data.customer;
 }
 
 export function logoutStaff(): void {
