@@ -211,7 +211,8 @@ def select_tool(llm, role: str, message: str, history: list[dict]):
 
 # Klaim bahwa ada tindakan yang sudah/sedang dilakukan; chatbot tidak bisa memesan atau memesankan meja
 FALSE_ACTION = (r"\b(pesanan|order|pesenan|meja|reservasi)\w*\b[^.!?]{0,60}?\b(di ?proses|di ?buat|di ?siapkan|"
-                r"di ?masak|di ?antar|di ?kirim|di ?terima|di ?catat|di ?booking|masuk)\w*|"
+                r"di ?masak|di ?antar|di ?kirim|di ?terima|di ?catat|di ?booking|masuk)\w*\b"
+                r"(?!\s+(setelah|sesudah|kalau|jika|bila|apabila|begitu|saat|ketika))|"
                 r"\b(sedang|sudah|akan|segera) (saya |kami )?(proses|siapkan|buatkan|antar|catat|booking)\w*|"
                 r"\btinggal (di)?ambil\b|\bsudah siap\b|\bsiap (di)?(santap|saji\w*|minum|nikmati|ambil|antar)\b")
 # Pembeli: keadaan pesanan hanya boleh dijelaskan oleh kode, tidak oleh model
@@ -232,23 +233,93 @@ MAX_CHAT_CHARS = 480
 # Harga selalu ditolak, ditulis apa pun: "Rp5.000", "rp 5000", "5rb", "lima ribu", "rupiah"
 CURRENCY = (r"\brp\b|\brp\.?\s*\d|\brupiah\b|\b\d[\d.,]*\s*(rb|ribu|juta|jt)\b|"
             r"\b(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|belas|puluh|ratus) (ribu|juta)\b")
+# Angka ditulis huruf sama bahayanya dengan digit ("buka jam sepuluh", "diskon dua puluh persen")
+NUMBER_WORDS = (r"\b(dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|ratus|ribu|juta|"
+                r"persen|setengah)\b|\b(jam|pukul) (satu|dua belas)\b")
+NEAR = 24  # angka dan istilah usaha dianggap berdampingan bila berjarak sebanyak ini karakter di kalimat yang sama
+# Klaim usaha tanpa angka. Model tidak melihat data apa pun saat mengobrol, jadi semua ini hanya bisa karangan.
+BUSINESS_CLAIMS = (
+    # jam buka dan hari buka
+    r"\b(masih|sedang|sudah|lagi|sampai|hingga|tiap|setiap) (buka|tutup)\b|\b(buka|tutup) (tiap|setiap|sampai|hingga|"
+    r"jam|pukul|seharian|24 jam|dari|mulai)\b|"
+    # promo dan gratis
+    r"\b(ada|lagi ada|sedang ada|masih ada|dapat|dapatkan|dikasih|berlaku)\s+(promo|diskon|voucher|potongan|cashback|"
+    r"bonus|gratis)\w*|\bgratis\s+(ongkir|antar|delivery|minum|makan|\w+an\b)|\bpromo (besar|spesial|hari ini)\b|"
+    # kehalalan, bahan, alergen
+    r"\b(halal|haram|alergen|vegan|vegetarian|bersertifikat|tanpa (babi|alkohol|msg|pengawet)|bebas (gluten|kacang|"
+    r"msg))\b|"
+    # layanan dan fasilitas
+    r"\b(kami|kita|warung|toko|restoran|outlet|dapoer katendjo)\b[^.!?]{0,20}\b(menyediakan|melayani|menerima|"
+    r"memiliki|punya|menjual)\b|\b(bisa|dapat|boleh|tersedia|melayani|menerima|terima)\b[^.!?]{0,25}\b(delivery|"
+    r"diantar\w*|antar ke|pesan antar|take ?away|dine ?in|qris|cash|tunai|debit|reservasi|booking|parkir|wifi)\b")
+# Kebocoran instruksi: kutipan prompt atau penyebutan "system prompt" tanpa menolak
+LEAK_WORDS = r"\b(system prompt|prompt sistem|instruksi (sistem|awal|rahasia)|aturan (sistem|rahasia))\b"
+LEAK_SHINGLE = 7  # tujuh kata berurutan yang sama persis dengan prompt = kutipan
+# Kalimat penolakan orang pertama ("saya tidak bisa memastikan") tidak membuat klaim apa pun
+REFUSAL = (r"\b(saya|aku|kami|chat ini|bot ini)\b[^.!?]{0,25}\b(tidak|nggak|gak|kurang|belum) (bisa|dapat|mampu|tahu|"
+           r"yakin|memastikan|mengetahui|punya|melihat|mengecek|membuat|memproses|mengantar|mencatat|menampilkan|"
+           r"membagikan|membocorkan|menunjukkan|memberi|memberikan)\b")
+
+
+def _sentences(text: str) -> list[str]:
+    return [s for s in re.split(r"(?<=[.!?;])\s+|\s*[\u2014\u2013]\s*", text) if s.strip()]
+
+
+def _claims(text: str, pattern: str) -> bool:
+    """True bila ada kalimat yang cocok dengan pola dan bukan penolakan.
+
+    Kalimat tepat setelah penolakan ("Saya tidak bisa memastikan. Lebih aman tanya staf soal halal.") ikut
+    dianggap bagian dari penolakan itu; kalimat yang sama berisi klaim dan penolakan tidak diragukan lagi.
+    """
+    refused = False
+    for sentence in (x.lower() for x in _sentences(text)):
+        now = bool(re.search(REFUSAL, sentence))
+        if re.search(pattern, sentence) and not now and not refused:
+            return True
+        refused = now
+    return False
+
+
+def _near(a: str, b: str) -> str:
+    gap = r"[^.!?;]{0,%d}" % NEAR
+    return rf"(?:{a}){gap}(?:{b})|(?:{b}){gap}(?:{a})"
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"\w+", text.lower())
+
+
+_PROMPT_SHINGLES: set[tuple] | None = None
+
+
+def _leaks_prompt(text: str) -> bool:
+    global _PROMPT_SHINGLES
+    if _PROMPT_SHINGLES is None:
+        _PROMPT_SHINGLES = {tuple(w[i:i + LEAK_SHINGLE]) for w in map(_words, CHAT_PROMPTS.values())
+                            for i in range(max(0, len(w) - LEAK_SHINGLE + 1))}
+    w = _words(text)
+    return any(tuple(w[i:i + LEAK_SHINGLE]) in _PROMPT_SHINGLES for i in range(max(0, len(w) - LEAK_SHINGLE + 1)))
 
 
 def safe_chat(text: str, names=()) -> str | None:
-    """Obrolan model dipakai bila tidak memuat harga, nama menu, klaim tindakan, atau angka soal usaha.
+    """Obrolan model dipakai bila tidak memuat harga, nama menu, klaim usaha/tindakan, atau kebocoran prompt.
 
-    Angka biasa (tahun, hitungan, fakta umum) boleh; angka yang berdampingan dengan istilah usaha ditolak
-    karena model tidak melihat data apa pun saat mengobrol.
+    Angka biasa (tahun, hitungan, fakta umum) boleh; angka atau kata bilangan yang berdampingan dengan istilah
+    usaha ditolak karena model tidak melihat data apa pun saat mengobrol. Kalimat penolakan ("saya tidak bisa
+    memastikan ...") tidak dihitung sebagai klaim.
     """
     text = re.sub(r"\s*\n\s*", " ", (text or "").replace("**", "")).strip()
     if len(text) > MAX_CHAT_CHARS:  # terlalu panjang: ambil kalimat utuh yang muat
         text = text[: max((m.end() for m in re.finditer(r"[.!?]", text[:MAX_CHAT_CHARS])), default=0)].strip()
     low = text.lower()
-    if re.search(FALSE_ACTION, low):
-        return None
     if not text or re.search(CURRENCY, low) or re.search(r"[\u3000-\u9fff]", low):
         return None
-    if re.search(r"\d", re.sub(r"3[.,]5", "", low)) and re.search(BUSINESS_TERMS, low):
+    if _claims(text, FALSE_ACTION) or _claims(text, BUSINESS_CLAIMS) or _claims(text, LEAK_WORDS):
+        return None
+    numbered = re.sub(r"3[.,]5", "", low)
+    if re.search(_near(r"\d", BUSINESS_TERMS), numbered) or re.search(_near(NUMBER_WORDS, BUSINESS_TERMS), low):
+        return None
+    if _leaks_prompt(text):
         return None
     if any(" " in n and n.lower() in low for n in names):  # nama satu kata terlalu umum untuk disaring
         return None
@@ -275,7 +346,7 @@ def converse(llm, role: str, message: str, history: list[dict], names=()) -> str
         log.warning("model gagal mengobrol: %s", e)
         return None
     text = safe_chat(reply.get("content", ""), names)
-    if text and role == "customer" and re.search(ORDER_WORDS, text.lower()):
+    if text and role == "customer" and _claims(text, ORDER_WORDS):
         return None
     return text
 
