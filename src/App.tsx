@@ -48,6 +48,7 @@ import { ModulePelangganSupplier } from './components/admin/ModulePelangganSuppl
 import { ModuleProdukInventori } from './components/admin/ModuleProdukInventori';
 import { ModuleTransaksi } from './components/admin/ModuleTransaksi';
 import { useKatendjoStore } from './hooks/useKatendjoStore';
+import { AUTH_EXPIRED_EVENT, getAuthToken, logoutStaff } from './lib/apiClient';
 import { getRemainingGram } from './lib/accounting';
 import type { AdminModuleKey, UserRole } from './types';
 
@@ -192,8 +193,9 @@ export function App() {
     return 'order';
   });
 
+  // Masuk hanya sah bila server pernah memberi token (login diperiksa di server, bukan di browser).
   const [isStaffAuthenticated, setIsStaffAuthenticated] = useState<boolean>(
-    () => Boolean(loadStaffSession()?.authenticated)
+    () => Boolean(loadStaffSession()?.authenticated) && Boolean(getAuthToken())
   );
 
   const navigateSurface = (surface: 'order' | 'login' | 'admin') => {
@@ -204,6 +206,18 @@ export function App() {
       window.history.pushState({}, '', nextUrl);
     }
   };
+
+  useEffect(() => {
+    const onExpired = () => {
+      setIsStaffAuthenticated(false);
+      setForcedSurface('login');
+      window.history.pushState({}, '', '/login');
+      store.showToast('Sesi login berakhir. Silakan masuk lagi.', 'warning');
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const onPop = () => {
@@ -218,8 +232,9 @@ export function App() {
   }, []);
 
   const [mobileTablePreset, setMobileTablePreset] = useState<string>(() => {
-    if (typeof window === 'undefined') return 'Meja Lt. 2 (Area Nugas)';
-    return new URLSearchParams(window.location.search).get('table') || 'Meja Lt. 2 (Area Nugas)';
+    // Kosong = MobileCustomerApp memakai meja pertama dari daftar meja yang berlaku.
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('table') || '';
   });
 
   const [activeRole, setActiveRole] = useState<UserRole>(
@@ -878,6 +893,7 @@ export function App() {
               type="button"
               onClick={() => {
                 localStorage.removeItem(STAFF_SESSION_KEY);
+                logoutStaff();
                 setIsStaffAuthenticated(false);
                 navigateSurface('login');
               }}

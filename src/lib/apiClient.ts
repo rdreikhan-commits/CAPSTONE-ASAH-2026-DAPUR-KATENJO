@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import axios from 'axios';
-import type { AiInsightRecord, AppState, DataSciencePredictions } from '../types';
+import type { AiInsightRecord, AppState, DataSciencePredictions, Employee } from '../types';
 
 const baseURL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
@@ -11,6 +11,88 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+// ---- Sesi staf: token dari server disimpan di browser dan dikirim di setiap permintaan ----
+const AUTH_TOKEN_KEY = 'dapoer_katendjo_staff_token_v1';
+export const AUTH_EXPIRED_EVENT = 'katendjo:auth-expired';
+
+export function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(AUTH_TOKEN_KEY, token);
+    else localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch {
+    // abaikan galat penyimpanan
+  }
+}
+
+apiClient.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    // Token ditolak server (kedaluwarsa / akun dinonaktifkan): paksa masuk ulang.
+    const url = String(err?.config?.url || '');
+    if (
+      err?.response?.status === 401 &&
+      getAuthToken() &&
+      !url.includes('/auth/login') &&
+      !url.includes('/customers/login')
+    ) {
+      setAuthToken(null);
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    }
+    return Promise.reject(err);
+  }
+);
+
+export async function loginStaff(username: string, pin: string): Promise<Employee> {
+  const res = await apiClient.post<{ ok: boolean; token: string; employee: Employee }>('/api/v1/auth/login', {
+    username,
+    pin,
+  });
+  setAuthToken(res.data.token);
+  return res.data.employee;
+}
+
+/** Login pelanggan diperiksa di server (PIN tidak pernah dikirim ke browser). */
+export async function loginCustomer(identifier: string, pin: string): Promise<{ id: string; name: string }> {
+  const res = await apiClient.post<{ ok: boolean; customer: { id: string; name: string } }>(
+    '/api/v1/customers/login',
+    { identifier, pin }
+  );
+  return res.data.customer;
+}
+
+export function logoutStaff(): void {
+  setAuthToken(null);
+}
+
+/** Cek PIN pegawai di server (absensi). Mengembalikan true bila cocok. */
+export async function verifyStaffPin(employeeId: string, pin: string): Promise<boolean> {
+  try {
+    await apiClient.post('/api/v1/auth/verify-pin', { employeeId, pin });
+    return true;
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 422) return false;
+    throw err;
+  }
+}
+
+export async function setStaffPin(employeeId: string, newPin: string, currentPin?: string): Promise<void> {
+  await apiClient.put('/api/v1/auth/pin', { employeeId, newPin, currentPin });
+}
 
 export function extractApiError(err: unknown, fallback = 'Terjadi kesalahan jaringan.'): string {
   if (axios.isAxiosError(err)) {
@@ -28,17 +110,46 @@ export function extractApiError(err: unknown, fallback = 'Terjadi kesalahan jari
   return fallback;
 }
 
+// Versi state di server (ETag). Dikirim balik lewat If-Match supaya server bisa menolak (409)
+// simpanan dari salinan yang sudah basi, alih-alih menimpa perubahan perangkat lain.
+let knownStateRev: string | null = null;
+
+function revFromHeaders(headers: unknown): string | null {
+  const raw = (headers as { etag?: string } | undefined)?.etag;
+  return raw ? raw.replace(/^W\//, '').replace(/^"|"$/g, '') : null;
+}
+
+export class StateConflictError extends Error {
+  constructor(public readonly serverState: AppState, public readonly rev: string | null) {
+    super('Data sudah diubah dari perangkat lain.');
+    this.name = 'StateConflictError';
+  }
+}
+
 export async function fetchAppState(): Promise<AppState> {
   const res = await apiClient.get<AppState>('/api/v1/state');
+  knownStateRev = revFromHeaders(res.headers);
   return res.data;
 }
 
 export async function saveAppState(nextState: AppState): Promise<void> {
-  await apiClient.put('/api/v1/state', nextState);
+  try {
+    const res = await apiClient.put<{ ok: boolean; rev?: string }>('/api/v1/state', nextState, {
+      headers: knownStateRev ? { 'If-Match': `"${knownStateRev}"` } : undefined,
+    });
+    knownStateRev = res.data?.rev ?? revFromHeaders(res.headers) ?? knownStateRev;
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 409 && err.response.data?.state) {
+      knownStateRev = err.response.data.rev ?? revFromHeaders(err.response.headers) ?? null;
+      throw new StateConflictError(err.response.data.state as AppState, knownStateRev);
+    }
+    throw err;
+  }
 }
 
 export async function resetAppState(): Promise<AppState> {
   const res = await apiClient.post<AppState>('/api/v1/reset');
+  knownStateRev = revFromHeaders(res.headers);
   return res.data;
 }
 

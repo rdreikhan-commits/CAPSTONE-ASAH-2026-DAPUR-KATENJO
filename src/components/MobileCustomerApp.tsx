@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatRupiah } from '../lib/accounting';
+import { extractApiError, loginCustomer } from '../lib/apiClient';
 import { DEFAULT_TABLES } from '../lib/tables';
 import { MenuRecommendations } from './MenuRecommendations';
 import { CustomerChat } from './CustomerChat';
@@ -133,7 +134,7 @@ export function MobileCustomerApp({
   const [authName, setAuthName] = useState('');
   const [authPhone, setAuthPhone] = useState('');
   const [authSegment, setAuthSegment] = useState<Customer['segment']>('Pelajar/Mahasiswa');
-  const [authPin, setAuthPin] = useState('1234');
+  const [authPin, setAuthPin] = useState('');
   const [authError, setAuthError] = useState('');
 
   const [useWelcomeDiscount, setUseWelcomeDiscount] = useState(true);
@@ -1575,7 +1576,7 @@ export function MobileCustomerApp({
                           name: authName.trim(),
                           phone: authPhone.trim(),
                           segment: authSegment,
-                          pin: authPin.trim() || '1234',
+                          pin: authPin.trim(),
                         });
                         if (!result.ok) {
                           setAuthError(result.error);
@@ -1665,23 +1666,18 @@ export function MobileCustomerApp({
                     </form>
                   ) : (
                     <form
-                      onSubmit={(e) => {
+                      onSubmit={async (e) => {
                         e.preventDefault();
                         setAuthError('');
-                        const q = authName.trim().toLowerCase();
-                        const found = state.customers.find(
-                          (c) =>
-                            (c.name.toLowerCase().includes(q) ||
-                              (c.username || '').toLowerCase() === q) &&
-                            (!c.pin || c.pin === authPin.trim())
-                        );
-                        if (!found) {
-                          setAuthError('Akun tidak ditemukan atau PIN salah.');
-                          return;
+                        // PIN dicocokkan di server; browser tidak pernah menerima PIN pelanggan.
+                        try {
+                          const found = await loginCustomer(authName.trim(), authPin.trim());
+                          setLoggedInCustomerId(found.id);
+                          setCustomerName(found.name);
+                          setShowAuthModal(false);
+                        } catch (err) {
+                          setAuthError(extractApiError(err, 'Akun tidak ditemukan atau PIN salah.'));
                         }
-                        setLoggedInCustomerId(found.id);
-                        setCustomerName(found.name);
-                        setShowAuthModal(false);
                       }}
                       className="space-y-3"
                     >
