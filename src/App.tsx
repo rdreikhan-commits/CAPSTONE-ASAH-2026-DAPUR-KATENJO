@@ -326,6 +326,10 @@ export function App() {
     store.showToast(`Masuk sebagai akun ${emp.name} (${emp.roleLabel})`, 'info');
   };
 
+  // Kasir POS, pengeluaran, dan rekonsiliasi shift hanya untuk Pemilik/Kasir; peran lain membuka Antrean.
+  const canUseCashier = activeRole === 'PEMILIK' || activeRole === 'KASIR';
+  const shownTransaksiSubTab =
+    !canUseCashier && ['pos', 'pengeluaran', 'shift'].includes(transaksiSubTab) ? 'antrean' : transaksiSubTab;
   const pendingOrdersCount = state.orders.filter((o) => o.status !== 'Selesai').length;
   const lowStockCount = state.ingredients.filter((i) => getRemainingGram(i) <= i.minGram).length;
   const activeNavMeta = ADMIN_MODULES.find((m) => m.key === activeTab) || ADMIN_MODULES[0];
@@ -459,10 +463,10 @@ export function App() {
       return [
         {
           id: 'antrean',
-          label: 'Antrean Dapur',
+          label: 'Antrean Pesanan',
           icon: ClipboardList,
           badge: pendingOrdersCount,
-          active: activeTab === 'transaksi' && transaksiSubTab === 'antrean',
+          active: activeTab === 'transaksi' && shownTransaksiSubTab === 'antrean',
           onSelect: () => {
             setActiveTab('transaksi');
             setTransaksiSubTab('antrean');
@@ -972,7 +976,7 @@ export function App() {
               state={state}
               role={activeRole}
               actorName={activeActorName}
-              activeSubTab={transaksiSubTab}
+              activeSubTab={shownTransaksiSubTab}
               onChangeSubTab={setTransaksiSubTab}
               onUpdateOrderStatus={(id, st) =>
                 store.updateOrderStatus(id, st, activeActorName, activeRole)
