@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkStateIntegrity, revMatches, stateRev } from '../server/stateRules.js';
+import { checkRoleChange, checkStateIntegrity, revMatches, stateRev } from '../server/stateRules.js';
 
 const base = () => ({
   orders: [{ id: 'ORD-1', paymentStatus: 'PAID', items: [{ menuId: 'm1' }], total: 1000 }],
@@ -57,4 +57,45 @@ test('username berbeda atau kosong tidak dianggap ganda', () => {
     { id: 'e4' },
   ];
   assert.deepEqual(checkStateIntegrity(s), []);
+});
+
+// Open bill 2 porsi m1 (resep 13 g kopi per porsi).
+const openBill = () => ({
+  ...base(),
+  orders: [{ id: 'ORD-9', paymentStatus: 'UNPAID', items: [{ menuId: 'm1', qty: 2 }], total: 2000 }],
+  menus: [{ id: 'm1', soldCount: 10, recipe: [{ ingId: 'kopi', gram: 13 }] }],
+  ingredients: [{ id: 'kopi', usedGram: 100 }],
+  etalase: [],
+});
+const after = (soldCount, usedGram, orders) => {
+  const s = openBill();
+  s.menus[0].soldCount = soldCount;
+  s.ingredients[0].usedGram = usedGram;
+  if (orders) s.orders = orders;
+  return s;
+};
+
+test('kasir boleh membatalkan open bill (hitungan stok turun sebesar pesanan)', () => {
+  assert.deepEqual(checkRoleChange('KASIR', openBill(), after(8, 74, [])), []);
+});
+
+test('kasir boleh mengurangi 1 porsi di open bill', () => {
+  const orders = [{ id: 'ORD-9', paymentStatus: 'UNPAID', items: [{ menuId: 'm1', qty: 1 }], total: 1000 }];
+  assert.deepEqual(checkRoleChange('KASIR', openBill(), after(9, 87, orders)), []);
+});
+
+test('kasir tidak boleh menurunkan stok tanpa pembatalan', () => {
+  assert.ok(checkRoleChange('KASIR', openBill(), after(8, 74)).length > 0);
+});
+
+test('kasir tidak boleh menurunkan stok lebih dari isi pesanan yang dibatalkan', () => {
+  const errs = checkRoleChange('KASIR', openBill(), after(7, 50, []));
+  assert.ok(errs.some((e) => e.includes('soldCount')), errs.join('|'));
+  assert.ok(errs.some((e) => e.includes('usedGram')), errs.join('|'));
+});
+
+test('pesanan lunas yang dihapus tidak memberi jatah pengurangan stok', () => {
+  const current = openBill();
+  current.orders[0].paymentStatus = 'PAID';
+  assert.ok(checkRoleChange('KASIR', current, after(8, 74, [])).length > 0);
 });

@@ -96,7 +96,41 @@ const COUNTER_FIELDS = {
   promos: ['usageCount', 'totalDiscountGiven'],
 };
 
-function checkCounterOnly(k, fields, current, next, bad) {
+/**
+ * Jatah penurunan penghitung akibat open bill yang dibatalkan atau dikurangi: porsi terjual per menu
+ * dan gram bahan per resep. Hanya pesanan yang belum lunas yang memberi jatah.
+ */
+function returnedByOpenBills(current, next) {
+  const soldCount = new Map();
+  const usedGram = new Map();
+  const add = (map, key, n) => map.set(key, (map.get(key) || 0) + n);
+  const qtyByMenu = (order) => {
+    const out = new Map();
+    for (const it of order?.items || []) add(out, it.menuId, it.qty);
+    return out;
+  };
+  const nextOrders = byId(next.orders);
+  const menus = byId(current.menus);
+  const inEtalase = new Set((current.etalase || []).map((e) => e.menuId));
+  for (const order of current.orders || []) {
+    if (order.paymentStatus !== 'UNPAID') continue;
+    const after = nextOrders.get(order.id);
+    if (after && after.paymentStatus !== 'UNPAID') continue;
+    const kept = qtyByMenu(after);
+    for (const [menuId, qty] of qtyByMenu(order)) {
+      const removed = qty - (kept.get(menuId) || 0);
+      if (removed <= 0) continue;
+      add(soldCount, menuId, removed);
+      const menu = menus.get(menuId);
+      // Menu etalase sudah memotong bahan saat dimasak, jadi pembatalan tidak mengembalikan bahan.
+      if (!menu || (menu.stockMode === 'ETALASE_BATCH' && inEtalase.has(menuId))) continue;
+      for (const r of menu.recipe || []) add(usedGram, r.ingId, r.gram * removed);
+    }
+  }
+  return { soldCount, usedGram };
+}
+
+function checkCounterOnly(k, fields, current, next, bad, allowedDrop = {}) {
   const idKey = k === 'promos' ? 'code' : 'id';
   const cur = byId(current[k], idKey);
   const nxt = next[k] || [];
@@ -109,7 +143,12 @@ function checkCounterOnly(k, fields, current, next, bad) {
     }
     const field = onlyFieldsDiffer(old, n, fields);
     if (field) bad.push(`${k}: ${n.id || n.code}.${field} tidak boleh diubah`);
-    for (const f of fields) if (typeof old[f] === 'number' && n[f] < old[f]) bad.push(`${k}: ${f} tidak boleh turun`);
+    for (const f of fields) {
+      // Toleransi 0,01 untuk pembulatan gram di sisi browser.
+      if (typeof old[f] === 'number' && old[f] - n[f] > (allowedDrop[f]?.get(n[idKey]) || 0) + 0.01) {
+        bad.push(`${k}: ${f} tidak boleh turun`);
+      }
+    }
   }
 }
 
@@ -195,9 +234,11 @@ const FULL_ACCESS = {
 export function checkRoleChange(role, current, next) {
   if (role === 'PEMILIK') return [];
   const bad = [];
+  // Hanya Kasir (selain Pemilik) yang mengelola open bill, jadi hanya Kasir yang mendapat jatah ini.
+  const allowedDrop = role === 'KASIR' ? returnedByOpenBills(current, next) : {};
   for (const [k, roles] of Object.entries(FULL_ACCESS)) {
     if (roles.includes(role) || same(current[k], next[k])) continue;
-    if (COUNTER_FIELDS[k]) checkCounterOnly(k, COUNTER_FIELDS[k], current, next, bad);
+    if (COUNTER_FIELDS[k]) checkCounterOnly(k, COUNTER_FIELDS[k], current, next, bad, allowedDrop);
     else bad.push(`"${k}" hanya boleh diubah oleh Pemilik${roles.length ? ' atau ' + roles.join('/') : ''}`);
   }
   // Jurnal keuangan lama hanya boleh diubah/dihapus Pemilik; staf lain hanya menambah catatan baru.
