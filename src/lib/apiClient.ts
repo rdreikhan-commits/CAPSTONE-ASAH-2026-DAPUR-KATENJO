@@ -97,10 +97,13 @@ apiClient.interceptors.response.use(
   (err) => {
     // Token ditolak server (kedaluwarsa / akun dinonaktifkan): paksa masuk ulang.
     const url = String(err?.config?.url || '');
+    // Server mewajibkan ganti PIN bawaan dulu: kembali ke halaman login (di sana PIN bisa diganti).
+    const mustChangePin = err?.response?.status === 403 && err?.response?.data?.code === 'PIN_CHANGE_REQUIRED';
     if (
-      err?.response?.status === 401 &&
+      (err?.response?.status === 401 || mustChangePin) &&
       getAuthToken() &&
       !url.includes('/auth/login') &&
+      !url.includes('/auth/pin') &&
       !url.includes('/customers/login')
     ) {
       setAuthToken(null);
@@ -110,13 +113,35 @@ apiClient.interceptors.response.use(
   }
 );
 
-export async function loginStaff(username: string, pin: string): Promise<Employee> {
-  const res = await apiClient.post<{ ok: boolean; token: string; employee: Employee }>('/api/v1/auth/login', {
-    username,
-    pin,
-  });
-  setAuthToken(res.data.token);
-  return res.data.employee;
+export interface StaffLoginResult {
+  employee: Employee;
+  /** PIN yang dipakai masih PIN bawaan dari data awal. */
+  mustChangePin: boolean;
+  /** Server (instalasi sungguhan) mewajibkan PIN bawaan diganti sebelum aplikasi bisa dipakai. */
+  pinChangeRequired: boolean;
+  /**
+   * Bila ganti PIN wajib: token sementara yang hanya berlaku untuk mengganti PIN. Token ini sengaja
+   * tidak dipasang sebagai sesi aktif, supaya pengambilan data rutin tidak ditolak server.
+   */
+  pinChangeToken: string | null;
+}
+
+export async function loginStaff(username: string, pin: string): Promise<StaffLoginResult> {
+  const res = await apiClient.post<{
+    ok: boolean;
+    token: string;
+    employee: Employee;
+    mustChangePin?: boolean;
+    pinChangeRequired?: boolean;
+  }>('/api/v1/auth/login', { username, pin });
+  const pinChangeRequired = Boolean(res.data.pinChangeRequired);
+  if (!pinChangeRequired) setAuthToken(res.data.token);
+  return {
+    employee: res.data.employee,
+    mustChangePin: Boolean(res.data.mustChangePin),
+    pinChangeRequired,
+    pinChangeToken: pinChangeRequired ? res.data.token : null,
+  };
 }
 
 /** Login pelanggan diperiksa di server (PIN tidak pernah dikirim ke browser). */
@@ -129,12 +154,22 @@ export async function loginCustomer(identifier: string, pin: string): Promise<{ 
   return res.data.customer;
 }
 
+/** Keluar: token dihapus di browser dan dicabut di server (bila server tak terjangkau, cukup dihapus). */
 export function logoutCustomer(): void {
+  const token = getCustomerToken();
   setCustomerToken(null);
+  if (token) void apiClient.post('/api/v1/customers/logout', {}, { headers: { 'x-customer-token': token } }).catch(() => {});
+}
+
+/** Cabut satu token staf di server (tanpa menunggu; gagal jaringan diabaikan). */
+export function revokeStaffToken(token: string | null): void {
+  if (token) void apiClient.post('/api/v1/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
 }
 
 export function logoutStaff(): void {
+  const token = getAuthToken();
   setAuthToken(null);
+  revokeStaffToken(token);
 }
 
 /** Cek PIN pegawai di server (absensi). Mengembalikan true bila cocok. */
@@ -148,8 +183,20 @@ export async function verifyStaffPin(employeeId: string, pin: string): Promise<b
   }
 }
 
-export async function setStaffPin(employeeId: string, newPin: string, currentPin?: string): Promise<void> {
-  await apiClient.put('/api/v1/auth/pin', { employeeId, newPin, currentPin });
+export async function setStaffPin(
+  employeeId: string,
+  newPin: string,
+  currentPin?: string,
+  /** Token sementara dari login dengan PIN bawaan (lihat pinChangeToken). */
+  authToken?: string
+): Promise<void> {
+  const res = await apiClient.put<{ ok: boolean; token?: string }>(
+    '/api/v1/auth/pin',
+    { employeeId, newPin, currentPin },
+    authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : undefined
+  );
+  // Ganti PIN sendiri: sesi lama dicabut server, jadi pakai token baru yang dikirim balik.
+  if (res.data.token) setAuthToken(res.data.token);
 }
 
 export function extractApiError(err: unknown, fallback = 'Terjadi kesalahan jaringan.'): string {

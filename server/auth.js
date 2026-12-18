@@ -38,6 +38,8 @@ const JWT_HEADER = { alg: 'HS256', typ: 'JWT' };
 
 export function signToken(payload, secret, now = Date.now()) {
   const claims = {
+    // jti = nomor unik token, supaya satu token bisa dicabut (logout) tanpa memengaruhi token lain.
+    jti: randomBytes(12).toString('base64url'),
     ...payload,
     iat: Math.floor(now / 1000),
     exp: Math.floor((now + TOKEN_TTL_MS) / 1000),

@@ -99,6 +99,26 @@ const AUTH_SECRET = process.env.AUTH_SECRET || randomBytes(32).toString('hex');
 if (!process.env.AUTH_SECRET) {
   console.warn('[auth] AUTH_SECRET belum diatur: sesi login hilang setiap server dimulai ulang. Atur di .env / Vercel.');
 }
+// PIN bawaan dari data awal (README memuatnya untuk akun demo). Login dengan PIN ini ditandai, dan
+// bila REQUIRE_PIN_CHANGE=1 (instalasi sungguhan, lihat deploy/install.sh) staf wajib menggantinya dulu.
+const REQUIRE_PIN_CHANGE = ['1', 'true', 'yes'].includes(String(process.env.REQUIRE_PIN_CHANGE || '').toLowerCase());
+const SEED_STAFF_PINS = new Map();
+function rememberSeedPins(employees) {
+  for (const e of employees || []) {
+    if (!e?.id || !e.pin) continue;
+    if (!SEED_STAFF_PINS.has(e.id)) SEED_STAFF_PINS.set(e.id, new Set());
+    SEED_STAFF_PINS.get(e.id).add(String(e.pin));
+  }
+}
+rememberSeedPins(createInitialState().employees);
+try {
+  rememberSeedPins(JSON.parse(await fs.readFile(SEED_DB_FILE, 'utf-8')).employees);
+} catch {
+  // data/db.json tidak ada: cukup PIN dari defaultState
+}
+const isSeedPin = (employeeId, pin) => Boolean(SEED_STAFF_PINS.get(employeeId)?.has(String(pin)));
+// Rute yang tetap boleh dipakai staf yang masih wajib mengganti PIN bawaan.
+const PIN_CHANGE_ROUTES = new Set(['GET /v1/auth/me', 'PUT /v1/auth/pin', 'POST /v1/auth/logout']);
 const DUMMY_PIN_HASH = hashPin('0000'); // pembanding semu agar waktu respons tidak membocorkan username
 const loginGuard = createLoginGuard();
 
@@ -157,17 +177,43 @@ app.use('/api', async (req, res, next) => {
     const payload = verifyToken(header.replace(/^Bearer\s+/i, ''), AUTH_SECRET);
     const state = payload ? await ensureDb() : null;
     const emp = payload && state.employees.find((e) => e.id === payload.sub);
-    if (!emp || emp.status !== 'Aktif') {
+    const accounts = emp ? await loadAccounts() : null;
+    // Token yang sudah logout atau dibuat sebelum PIN diganti (versi sesi berbeda) tidak berlaku lagi.
+    const revoked = accounts && (isRevoked(accounts, payload) || (payload.sv ?? 0) !== (accounts.staff[emp.id]?.sv ?? 0));
+    if (!emp || emp.status !== 'Aktif' || revoked) {
       return res
         .status(401)
         .json({ ok: false, error: 'Sesi login tidak valid atau sudah berakhir. Silakan masuk lagi.' });
     }
     req.user = { id: emp.id, name: emp.name, role: emp.role };
+    req.tokenPayload = payload;
+    if (REQUIRE_PIN_CHANGE && payload.pc && !PIN_CHANGE_ROUTES.has(`${req.method} ${req.path}`)) {
+      return res.status(403).json({
+        ok: false,
+        code: 'PIN_CHANGE_REQUIRED',
+        error: 'PIN Anda masih PIN bawaan. Ganti PIN dulu sebelum memakai aplikasi.',
+      });
+    }
     next();
   } catch (err) {
     next(err);
   }
 });
+
+/** Token dicabut lewat logout (daftar jti di accounts.json sampai token itu kedaluwarsa). */
+function isRevoked(accounts, payload) {
+  return Boolean(payload?.jti && accounts.revoked?.[payload.jti]);
+}
+async function revokeToken(payload) {
+  if (!payload?.jti) return;
+  const accounts = await loadAccounts();
+  const nowSec = Math.floor(Date.now() / 1000);
+  const kept = {};
+  for (const [jti, exp] of Object.entries(accounts.revoked || {})) if (exp > nowSec) kept[jti] = exp;
+  kept[payload.jti] = payload.exp;
+  accounts.revoked = kept;
+  await saveAccounts(accounts);
+}
 
 // Pipeline Data Science memakai header x-ds-key (DS_INGEST_KEY): boleh membaca data lengkap & kirim prediksi.
 function hasDsKey(req) {
@@ -182,16 +228,17 @@ const CUSTOMER_ROLE = 'PELANGGAN';
 function customerTokenFor(customer) {
   return signToken({ sub: customer.id, role: CUSTOMER_ROLE }, AUTH_SECRET);
 }
-function viewerOf(req, state) {
+function viewerOf(req, state, accounts) {
   const payload = verifyToken(String(req.get('x-customer-token') || ''), AUTH_SECRET);
-  if (!payload || payload.role !== CUSTOMER_ROLE) return null;
+  if (!payload || payload.role !== CUSTOMER_ROLE || isRevoked(accounts, payload)) return null;
   return (state.customers || []).find((c) => c.id === payload.sub) || null;
 }
 /** Siapa yang melihat data: staf/DS (lengkap), pelanggan yang login, atau tamu dengan kode pesanannya. */
-function viewOptions(req, state) {
+async function viewOptions(req, state) {
+  const accounts = req.get('x-customer-token') ? await loadAccounts() : {};
   return {
     isStaff: Boolean(req.user) || hasDsKey(req),
-    viewer: viewerOf(req, state),
+    viewer: viewerOf(req, state, accounts),
     orderRefs: parseOrderRefs(req.get('x-order-refs')),
   };
 }
@@ -217,6 +264,11 @@ const loginRateLimit = createRateLimiter({
   max: 20,
   message: 'Terlalu banyak percobaan masuk. Coba lagi sebentar.',
 });
+
+function staffTokenFor(emp, accounts, defaultPin = false) {
+  const sv = accounts.staff[emp.id]?.sv ?? 0;
+  return signToken({ sub: emp.id, role: emp.role, sv, ...(defaultPin ? { pc: true } : {}) }, AUTH_SECRET);
+}
 
 v1.post('/auth/login', loginRateLimit, validateBody(loginSchema), async (req, res, next) => {
   try {
@@ -250,8 +302,16 @@ v1.post('/auth/login', loginRateLimit, validateBody(loginSchema), async (req, re
         .json({ ok: false, error: `Akun "${emp.name}" sedang berstatus Libur / Nonaktif.` });
     }
     loginGuard.succeed(key);
-    const token = signToken({ sub: emp.id, role: emp.role }, AUTH_SECRET);
-    res.json({ ok: true, token, expiresAt: Date.now() + TOKEN_TTL_MS, employee: emp });
+    const mustChangePin = isSeedPin(emp.id, req.body.pin);
+    const token = staffTokenFor(emp, accounts, mustChangePin);
+    res.json({
+      ok: true,
+      token,
+      expiresAt: Date.now() + TOKEN_TTL_MS,
+      employee: emp,
+      mustChangePin,
+      pinChangeRequired: mustChangePin && REQUIRE_PIN_CHANGE,
+    });
   } catch (err) {
     next(err);
   }
@@ -292,6 +352,13 @@ v1.post('/auth/verify-pin', requireStaff, loginRateLimit, validateBody(verifyPin
 v1.put('/auth/pin', requireStaff, validateBody(pinChangeSchema), async (req, res, next) => {
   try {
     const { employeeId, newPin, currentPin } = req.body;
+    const state = await ensureDb();
+    const target = state.employees.find((e) => e.id === employeeId);
+    // Tanpa ini PIN bisa tersimpan untuk ID yang belum/tidak ada (mis. pegawai baru yang gagal tersimpan).
+    if (!target) return res.status(404).json({ ok: false, error: 'Pegawai tidak ditemukan. Simpan data pegawai dulu.' });
+    if (isSeedPin(employeeId, newPin)) {
+      return res.status(422).json({ ok: false, error: 'PIN baru tidak boleh sama dengan PIN bawaan.' });
+    }
     const accounts = await loadAccounts();
     if (req.user.role !== 'PEMILIK') {
       if (employeeId !== req.user.id) {
@@ -300,8 +367,20 @@ v1.put('/auth/pin', requireStaff, validateBody(pinChangeSchema), async (req, res
       const ok = await verifyPin(currentPin || '', accounts.staff[employeeId]?.pinHash || DUMMY_PIN_HASH);
       if (!ok) return res.status(422).json({ ok: false, error: 'PIN lama salah.' });
     }
-    accounts.staff[employeeId] = { pinHash: hashPin(newPin) };
+    // Versi sesi naik: semua token lama pegawai ini (perangkat lain, PIN lama) tidak berlaku lagi.
+    const sv = (accounts.staff[employeeId]?.sv ?? 0) + 1;
+    accounts.staff[employeeId] = { pinHash: hashPin(newPin), sv };
     await saveAccounts(accounts);
+    // Yang mengganti PIN-nya sendiri langsung mendapat token baru supaya tidak ikut keluar.
+    res.json({ ok: true, ...(employeeId === req.user.id ? { token: staffTokenFor(target, accounts) } : {}) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+v1.post('/auth/logout', requireStaff, async (req, res, next) => {
+  try {
+    await revokeToken(req.tokenPayload);
     res.json({ ok: true });
   } catch (err) {
     next(err);
@@ -329,7 +408,7 @@ v1.get('/state', async (req, res, next) => {
     delete req.headers['if-none-match']; // jangan pernah jawab 304 dari salinan pengunjung lain
     res.set('Vary', 'Authorization, x-customer-token, x-order-refs, x-ds-key');
     res.set('ETag', `"${stateRev(state)}"`);
-    res.json(publicState(state, viewOptions(req, state)));
+    res.json(publicState(state, await viewOptions(req, state)));
   } catch (err) {
     next(err);
   }
@@ -350,7 +429,7 @@ function putStateHandler(req, res, next) {
   }
   const run = withStateLock(async () => {
     const current = await ensureDb();
-    const view = viewOptions(req, current);
+    const view = await viewOptions(req, current);
     // Browser publik hanya menerima sebagian data; sambung kembali bagian yang disembunyikan,
     // isi ulang kolom tersembunyi, lalu pisahkan PIN pelanggan.
     const submitted = stripEmployeePins(req.body);
@@ -433,6 +512,17 @@ v1.post('/customers/login', loginRateLimit, validateBody(customerLoginSchema), a
     loginGuard.succeed(key);
     const { pin: _pin, phoneNormalized: _phone, ...customer } = found;
     res.json({ ok: true, token: customerTokenFor(found), expiresAt: Date.now() + TOKEN_TTL_MS, customer });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Logout pelanggan: token pelanggan dicabut di server (token yang rusak/kedaluwarsa cukup diabaikan).
+v1.post('/customers/logout', async (req, res, next) => {
+  try {
+    const payload = verifyToken(String(req.get('x-customer-token') || ''), AUTH_SECRET);
+    if (payload?.role === CUSTOMER_ROLE) await revokeToken(payload);
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }

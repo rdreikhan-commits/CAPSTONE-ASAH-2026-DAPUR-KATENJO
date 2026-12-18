@@ -193,6 +193,14 @@ export function useKatendjoStore() {
     [flushPending]
   );
 
+  // Tunggu sampai semua perubahan lokal selesai dikirim ke server (berhasil atau gagal), maks. ~30 detik.
+  const waitForSync = useCallback(async () => {
+    for (let i = 0; i < 100; i += 1) {
+      if (!flushing.current && pendingOps.current.length === 0) return;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+  }, []);
+
   // Muat ulang dari server sekarang juga (mis. tepat setelah staf login: data publik yang sedang
   // dipegang browser belum memuat laporan, pesanan, dan jurnal lengkap).
   const reloadFromServer = useCallback(async () => {
@@ -1895,19 +1903,29 @@ export function useKatendjoStore() {
     (emp: Omit<Employee, 'id'>) => {
       // PIN tidak masuk ke state; dikirim terpisah ke server dan disimpan sebagai hash.
       const { pin, ...rest } = emp;
-      let newId = '';
-      commit((prev) => {
-        newId = `emp_${prev.employees.length + 1}`;
-        return { ...prev, employees: [...prev.employees, { ...rest, id: newId }] };
-      });
+      // ID unik dibuat sekali di luar updater. Dulu ID = jumlah pegawai + 1 dihitung di dalam updater,
+      // sehingga saat penyimpanan diulang (bentrok 409) ID bisa berubah atau sama dengan pegawai yang
+      // baru ditambahkan perangkat lain, dan PIN terpasang ke akun yang salah.
+      const newId = `emp_${crypto.randomUUID().slice(0, 8)}`;
+      commit((prev) =>
+        prev.employees.some((e) => e.id === newId)
+          ? prev
+          : { ...prev, employees: [...prev.employees, { ...rest, id: newId }] }
+      );
       if (pin) {
-        void setStaffPin(newId, pin).catch((err) =>
-          showToast(extractApiError(err, 'PIN pegawai baru belum tersimpan di server.'), 'error')
-        );
+        // PIN baru dikirim setelah data pegawainya benar-benar tersimpan di server.
+        void (async () => {
+          await waitForSync();
+          if (!stateRef.current.employees.some((e) => e.id === newId)) {
+            showToast('Data pegawai baru belum tersimpan, jadi PIN belum dipasang. Silakan ulangi.', 'error');
+            return;
+          }
+          await setStaffPin(newId, pin);
+        })().catch((err) => showToast(extractApiError(err, 'PIN pegawai baru belum tersimpan di server.'), 'error'));
       }
       showToast(`Staf "${emp.name}" (${emp.roleLabel}) berhasil ditambahkan.`);
     },
-    [commit, showToast]
+    [commit, showToast, waitForSync]
   );
 
   const toggleEmployeeStatus = useCallback(
