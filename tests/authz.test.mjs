@@ -154,6 +154,34 @@ test('Kasir boleh mengubah data pelanggan tetapi PIN pelanggan lama hanya oleh P
   assert.equal((await put(ownerPin, v.etag, { token: owner })).status, 200, 'pemilik ganti PIN');
 });
 
+test('Reset PIN pelanggan: hanya Pemilik/Kasir, PIN baru berlaku, login lama keluar', async () => {
+  const me = await register('UJI Lupa PIN');
+  // Satu pesanan supaya bisa dicek apakah token lama masih dikenali.
+  const v = await view({ headers: { 'x-customer-token': me.token } });
+  const { n } = addOrders(v.s, { customer: 'UJI Lupa PIN', customerId: me.id });
+  assert.equal((await put(n, v.etag, { headers: { 'x-customer-token': me.token } })).status, 200);
+  const ownOrders = async (token) =>
+    (await view({ headers: { 'x-customer-token': token } })).s.orders.filter((o) => Array.isArray(o.items)).length;
+  assert.equal(await ownOrders(me.token), 1, 'sebelum reset');
+
+  const reset = (token, id = me.id, newPin = '2468') =>
+    call(`/customers/${id}/pin`, { method: 'PUT', body: { newPin }, token });
+  assert.equal((await reset(null)).status, 401, 'tanpa login');
+  for (const role of ['WAITERS', 'DAPUR']) assert.equal((await reset(await staff(role))).status, 403, role);
+  const kasir = await staff('KASIR');
+  assert.equal((await reset(kasir, me.id, '12a4')).status, 400, 'PIN bukan 4 angka');
+  assert.equal((await reset(kasir, 'cust_tidak_ada')).status, 404, 'pelanggan tidak ada');
+  assert.equal((await reset(kasir)).status, 200, 'kasir reset');
+
+  assert.equal(await ownOrders(me.token), 0, 'token lama tidak berlaku lagi');
+  const login = (pin) => call('/customers/login', { method: 'POST', body: { identifier: 'UJI Lupa PIN', pin } });
+  assert.equal((await login('1357')).status, 401, 'PIN lama ditolak');
+  const ok = await login('2468');
+  assert.equal(ok.status, 200, 'PIN baru diterima');
+  assert.equal(await ownOrders((await ok.json()).token), 1, 'login baru melihat pesanannya');
+  assert.equal((await reset(await staff('PEMILIK'), me.id, '9753')).status, 200, 'pemilik reset');
+});
+
 // ---------- 2. Kepemilikan pesanan ----------
 test('akun baru dengan nama sama tidak melihat pesanan orang lain', async () => {
   const victimOrder = db.orders.find((o) => o.customer && Array.isArray(o.items));

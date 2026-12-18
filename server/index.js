@@ -39,6 +39,7 @@ import {
   aiPromptSchema,
   customerChatSchema,
   customerLoginSchema,
+  customerPinResetSchema,
   dsPredictionSchema,
   expenseClassifySchema,
   financeNarrativeSchema,
@@ -250,12 +251,15 @@ function hasDsKey(req) {
 
 // Pelanggan yang login membawa token sendiri (x-customer-token), terpisah dari token staf.
 const CUSTOMER_ROLE = 'PELANGGAN';
-function customerTokenFor(customer) {
-  return signToken({ sub: customer.id, role: CUSTOMER_ROLE }, AUTH_SECRET);
+// Versi sesi pelanggan (sv) naik setiap PIN direset, jadi login lama di perangkat lain ikut keluar.
+function customerTokenFor(customer, accounts = {}) {
+  const sv = accounts.customers?.[customer.id]?.sv ?? 0;
+  return signToken({ sub: customer.id, role: CUSTOMER_ROLE, sv }, AUTH_SECRET);
 }
 function viewerOf(req, state, accounts) {
   const payload = verifyToken(String(req.get('x-customer-token') || ''), AUTH_SECRET);
   if (!payload || payload.role !== CUSTOMER_ROLE || isRevoked(accounts, payload)) return null;
+  if ((payload.sv ?? 0) !== (accounts.customers?.[payload.sub]?.sv ?? 0)) return null;
   return (state.customers || []).find((c) => c.id === payload.sub) || null;
 }
 /** Siapa yang melihat data: staf/DS (lengkap), pelanggan yang login, atau tamu dengan kode pesanannya. */
@@ -522,7 +526,10 @@ function putStateHandler(req, res, next) {
     if (pins.size > 0) {
       const accounts = await loadAccounts();
       accounts.customers ||= {};
-      for (const [id, pin] of pins) accounts.customers[id] = { pinHash: hashPin(pin) };
+      for (const [id, pin] of pins) {
+        const old = accounts.customers[id];
+        accounts.customers[id] = { pinHash: hashPin(pin), sv: old ? (old.sv ?? 0) + 1 : 0 };
+      }
       await saveAccounts(accounts);
     }
     await saveDb(nextState);
@@ -562,7 +569,7 @@ v1.post('/customers/login', loginRateLimit, validateBody(customerLoginSchema), a
     }
     loginGuard.succeed(key);
     const { pin: _pin, phoneNormalized: _phone, ...customer } = found;
-    res.json({ ok: true, token: customerTokenFor(found), expiresAt: Date.now() + TOKEN_TTL_MS, customer });
+    res.json({ ok: true, token: customerTokenFor(found, accounts), expiresAt: Date.now() + TOKEN_TTL_MS, customer });
   } catch (err) {
     next(err);
   }
@@ -573,6 +580,28 @@ v1.post('/customers/logout', async (req, res, next) => {
   try {
     const payload = verifyToken(String(req.get('x-customer-token') || ''), AUTH_SECRET);
     if (payload?.role === CUSTOMER_ROLE) await revokeToken(payload);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Reset PIN pelanggan yang lupa PIN, dilakukan di kasir setelah identitas pelanggan dicek langsung.
+// Peran yang boleh: lihat CUSTOMER_PIN_RESET_ROLES (sama dengan yang bisa membuka halaman Pelanggan).
+const CUSTOMER_PIN_RESET_ROLES = ['PEMILIK', 'KASIR'];
+v1.put('/customers/:id/pin', requireStaff, validateBody(customerPinResetSchema), async (req, res, next) => {
+  try {
+    if (!CUSTOMER_PIN_RESET_ROLES.includes(req.user.role)) {
+      return res.status(403).json({ ok: false, error: 'Peran Anda tidak boleh mereset PIN pelanggan.' });
+    }
+    const state = await ensureDb();
+    const customer = (state.customers || []).find((c) => c.id === req.params.id);
+    if (!customer) return res.status(404).json({ ok: false, error: 'Pelanggan tidak ditemukan.' });
+    const accounts = await loadAccounts();
+    accounts.customers ||= {};
+    const sv = (accounts.customers[customer.id]?.sv ?? 0) + 1;
+    accounts.customers[customer.id] = { pinHash: hashPin(req.body.newPin), sv };
+    await saveAccounts(accounts);
     res.json({ ok: true });
   } catch (err) {
     next(err);

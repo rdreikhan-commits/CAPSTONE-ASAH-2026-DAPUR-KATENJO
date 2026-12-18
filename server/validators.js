@@ -161,3 +161,10 @@ export const pinChangeSchema = Joi.object({
     .messages({ 'string.pattern.base': 'PIN harus tepat 4 angka.' }),
   currentPin: Joi.string().max(32).allow('').optional(),
 });
+
+export const customerPinResetSchema = Joi.object({
+  newPin: Joi.string()
+    .pattern(/^\d{4}$/)
+    .required()
+    .messages({ 'string.pattern.base': 'PIN harus tepat 4 angka.' }),
+});
