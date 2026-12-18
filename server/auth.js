@@ -1,4 +1,4 @@
-// Autentikasi staf: PIN di-hash (scrypt + salt per akun) dan sesi berupa token bertanda tangan HMAC.
+// Autentikasi staf: PIN di-hash (scrypt + salt per akun) dan sesi berupa JWT HS256 (header.payload.signature), ditandatangani dengan AUTH_SECRET.
 // Tanpa dependensi tambahan (hanya node:crypto).
 import { createHmac, randomBytes, scrypt, scryptSync, timingSafeEqual } from 'node:crypto';
 
@@ -34,29 +34,38 @@ export function verifyPin(pin, stored) {
 }
 
 const b64 = (buf) => Buffer.from(buf).toString('base64url');
+const JWT_HEADER = { alg: 'HS256', typ: 'JWT' };
 
 export function signToken(payload, secret, now = Date.now()) {
-  const body = b64(JSON.stringify({ ...payload, exp: now + TOKEN_TTL_MS }));
-  const sig = createHmac('sha256', secret).update(body).digest('base64url');
-  return `${body}.${sig}`;
+  const claims = {
+    ...payload,
+    iat: Math.floor(now / 1000),
+    exp: Math.floor((now + TOKEN_TTL_MS) / 1000),
+  };
+  const signingInput = `${b64(JSON.stringify(JWT_HEADER))}.${b64(JSON.stringify(claims))}`;
+  const sig = createHmac('sha256', secret).update(signingInput).digest('base64url');
+  return `${signingInput}.${sig}`;
 }
 
-/** Mengembalikan payload bila tanda tangan sah dan belum kedaluwarsa, selain itu null. */
+/**
+ * Memeriksa JWT HS256. Mengembalikan payload bila tanda tangan sah dan belum kedaluwarsa, selain itu null.
+ * Algoritma dikunci ke HS256: header lain (termasuk "none") ditolak.
+ */
 export function verifyToken(token, secret, now = Date.now()) {
   if (typeof token !== 'string') return null;
-  const [body, sig, extra] = token.split('.');
-  if (!body || !sig || extra !== undefined) return null;
-  const expected = createHmac('sha256', secret).update(body).digest();
-  let given;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [head, body, sig] = parts;
+  if (!head || !body || !sig) return null;
   try {
-    given = Buffer.from(sig, 'base64url');
-  } catch {
-    return null;
-  }
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
-  try {
+    const header = JSON.parse(Buffer.from(head, 'base64url').toString('utf8'));
+    if (!header || header.alg !== JWT_HEADER.alg || header.typ !== JWT_HEADER.typ) return null;
+    const expected = createHmac('sha256', secret).update(`${head}.${body}`).digest();
+    const given = Buffer.from(sig, 'base64url');
+    if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-    if (!payload || typeof payload.exp !== 'number' || payload.exp <= now) return null;
+    // exp dalam detik (standar JWT); `now` dalam milidetik.
+    if (!payload || typeof payload.exp !== 'number' || payload.exp * 1000 <= now) return null;
     return payload;
   } catch {
     return null;
