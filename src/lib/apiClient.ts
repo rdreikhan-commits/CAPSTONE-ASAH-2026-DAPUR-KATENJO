@@ -33,9 +33,62 @@ export function setAuthToken(token: string | null): void {
   }
 }
 
+// ---- Sesi pelanggan: token pelanggan (terpisah dari token staf) & kode pesanan tamu ----
+// Server hanya mengirim detail akun & pesanan milik pengunjung ini; milik orang lain hanya nomornya.
+const CUSTOMER_TOKEN_KEY = 'dapoer_katendjo_customer_token_v1';
+const ORDER_REFS_KEY = 'dapoer_katendjo_order_refs_v1';
+const MAX_ORDER_REFS = 30;
+/** Dipicu setelah login/keluar pelanggan supaya data dimuat ulang sesuai akun. */
+export const STATE_REFRESH_EVENT = 'katendjo:state-refresh';
+
+export function getCustomerToken(): string | null {
+  try {
+    return localStorage.getItem(CUSTOMER_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setCustomerToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(CUSTOMER_TOKEN_KEY, token);
+    else localStorage.removeItem(CUSTOMER_TOKEN_KEY);
+  } catch {
+    // abaikan galat penyimpanan
+  }
+  window.dispatchEvent(new Event(STATE_REFRESH_EVENT));
+}
+
+function getOrderRefs(): string[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ORDER_REFS_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter((r) => typeof r === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Kode acak untuk pesanan tamu baru; disimpan di browser ini agar status pesanannya bisa dilihat. */
+export function newOrderRef(): string {
+  const ref =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+  try {
+    localStorage.setItem(ORDER_REFS_KEY, JSON.stringify([ref, ...getOrderRefs()].slice(0, MAX_ORDER_REFS)));
+  } catch {
+    // abaikan galat penyimpanan
+  }
+  return ref;
+}
+
 apiClient.interceptors.request.use((config) => {
   const token = getAuthToken();
   if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  const customerToken = getCustomerToken();
+  if (customerToken) config.headers.set('x-customer-token', customerToken);
+  const refs = getOrderRefs();
+  if (refs.length > 0) config.headers.set('x-order-refs', refs.join(','));
   return config;
 });
 
@@ -68,11 +121,16 @@ export async function loginStaff(username: string, pin: string): Promise<Employe
 
 /** Login pelanggan diperiksa di server (PIN tidak pernah dikirim ke browser). */
 export async function loginCustomer(identifier: string, pin: string): Promise<{ id: string; name: string }> {
-  const res = await apiClient.post<{ ok: boolean; customer: { id: string; name: string } }>(
+  const res = await apiClient.post<{ ok: boolean; token: string; customer: { id: string; name: string } }>(
     '/api/v1/customers/login',
     { identifier, pin }
   );
+  setCustomerToken(res.data.token);
   return res.data.customer;
+}
+
+export function logoutCustomer(): void {
+  setCustomerToken(null);
 }
 
 export function logoutStaff(): void {
@@ -134,10 +192,14 @@ export async function fetchAppState(): Promise<AppState> {
 
 export async function saveAppState(nextState: AppState): Promise<void> {
   try {
-    const res = await apiClient.put<{ ok: boolean; rev?: string }>('/api/v1/state', nextState, {
-      headers: knownStateRev ? { 'If-Match': `"${knownStateRev}"` } : undefined,
-    });
+    const res = await apiClient.put<{ ok: boolean; rev?: string; customerToken?: string }>(
+      '/api/v1/state',
+      nextState,
+      { headers: knownStateRev ? { 'If-Match': `"${knownStateRev}"` } : undefined }
+    );
     knownStateRev = res.data?.rev ?? revFromHeaders(res.headers) ?? knownStateRev;
+    // Akun yang baru didaftarkan langsung masuk: server mengirim token pelanggannya.
+    if (res.data?.customerToken) setCustomerToken(res.data.customerToken);
   } catch (err) {
     if (axios.isAxiosError(err) && err.response?.status === 409 && err.response.data?.state) {
       knownStateRev = err.response.data.rev ?? revFromHeaders(err.response.headers) ?? null;

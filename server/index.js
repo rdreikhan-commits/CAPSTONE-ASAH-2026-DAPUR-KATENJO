@@ -30,6 +30,8 @@ import {
   checkCustomerIntegrity,
   extractCustomerPins,
   findCustomerCandidates,
+  mergePublicSubmission,
+  parseOrderRefs,
   publicState,
   restoreHiddenFields,
 } from './publicGuard.js';
@@ -167,6 +169,33 @@ app.use('/api', async (req, res, next) => {
   }
 });
 
+// Pipeline Data Science memakai header x-ds-key (DS_INGEST_KEY): boleh membaca data lengkap & kirim prediksi.
+function hasDsKey(req) {
+  const expected = process.env.DS_INGEST_KEY || '';
+  const a = Buffer.from(String(req.get('x-ds-key') || ''));
+  const b = Buffer.from(expected);
+  return Boolean(expected) && a.length === b.length && timingSafeEqual(a, b);
+}
+
+// Pelanggan yang login membawa token sendiri (x-customer-token), terpisah dari token staf.
+const CUSTOMER_ROLE = 'PELANGGAN';
+function customerTokenFor(customer) {
+  return signToken({ sub: customer.id, role: CUSTOMER_ROLE }, AUTH_SECRET);
+}
+function viewerOf(req, state) {
+  const payload = verifyToken(String(req.get('x-customer-token') || ''), AUTH_SECRET);
+  if (!payload || payload.role !== CUSTOMER_ROLE) return null;
+  return (state.customers || []).find((c) => c.id === payload.sub) || null;
+}
+/** Siapa yang melihat data: staf/DS (lengkap), pelanggan yang login, atau tamu dengan kode pesanannya. */
+function viewOptions(req, state) {
+  return {
+    isStaff: Boolean(req.user) || hasDsKey(req),
+    viewer: viewerOf(req, state),
+    orderRefs: parseOrderRefs(req.get('x-order-refs')),
+  };
+}
+
 function requireStaff(req, res, next) {
   if (!req.user) return res.status(401).json({ ok: false, error: 'Perlu login staf.' });
   next();
@@ -294,8 +323,13 @@ v1.get('/health', (_req, res) => {
 v1.get('/state', async (req, res, next) => {
   try {
     const state = await ensureDb();
+    // Isi jawaban berbeda per pengunjung (publik, pelanggan, staf) tetapi versinya (ETag) sama, jadi
+    // browser tidak boleh menyimpan/memakai ulang jawaban ini (tanpa ini staf bisa menerima salinan publik).
+    res.set('Cache-Control', 'no-store');
+    delete req.headers['if-none-match']; // jangan pernah jawab 304 dari salinan pengunjung lain
+    res.set('Vary', 'Authorization, x-customer-token, x-order-refs, x-ds-key');
     res.set('ETag', `"${stateRev(state)}"`);
-    res.json(publicState(state, Boolean(req.user)));
+    res.json(publicState(state, viewOptions(req, state)));
   } catch (err) {
     next(err);
   }
@@ -316,8 +350,12 @@ function putStateHandler(req, res, next) {
   }
   const run = withStateLock(async () => {
     const current = await ensureDb();
-    // Browser tidak menerima kolom tersembunyi; isi ulang dari server lalu pisahkan PIN pelanggan.
-    const restored = restoreHiddenFields(current, stripEmployeePins(req.body));
+    const view = viewOptions(req, current);
+    // Browser publik hanya menerima sebagian data; sambung kembali bagian yang disembunyikan,
+    // isi ulang kolom tersembunyi, lalu pisahkan PIN pelanggan.
+    const submitted = stripEmployeePins(req.body);
+    const merged = req.user ? submitted : mergePublicSubmission(current, submitted, { ...view, isStaff: false });
+    const restored = restoreHiddenFields(current, merged);
     const { state: nextState, pins } = extractCustomerPins(restored);
     const problems = [...checkStateIntegrity(nextState), ...checkCustomerIntegrity(nextState, pins)];
     if (problems.length > 0) {
@@ -332,13 +370,16 @@ function putStateHandler(req, res, next) {
         ok: false,
         error: 'Data sudah diubah dari perangkat lain.',
         rev: currentRev,
-        state: publicState(current, Boolean(req.user)),
+        state: publicState(current, view),
       });
     }
     // Pengunjung hanya boleh lewat alur pelanggan; staf dibatasi menurut perannya.
     const violations = req.user
       ? checkRoleChange(req.user.role, current, nextState)
-      : [...checkAnonymousChange(current, nextState), ...checkAnonymousValues(current, nextState, pins)].slice(0, 10);
+      : [
+          ...checkAnonymousChange(current, nextState),
+          ...checkAnonymousValues(current, nextState, pins, view.viewer?.id ?? null),
+        ].slice(0, 10);
     if (violations.length > 0) {
       return res.status(403).json({
         ok: false,
@@ -357,7 +398,10 @@ function putStateHandler(req, res, next) {
     await saveDb(nextState);
     const rev = stateRev(nextState);
     res.set('ETag', `"${rev}"`);
-    return res.json({ ok: true, rev });
+    // Akun yang baru didaftarkan dari halaman pelanggan langsung mendapat token pelanggannya.
+    const known = new Set((current.customers || []).map((c) => c.id));
+    const registered = req.user ? null : nextState.customers.find((c) => !known.has(c.id) && pins.has(c.id));
+    return res.json({ ok: true, rev, ...(registered ? { customerToken: customerTokenFor(registered) } : {}) });
   });
   run.catch(next);
 }
@@ -387,7 +431,8 @@ v1.post('/customers/login', loginRateLimit, validateBody(customerLoginSchema), a
       return res.status(401).json({ ok: false, error: 'Akun tidak ditemukan atau PIN salah.' });
     }
     loginGuard.succeed(key);
-    res.json({ ok: true, customer: publicState({ customers: [found] }, false).customers[0] });
+    const { pin: _pin, phoneNormalized: _phone, ...customer } = found;
+    res.json({ ok: true, token: customerTokenFor(found), expiresAt: Date.now() + TOKEN_TTL_MS, customer });
   } catch (err) {
     next(err);
   }
@@ -404,7 +449,7 @@ v1.get('/menus', async (_req, res, next) => {
   }
 });
 
-v1.get('/orders', async (_req, res, next) => {
+v1.get('/orders', requireStaff, async (_req, res, next) => {
   try {
     const state = await ensureDb();
     res.json({ ok: true, count: state.orders.length, data: state.orders });
@@ -553,12 +598,7 @@ v1.get('/analytics/predictions', async (_req, res, next) => {
 
 // Pipeline Data Science mengirim dengan header x-ds-key (DS_INGEST_KEY); staf yang login juga boleh.
 function requireStaffOrDsKey(req, res, next) {
-  if (req.user) return next();
-  const expected = process.env.DS_INGEST_KEY || '';
-  const given = String(req.get('x-ds-key') || '');
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  if (expected && a.length === b.length && timingSafeEqual(a, b)) return next();
+  if (req.user || hasDsKey(req)) return next();
   return res.status(401).json({ ok: false, error: 'Perlu login staf atau kunci Data Science.' });
 }
 
@@ -620,11 +660,14 @@ app.post('/api/reset', requireOwner, async (_req, res, next) => {
 // Global Error Handler (Keandalan pesan error API & Gen AI)
 app.use((err, _req, res, _next) => {
   const status = err.statusCode || err.status || 500;
-  // Galat 5xx bisa memuat jalur berkas atau detail internal: catat di log server, jangan kirim ke browser.
+  // Galat yang sengaja dilempar dengan kode status (mis. 503 "layanan AI belum diaktifkan") berisi pesan
+  // untuk pengguna. Galat tak terduga (tanpa kode) bisa memuat jalur berkas atau detail internal:
+  // catat di log server dan kirim pesan umum saja.
+  const deliberate = Boolean(err.statusCode || err.status);
   if (status >= 500) console.error('[server]', err);
   res.status(status).json({
     ok: false,
-    error: status >= 500 ? 'Terjadi kesalahan pada server.' : err.message || 'Permintaan tidak valid.',
+    error: deliberate && err.message ? err.message : 'Terjadi kesalahan pada server.',
   });
 });
 

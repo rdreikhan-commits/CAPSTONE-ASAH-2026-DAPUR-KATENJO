@@ -30,7 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatRupiah } from '../lib/accounting';
-import { extractApiError, loginCustomer } from '../lib/apiClient';
+import { extractApiError, getCustomerToken, loginCustomer, logoutCustomer } from '../lib/apiClient';
 import { DEFAULT_TABLES } from '../lib/tables';
 import { MenuRecommendations } from './MenuRecommendations';
 import { CustomerChat } from './CustomerChat';
@@ -159,8 +159,10 @@ export function MobileCustomerApp({
   const [notes, setNotes] = useState('');
   const [privacyConsent, setPrivacyConsent] = useState(true);
 
+  // Server hanya mengirim data lengkap akun yang login (token pelanggan); akun lain tanpa nama.
   const loggedInCustomer = useMemo(
-    () => state.customers.find((c) => c.id === loggedInCustomerId) || null,
+    () =>
+      (getCustomerToken() && state.customers.find((c) => c.id === loggedInCustomerId && c.name)) || null,
     [state.customers, loggedInCustomerId]
   );
 
@@ -1517,6 +1519,7 @@ export function MobileCustomerApp({
                     <button
                       type="button"
                       onClick={() => {
+                        logoutCustomer();
                         setLoggedInCustomerId(null);
                         setPointsToRedeem(0);
                       }}
