@@ -28,17 +28,88 @@ function omit(obj, fields) {
   return out;
 }
 
-/** State yang aman dikirim ke browser. Staf tetap melihat gaji & nomor HP; publik tidak. */
-export function publicState(state, isStaff) {
-  const customers = (state.customers || []).map((c) =>
-    omit(c, isStaff ? ['pin'] : ['pin', ...HIDDEN_FROM_PUBLIC.customers])
-  );
-  if (isStaff) return { ...state, customers };
-  return {
+// Bagian state yang tidak dipakai halaman pelanggan sama sekali: publik menerima daftar kosong / 0.
+const HIDDEN_LISTS = ['fixedAssets', 'purchases', 'suppliers', 'shiftReconciliations', 'attendances', 'reservations', 'aiHistory'];
+const HIDDEN_NUMBERS = ['salesReturn', 'otherTaxExpense', 'baseInitialCash', 'baseOwnerCapitalOffset'];
+// Log hanya ditambah oleh browser publik (tidak pernah dibaca): publik menerima daftar kosong.
+const APPEND_ONLY_LISTS = ['stockLogs', 'activityLogs'];
+const ORDER_REF = /^[A-Za-z0-9_-]{16,64}$/;
+
+/** Pesanan ini milik pengunjung? Lewat akun yang login, atau kode acak pesanan tamu di browser. */
+function ownsOrder(order, viewer, orderRefs) {
+  if (order?.clientRef && orderRefs?.has(order.clientRef)) return true;
+  // Sama dengan halaman pelanggan: dicocokkan lewat nama. customerId tidak dipakai karena pesanan
+  // rekap penjualan di data lama ikut memuat customerId pelanggan.
+  return Boolean(viewer) && norm(order?.customer) === norm(viewer.name);
+}
+
+/**
+ * State yang aman dikirim ke browser.
+ * - Staf (dan pipeline Data Science): semua data kecuali PIN pelanggan.
+ * - Publik: hanya yang dibutuhkan halaman pelanggan. Pesanan, akun, dan jurnal orang lain dikirim
+ *   sebagai nomornya saja (dibutuhkan browser untuk membuat nomor baru tanpa bentrok).
+ * `opts` boleh berupa boolean (isStaff) untuk kompatibilitas.
+ */
+export function publicState(state, opts = {}) {
+  const { isStaff = false, viewer = null, orderRefs = new Set() } = typeof opts === 'boolean' ? { isStaff: opts } : opts;
+  if (isStaff) return { ...state, customers: (state.customers || []).map((c) => omit(c, ['pin'])) };
+
+  const out = {
     ...state,
-    customers,
+    customers: (state.customers || []).map((c) =>
+      viewer && c.id === viewer.id
+        ? omit(c, ['pin', ...HIDDEN_FROM_PUBLIC.customers])
+        : { id: c.id, username: c.username, name: '' }
+    ),
     employees: (state.employees || []).map((e) => omit(e, HIDDEN_FROM_PUBLIC.employees)),
+    orders: (state.orders || []).map((o) => (ownsOrder(o, viewer, orderRefs) ? o : { id: o.id, customer: '' })),
+    ledger: (state.ledger || []).map((l) => ({ id: l.id })),
   };
+  for (const k of [...HIDDEN_LISTS, ...APPEND_ONLY_LISTS]) if (k in state) out[k] = [];
+  for (const k of HIDDEN_NUMBERS) if (k in state) out[k] = 0;
+  return out;
+}
+
+/**
+ * Browser publik mengirim kembali state versi publiknya. Kembalikan bagian yang disembunyikan dari
+ * data server: data yang tidak berubah dari versi publiknya diganti data aslinya, log lama
+ * disambung kembali, dan bagian yang tidak pernah dikirim diambil dari server. Data yang benar-benar
+ * diubah/dihapus browser dibiarkan apa adanya supaya tetap diperiksa (dan ditolak) aturan publik.
+ */
+export function mergePublicSubmission(current, submitted, opts = {}) {
+  const view = publicState(current, { ...opts, isStaff: false });
+  const out = { ...submitted };
+  for (const key of ['orders', 'customers', 'ledger']) {
+    if (!Array.isArray(submitted[key])) continue;
+    const cur = byKey(current[key]);
+    const shown = byKey(view[key]);
+    out[key] = submitted[key].map((item) => {
+      const id = item?.id;
+      return cur.has(id) && same(item, shown.get(id)) ? cur.get(id) : item;
+    });
+  }
+  for (const key of APPEND_ONLY_LISTS) {
+    if (!(key in current)) continue;
+    const known = new Set((current[key] || []).map((x) => x?.id));
+    const added = (Array.isArray(submitted[key]) ? submitted[key] : []).filter((x) => !known.has(x?.id));
+    out[key] = [...added, ...(current[key] || [])];
+  }
+  for (const key of [...HIDDEN_LISTS, ...HIDDEN_NUMBERS]) {
+    if (key in current) out[key] = current[key];
+    else delete out[key];
+  }
+  return out;
+}
+
+/** Daftar kode pesanan tamu dari header (dipisah koma), hanya yang formatnya sah. */
+export function parseOrderRefs(header) {
+  return new Set(
+    String(header || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => ORDER_REF.test(s))
+      .slice(0, 30)
+  );
 }
 
 /**
@@ -107,7 +178,7 @@ function promoDiscountFor(order, subtotal, promos) {
 }
 
 /** Periksa satu pesanan self-order baru: harga dari menu, total, dan batas diskon. */
-function checkNewOrder(order, current, bad) {
+function checkNewOrder(order, current, viewerId, bad) {
   const menus = byKey(current.menus);
   const items = Array.isArray(order.items) ? order.items : [];
   if (items.length === 0) bad.push(`orders: ${order.id} tanpa item`);
@@ -127,12 +198,16 @@ function checkNewOrder(order, current, bad) {
   if (order.subtotal !== subtotal) bad.push(`orders: ${order.id} subtotal tidak sesuai harga menu`);
   if (order.status !== 'Baru') bad.push(`orders: ${order.id} status awal harus Baru`);
   if (!['PAID', 'UNPAID'].includes(order.paymentStatus)) bad.push(`orders: ${order.id} status bayar tidak sah`);
+  if ('clientRef' in order && !ORDER_REF.test(String(order.clientRef))) bad.push(`orders: ${order.id} kode pesanan tidak sah`);
 
   const discount = Number(order.discount) || 0;
   if (discount < 0 || order.total !== subtotal - discount) {
     bad.push(`orders: ${order.id} total tidak sesuai subtotal dan diskon`);
   }
-  const customer = (current.customers || []).find((c) => norm(c.name) === norm(order.customer));
+  // Diskon member & poin hanya untuk akun yang sedang login (token pelanggan), bukan sekadar nama sama.
+  const account = (current.customers || []).find((c) => c.id === viewerId);
+  const customer =
+    account && (order.customerId === account.id || norm(account.name) === norm(order.customer)) ? account : null;
   const welcome =
     customer && !customer.welcomeDiscountUsed ? Math.round(subtotal * WELCOME_DISCOUNT_RATE) : 0;
   const promo = promoDiscountFor(order, subtotal, current.promos);
@@ -214,7 +289,7 @@ function checkCounters(current, next, usage, bad) {
   }
 }
 
-function checkCustomers(current, next, newOrders, pins, bad) {
+function checkCustomers(current, next, newOrders, pins, viewerId, bad) {
   const byName = new Map();
   for (const o of newOrders) {
     const k = norm(o.customer);
@@ -238,6 +313,10 @@ function checkCustomers(current, next, newOrders, pins, bad) {
       continue;
     }
     if (pins.has(c.id)) bad.push(`customers: PIN ${c.id} hanya bisa diubah staf`);
+    if (c.id !== viewerId && !same(old, c)) {
+      bad.push(`customers: akun ${c.id} hanya bisa dipakai pemiliknya (silakan masuk akun)`);
+      continue;
+    }
     const oldPts = Number(old.loyaltyPoints) || 0;
     if (pts > oldPts + own.earned || pts < oldPts - own.redeemable) {
       bad.push(`customers: poin ${c.id} berubah tanpa pesanan yang sesuai`);
@@ -284,13 +363,13 @@ function checkLogs(current, next, bad) {
  * Batas NILAI untuk perubahan tanpa login staf: harga, total, diskon, poin, kas, dan stok harus
  * cocok dengan pesanan self-order yang benar-benar dikirim. Mengembalikan daftar pelanggaran.
  */
-export function checkAnonymousValues(current, next, pins = new Map()) {
+export function checkAnonymousValues(current, next, pins = new Map(), viewerId = null) {
   const bad = [];
   const known = new Set((current.orders || []).map((o) => o.id));
   const newOrders = (next.orders || []).filter((o) => !known.has(o.id));
-  for (const o of newOrders) checkNewOrder(o, current, bad);
+  for (const o of newOrders) checkNewOrder(o, current, viewerId, bad);
   checkCounters(current, next, expectedUsage(newOrders, current), bad);
-  checkCustomers(current, next, newOrders, pins, bad);
+  checkCustomers(current, next, newOrders, pins, viewerId, bad);
   checkLedger(current, next, newOrders, bad);
   checkLogs(current, next, bad);
   return [...new Set(bad)].slice(0, 10);

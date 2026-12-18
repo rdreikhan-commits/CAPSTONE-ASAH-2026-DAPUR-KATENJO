@@ -137,8 +137,16 @@ test('jawaban bentrok versi (409) tidak membocorkan data tersembunyi', async () 
 });
 
 test('self-order yang sah tetap diterima, dan data tersembunyi tidak ikut terhapus', async () => {
-  const { state, etag } = await fetchState();
-  const res = await putState(selfOrder(state), etag);
+  // Budi masuk akun dulu (token pelanggan), seperti di aplikasi.
+  const login = await call('/customers/login', { method: 'POST', body: { identifier: 'budi.santoso', pin: custPin('cust_4') } });
+  const custHeaders = { 'x-customer-token': (await login.json()).token };
+  const r = await call('/state', { headers: custHeaders });
+  const state = await r.json();
+  const res = await call('/state', {
+    method: 'PUT',
+    body: selfOrder(state),
+    headers: { 'if-match': r.headers.get('etag'), ...custHeaders },
+  });
   assert.equal(res.status, 200, JSON.stringify(await res.clone().json()));
   const { state: staffView } = await fetchState(await ownerTok());
   assert.ok(staffView.customers.find((c) => c.id === 'cust_4').phoneNormalized, 'nomor HP tetap ada');

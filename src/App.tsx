@@ -347,7 +347,9 @@ export function App() {
       <>
         <StaffLoginPage
           state={state}
-          onLoginSuccess={(emp) => {
+          onLoginSuccess={async (emp) => {
+            // Ambil data lengkap staf dulu sebelum halaman admin tampil.
+            await store.reloadFromServer();
             setIsStaffAuthenticated(true);
             handleSwitchEmployeeAccount(emp);
             navigateSurface('admin');

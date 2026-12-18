@@ -106,6 +106,8 @@ export interface Order {
   channel: 'Mobile Self-Order' | 'POS Walk-in';
   customer: string;
   customerId?: string;
+  /** Kode acak pesanan tamu: hanya browser pemesannya yang bisa melihat detail pesanan ini. */
+  clientRef?: string;
   table: string;
   items: OrderItem[];
   subtotal: number;

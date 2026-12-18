@@ -13,6 +13,10 @@ import {
   extractApiError,
   StateConflictError,
   fetchAppState,
+  getAuthToken,
+  getCustomerToken,
+  newOrderRef,
+  STATE_REFRESH_EVENT,
   resetAppState,
   saveAppState,
   setStaffPin,
@@ -47,7 +51,15 @@ export function useKatendjoStore() {
   const [state, setState] = useState<AppState>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (saved) return JSON.parse(saved) as AppState;
+      if (saved) {
+        const cached = JSON.parse(saved) as AppState;
+        // Salinan versi publik (pesanan/jurnal hanya nomor) tidak cocok untuk halaman staf:
+        // bila sesi staf masih ada, tunggu data lengkap dari server.
+        const publicCopy =
+          (cached.orders || []).some((o) => !Array.isArray(o.items)) ||
+          (cached.ledger || []).some((l) => typeof l.amount !== 'number');
+        if (!(publicCopy && getAuthToken())) return cached;
+      }
     } catch {
       // ignore
     }
@@ -74,8 +86,12 @@ export function useKatendjoStore() {
     let active = true;
     const pullFromServer = async () => {
       if (isWriting.current) return;
+      // Isi data bergantung pada siapa yang meminta (publik, pelanggan, staf). Hasil permintaan yang
+      // dikirim sebelum login/keluar dibuang supaya tidak menimpa data milik sesi yang baru.
+      const identity = `${getAuthToken()}|${getCustomerToken()}`;
       try {
         const serverState = await fetchAppState();
+        if (identity !== `${getAuthToken()}|${getCustomerToken()}`) return;
         if (active && !isWriting.current && serverState && Array.isArray(serverState.menus)) {
           stateRef.current = serverState;
           setState(serverState);
@@ -97,11 +113,13 @@ export function useKatendjoStore() {
     }, 4000);
     const onFocus = () => void pullFromServer();
     window.addEventListener('focus', onFocus);
+    window.addEventListener(STATE_REFRESH_EVENT, onFocus);
 
     return () => {
       active = false;
       window.clearInterval(intervalId);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener(STATE_REFRESH_EVENT, onFocus);
     };
   }, []);
 
@@ -174,6 +192,23 @@ export function useKatendjoStore() {
     },
     [flushPending]
   );
+
+  // Muat ulang dari server sekarang juga (mis. tepat setelah staf login: data publik yang sedang
+  // dipegang browser belum memuat laporan, pesanan, dan jurnal lengkap).
+  const reloadFromServer = useCallback(async () => {
+    if (isWriting.current) return;
+    try {
+      const serverState = await fetchAppState();
+      if (!isWriting.current && serverState && Array.isArray(serverState.menus)) {
+        stateRef.current = serverState;
+        setState(serverState);
+        setApiConnected(true);
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(serverState));
+      }
+    } catch {
+      setApiConnected(false);
+    }
+  }, []);
 
   const submitOrder = useCallback(
     (params: {
@@ -347,6 +382,8 @@ export function useKatendjoStore() {
         }
 
         const orderId = nextSequentialId(prev.orders, 'ORD', 105);
+        // Pesanan dari HP pelanggan diberi kode acak agar hanya browser pemesan yang melihat detailnya.
+        const clientRef = params.channel === 'Mobile Self-Order' ? newOrderRef() : undefined;
         createdOrderId = orderId;
         totalGramsUsed = totalGrams;
 
@@ -417,6 +454,7 @@ export function useKatendjoStore() {
           paymentStatus: (isUnpaid ? 'UNPAID' : 'PAID') as 'PAID' | 'UNPAID',
           status: (isUnpaid ? 'Baru' : params.channel === 'POS Walk-in' ? 'Diproses' : 'Baru') as OrderStatus,
           notes: params.notes.trim(),
+          ...(clientRef ? { clientRef } : {}),
         };
 
         const newLedger = {
@@ -2307,6 +2345,7 @@ export function useKatendjoStore() {
     toast,
     showToast,
     submitOrder,
+    reloadFromServer,
     appendOrderItems,
     adjustOpenBillItem,
     cancelOpenBill,

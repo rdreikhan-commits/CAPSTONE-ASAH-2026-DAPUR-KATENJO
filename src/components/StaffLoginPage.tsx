@@ -5,7 +5,7 @@ import { extractApiError, loginStaff } from '../lib/apiClient';
 
 interface StaffLoginPageProps {
   state: AppState;
-  onLoginSuccess: (employee: Employee) => void;
+  onLoginSuccess: (employee: Employee) => void | Promise<void>;
   onBackToCatalog: () => void;
 }
 
@@ -36,7 +36,7 @@ export function StaffLoginPage({
     setSubmitting(true);
     try {
       const employee = await loginStaff(username.trim(), pin.trim());
-      onLoginSuccess(employee);
+      await onLoginSuccess(employee);
     } catch (err) {
       setError(extractApiError(err, 'Gagal masuk. Coba lagi.'));
     } finally {
