@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatRupiah } from '../../lib/accounting';
-import { extractApiError, loginStaff, verifyStaffPin } from '../../lib/apiClient';
+import { extractApiError, loginStaff, revokeStaffToken, verifyStaffPin } from '../../lib/apiClient';
 import type {
   AppState,
   AttendanceRecord,
@@ -315,7 +315,16 @@ export function ModulePegawai({
     setLoginError('');
     try {
       // Masuk ke akun lain diperiksa di server dan mengganti token sesi.
-      const target = await loginStaff(loginUsername.trim(), loginPin.trim());
+      const { employee: target, pinChangeRequired, pinChangeToken } = await loginStaff(
+        loginUsername.trim(),
+        loginPin.trim()
+      );
+      if (pinChangeRequired) {
+        // Sesi yang sekarang tetap dipakai; PIN bawaan hanya bisa diganti dari halaman login.
+        revokeStaffToken(pinChangeToken);
+        setLoginError('PIN akun ini masih PIN bawaan. Keluar, lalu masuk lewat halaman login untuk menggantinya.');
+        return;
+      }
       onSwitchEmployeeAccount(target);
       setModalMode(null);
       setLoginUsername('');
