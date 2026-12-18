@@ -463,6 +463,9 @@ export function useKatendjoStore() {
           status: (isUnpaid ? 'Baru' : params.channel === 'POS Walk-in' ? 'Diproses' : 'Baru') as OrderStatus,
           notes: params.notes.trim(),
           ...(clientRef ? { clientRef } : {}),
+          // Pesanan dari akun pelanggan dicatat dengan ID akunnya: server memakai ini (bukan nama)
+          // untuk menentukan siapa yang boleh melihat pesanan dan memakai diskon member/poin.
+          ...(params.customerId && existingCust ? { customerId: existingCust.id } : {}),
         };
 
         const newLedger = {

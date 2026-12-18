@@ -159,6 +159,31 @@ async function ensureDb() {
 }
 
 const app = express();
+app.disable('x-powered-by');
+// Header keamanan untuk semua respons dari server ini (API, /uploads, dan halaman saat dijalankan
+// tanpa Vercel). Di Vercel halaman disajikan CDN, jadi header yang sama juga ada di vercel.json.
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob: https:",
+    "connect-src 'self' https:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; '),
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+app.use((_req, res, next) => {
+  res.set(SECURITY_HEADERS);
+  next();
+});
 // Di balik proxy (Vercel, Nginx) IP asli ada di X-Forwarded-For. Tanpa ini semua pengguna berbagi satu
 // IP, sehingga batas login & chat berlaku bersama dan akun Pemilik mudah dikunci orang lain.
 if (IS_VERCEL || process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
@@ -423,6 +448,24 @@ function withStateLock(fn) {
   return run;
 }
 
+/**
+ * PIN pelanggan yang sudah terdaftar hanya boleh diganti Pemilik; staf lain hanya boleh memberi PIN
+ * untuk pelanggan baru. PIN yang sama dengan yang tersimpan (sisa state lokal) diabaikan.
+ */
+async function checkStaffCustomerPins(role, current, pins) {
+  if (role === 'PEMILIK' || pins.size === 0) return [];
+  const known = new Set((current.customers || []).map((c) => c.id));
+  const accounts = await loadAccounts();
+  const bad = [];
+  for (const [id, pin] of [...pins]) {
+    if (!known.has(id)) continue;
+    const stored = accounts.customers?.[id]?.pinHash;
+    if (stored && (await verifyPin(pin, stored))) pins.delete(id);
+    else bad.push(`customers: PIN ${id} hanya boleh diganti Pemilik`);
+  }
+  return bad;
+}
+
 function putStateHandler(req, res, next) {
   if (!req.get('If-Match')) {
     return res.status(428).json({ ok: false, error: 'Muat ulang data terlebih dahulu (versi data wajib dikirim).' });
@@ -454,7 +497,7 @@ function putStateHandler(req, res, next) {
     }
     // Pengunjung hanya boleh lewat alur pelanggan; staf dibatasi menurut perannya.
     const violations = req.user
-      ? checkRoleChange(req.user.role, current, nextState)
+      ? [...checkRoleChange(req.user.role, current, nextState), ...(await checkStaffCustomerPins(req.user.role, current, pins))]
       : [
           ...checkAnonymousChange(current, nextState),
           ...checkAnonymousValues(current, nextState, pins, view.viewer?.id ?? null),
@@ -467,6 +510,14 @@ function putStateHandler(req, res, next) {
           : 'Perubahan ini memerlukan login staf.',
         details: violations,
       });
+    }
+    const knownIds = new Set((current.customers || []).map((c) => c.id));
+    if (!req.user && (nextState.customers || []).some((c) => !knownIds.has(c?.id))) {
+      let allowed = false;
+      registerLimit(req, res, () => {
+        allowed = true;
+      });
+      if (!allowed) return; // registerLimit sudah menjawab 429
     }
     if (pins.size > 0) {
       const accounts = await loadAccounts();
@@ -528,12 +579,13 @@ v1.post('/customers/logout', async (req, res, next) => {
   }
 });
 
-v1.put('/state', validateBody(stateSchema), putStateHandler);
+v1.put('/state', limitAnonymousWrites, validateBody(stateSchema), putStateHandler);
 
-v1.get('/menus', async (_req, res, next) => {
+v1.get('/menus', async (req, res, next) => {
   try {
     const state = await ensureDb();
-    res.json({ ok: true, count: state.menus.length, data: state.menus });
+    const menus = req.user ? state.menus : publicState(state).menus;
+    res.json({ ok: true, count: menus.length, data: menus });
   } catch (err) {
     next(err);
   }
@@ -570,6 +622,12 @@ v1.post('/uploads/menu-image', requireStaff, validateBody(uploadImageSchema), as
   }
 });
 
+// Rekomendasi menu dipanggil halaman pelanggan tanpa login: dibatasi per IP agar layanan AI tidak dibanjiri.
+const menuRecLimit = createRateLimiter({
+  max: Number(process.env.MENU_REC_PER_MIN) || 30,
+  message: 'Terlalu banyak permintaan rekomendasi. Coba lagi sebentar.',
+});
+
 // Layanan Gen AI (Hanya diakses lewat Backend, hasil tersimpan di DB)
 v1.post('/ai/recommendations', requireStaff, validateBody(aiPromptSchema), async (req, res, next) => {
   try {
@@ -597,7 +655,7 @@ v1.post('/ai/recommendations', requireStaff, validateBody(aiPromptSchema), async
 });
 
 // Rekomendasi menu "sering dipesan bersama" + upgrade varian (model tim AI Engineering, layanan Python terpisah)
-v1.post('/ai/menu-recommendations', validateBody(menuRecommendationSchema), async (req, res, next) => {
+v1.post('/ai/menu-recommendations', menuRecLimit, validateBody(menuRecommendationSchema), async (req, res, next) => {
   try {
     const state = await ensureDb();
     const result = await getMenuRecommendations({
@@ -634,6 +692,26 @@ v1.post('/ai/finance-narrative', requireStaff, validateBody(financeNarrativeSche
 // Chatbot. Pembeli hanya mendapat data katalog; pemilik wajib menyertakan OWNER_CHAT_KEY.
 // Tiap pesan bisa memanggil model berbayar, jadi dibatasi per IP (CHAT_RATE_PER_MIN, bawaan 12/menit).
 // Pembatas dipasang sebelum cek kunci pemilik, sekaligus menghambat tebak-tebakan kunci.
+// Batas tulis tanpa login (pesanan & pendaftaran dari halaman pelanggan) per alamat IP. Staf dan
+// pipeline DS tidak dibatasi. Catatan: di Vercel hitungan ini per instance server.
+const anonWriteLimit = createRateLimiter({
+  windowMs: 60_000,
+  max: Number(process.env.ANON_WRITE_PER_MIN) || 30,
+  message: 'Terlalu banyak permintaan. Coba lagi sebentar.',
+});
+function limitAnonymousWrites(req, res, next) {
+  if (req.user || hasDsKey(req)) return next();
+  return anonWriteLimit(req, res, next);
+}
+// Setiap akun baru mendapat 50 poin dan diskon 20%, jadi pendaftaran dibatasi supaya bonus tidak
+// bisa diambil berulang lewat akun palsu. Batas 20 per jam memberi ruang untuk banyak pelanggan yang
+// mendaftar dari wifi yang sama (misalnya saat demo di kafe).
+const registerLimit = createRateLimiter({
+  windowMs: 60 * 60_000,
+  max: Number(process.env.REGISTER_PER_HOUR) || 20,
+  message: 'Terlalu banyak pendaftaran akun dari jaringan ini. Coba lagi nanti.',
+});
+
 const chatLimit = () => createRateLimiter({ max: Number(process.env.CHAT_RATE_PER_MIN) || 12 });
 
 v1.post('/chat/customer', chatLimit(), validateBody(customerChatSchema), async (req, res, next) => {
@@ -676,7 +754,7 @@ v1.get('/ai/history', requireStaff, async (_req, res, next) => {
 });
 
 // Integrasi Hasil Tim Data Science
-v1.get('/analytics/predictions', async (_req, res, next) => {
+v1.get('/analytics/predictions', requireStaffOrDsKey, async (_req, res, next) => {
   try {
     const state = await ensureDb();
     const predictions = computeDataSciencePredictions(state);
@@ -722,7 +800,7 @@ app.use('/api/v1', v1);
 // Legacy aliases untuk kompatibilitas mundur
 app.get('/api/health', (req, res) => res.redirect(307, '/api/v1/health'));
 app.get('/api/state', (req, res) => res.redirect(307, '/api/v1/state'));
-app.put('/api/state', validateBody(stateSchema), putStateHandler);
+app.put('/api/state', limitAnonymousWrites, validateBody(stateSchema), putStateHandler);
 app.post('/api/upload-image', requireStaff, validateBody(uploadImageSchema), async (req, res, next) => {
   try {
     const { menuId, dataUrl } = req.body;

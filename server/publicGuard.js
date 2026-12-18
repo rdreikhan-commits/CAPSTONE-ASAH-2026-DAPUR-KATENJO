@@ -3,14 +3,19 @@
 // (data apa yang boleh berubah) tetap di stateRules.js; modul ini menambah batas angkanya.
 
 /** Kolom yang hanya dikirim ke staf yang login. PIN pelanggan tidak pernah dikirim ke siapa pun. */
+// Harga bahan, supplier, HPP menu, dan data kerja pegawai (termasuk username login) tidak dibutuhkan
+// halaman pelanggan. Pesanan tamu tidak menghitung HPP (etalase baru & masak langsung memang ditolak
+// aturan publik), jadi kolom ini aman disembunyikan dan diisi ulang dari server saat state disimpan.
+const EMPLOYEE_PRIVATE = ['monthlySalary', 'phone', 'username', 'kpiTarget', 'kpiScore', 'jobDesk', 'shift', 'workDays'];
 const HIDDEN_FROM_PUBLIC = {
   customers: ['phoneNormalized'],
-  employees: ['monthlySalary', 'phone'],
+  employees: EMPLOYEE_PRIVATE,
+  ingredients: ['costPerGram', 'supplierId'],
+  menus: ['cupCost'],
 };
-const RESTORABLE = {
-  customers: ['phoneNormalized'],
-  employees: ['monthlySalary', 'phone'],
-};
+const RESTORABLE = HIDDEN_FROM_PUBLIC;
+// Nilai tunggal yang hanya untuk staf (hasil prediksi DS ditampilkan di dasbor admin saja).
+const HIDDEN_VALUES = ['dsInsights'];
 
 const CUSTOMER_PIN = /^\d{4}$/;
 const MAX_QTY_PER_ITEM = 100;
@@ -34,13 +39,14 @@ const HIDDEN_NUMBERS = ['salesReturn', 'otherTaxExpense', 'baseInitialCash', 'ba
 // Log hanya ditambah oleh browser publik (tidak pernah dibaca): publik menerima daftar kosong.
 const APPEND_ONLY_LISTS = ['stockLogs', 'activityLogs'];
 const ORDER_REF = /^[A-Za-z0-9_-]{16,64}$/;
+const SELF_ORDER = 'Mobile Self-Order';
 
 /** Pesanan ini milik pengunjung? Lewat akun yang login, atau kode acak pesanan tamu di browser. */
 function ownsOrder(order, viewer, orderRefs) {
   if (order?.clientRef && orderRefs?.has(order.clientRef)) return true;
-  // Sama dengan halaman pelanggan: dicocokkan lewat nama. customerId tidak dipakai karena pesanan
-  // rekap penjualan di data lama ikut memuat customerId pelanggan.
-  return Boolean(viewer) && norm(order?.customer) === norm(viewer.name);
+  // Lewat ID akun, bukan nama (nama bisa kembar). Hanya pesanan aplikasi: pesanan rekap penjualan
+  // kasir di data lama ikut memuat customerId pelanggan tetapi bukan pesanan pelanggan itu.
+  return Boolean(viewer) && order?.channel === SELF_ORDER && order?.customerId === viewer.id;
 }
 
 /**
@@ -62,11 +68,14 @@ export function publicState(state, opts = {}) {
         : { id: c.id, username: c.username, name: '' }
     ),
     employees: (state.employees || []).map((e) => omit(e, HIDDEN_FROM_PUBLIC.employees)),
+    ingredients: (state.ingredients || []).map((i) => omit(i, HIDDEN_FROM_PUBLIC.ingredients)),
+    menus: (state.menus || []).map((m) => omit(m, HIDDEN_FROM_PUBLIC.menus)),
     orders: (state.orders || []).map((o) => (ownsOrder(o, viewer, orderRefs) ? o : { id: o.id, customer: '' })),
     ledger: (state.ledger || []).map((l) => ({ id: l.id })),
   };
   for (const k of [...HIDDEN_LISTS, ...APPEND_ONLY_LISTS]) if (k in state) out[k] = [];
   for (const k of HIDDEN_NUMBERS) if (k in state) out[k] = 0;
+  for (const k of HIDDEN_VALUES) delete out[k];
   return out;
 }
 
@@ -94,7 +103,7 @@ export function mergePublicSubmission(current, submitted, opts = {}) {
     const added = (Array.isArray(submitted[key]) ? submitted[key] : []).filter((x) => !known.has(x?.id));
     out[key] = [...added, ...(current[key] || [])];
   }
-  for (const key of [...HIDDEN_LISTS, ...HIDDEN_NUMBERS]) {
+  for (const key of [...HIDDEN_LISTS, ...HIDDEN_NUMBERS, ...HIDDEN_VALUES]) {
     if (key in current) out[key] = current[key];
     else delete out[key];
   }
@@ -204,18 +213,46 @@ function checkNewOrder(order, current, viewerId, bad) {
   if (discount < 0 || order.total !== subtotal - discount) {
     bad.push(`orders: ${order.id} total tidak sesuai subtotal dan diskon`);
   }
-  // Diskon member & poin hanya untuk akun yang sedang login (token pelanggan), bukan sekadar nama sama.
-  const account = (current.customers || []).find((c) => c.id === viewerId);
-  const customer =
-    account && (order.customerId === account.id || norm(account.name) === norm(order.customer)) ? account : null;
-  const welcome =
-    customer && !customer.welcomeDiscountUsed ? Math.round(subtotal * WELCOME_DISCOUNT_RATE) : 0;
+  // Pesanan hanya boleh diatasnamakan akun yang sedang login (token pelanggan).
+  if (order.customerId !== undefined && order.customerId !== viewerId) {
+    bad.push(`orders: ${order.id} tidak boleh atas nama akun pelanggan lain`);
+  }
   const promo = promoDiscountFor(order, subtotal, current.promos);
   if (promo < 0) bad.push(`orders: ${order.id} kode promo tidak berlaku`);
-  const points = customer ? (Number(customer.loyaltyPoints) || 0) * 100 : 0;
-  const maxDiscount = Math.min(subtotal, welcome + Math.max(0, promo) + points);
-  if (discount > maxDiscount + 1) bad.push(`orders: ${order.id} diskon melebihi hak pelanggan`);
-  return { subtotal, discount, total: order.total };
+  if (discount > subtotal) bad.push(`orders: ${order.id} diskon melebihi subtotal`);
+  return { subtotal, discount, promo: Math.max(0, promo) };
+}
+
+/**
+ * Hak diskon dihitung untuk semua pesanan baru dalam satu kiriman sekaligus, supaya tidak bisa
+ * dipakai berulang: diskon member baru hanya sekali, tidak bisa digabung voucher promo, dan hanya
+ * bila akun ditandai sudah memakainya; sisanya harus ditutup poin (Rp100/poin) yang memang dimiliki.
+ * Mengembalikan jumlah poin yang dipakai per akun pelanggan.
+ */
+function checkDiscounts(current, next, checked, viewerId, bad) {
+  const account = (current.customers || []).find((c) => c.id === viewerId) || null;
+  const nextAccount = account ? (next.customers || []).find((c) => c.id === account.id) : null;
+  let welcomeLeft = Boolean(account && !account.welcomeDiscountUsed && nextAccount?.welcomeDiscountUsed);
+  let pointsLeft = account ? Number(account.loyaltyPoints) || 0 : 0;
+  let pointsUsed = 0;
+  for (const { order, subtotal, discount, promo } of checked) {
+    const mine = account && order.customerId === account.id;
+    let base = promo;
+    if (mine && !promo && welcomeLeft && discount > 0) {
+      base = Math.round(subtotal * WELCOME_DISCOUNT_RATE);
+      welcomeLeft = false;
+    }
+    const rest = Math.max(0, discount - base - 1); // toleransi pembulatan Rp1
+    if (rest === 0) continue;
+    const need = Math.ceil(rest / 100);
+    if (!mine || need > pointsLeft) {
+      bad.push(`orders: ${order.id} diskon melebihi hak pelanggan`);
+      continue;
+    }
+    pointsLeft -= need;
+    pointsUsed += need;
+  }
+  return account ? new Map([[account.id, pointsUsed]]) : new Map();
 }
 
 /** Pemakaian stok dan penghitung yang wajar dari sekumpulan pesanan baru. */
@@ -289,21 +326,23 @@ function checkCounters(current, next, usage, bad) {
   }
 }
 
-function checkCustomers(current, next, newOrders, pins, viewerId, bad) {
-  const byName = new Map();
-  for (const o of newOrders) {
-    const k = norm(o.customer);
-    const v = byName.get(k) || { count: 0, total: 0, earned: 0, redeemable: 0 };
+function checkCustomers(current, next, newOrders, pins, viewerId, pointsUsed, bad) {
+  // Akun lama dihitung lewat customerId pesanan; pelanggan baru (dari pesanan pertama) lewat nama.
+  const byOwner = new Map();
+  const add = (k, o) => {
+    const v = byOwner.get(k) || { count: 0, total: 0, earned: 0, redeemable: 0 };
     v.count += 1;
     v.total += Number(o.total) || 0;
     v.earned += Math.floor((Number(o.total) || 0) / 1000);
     v.redeemable += Math.ceil((Number(o.discount) || 0) / 100);
-    byName.set(k, v);
-  }
+    byOwner.set(k, v);
+  };
+  for (const o of newOrders) add(o.customerId ? `id:${o.customerId}` : `name:${norm(o.customer)}`, o);
+  const empty = { count: 0, total: 0, earned: 0, redeemable: 0 };
   const cur = byKey(current.customers);
   for (const c of next.customers || []) {
     const old = cur.get(c.id);
-    const own = byName.get(norm(c.name)) || { count: 0, total: 0, earned: 0, redeemable: 0 };
+    const own = (old ? byOwner.get(`id:${c.id}`) : byOwner.get(`name:${norm(c.name)}`)) || empty;
     const pts = Number(c.loyaltyPoints) || 0;
     if (!old) {
       // Pendaftaran akun baru atau pelanggan baru dari pesanan pertama.
@@ -318,7 +357,9 @@ function checkCustomers(current, next, newOrders, pins, viewerId, bad) {
       continue;
     }
     const oldPts = Number(old.loyaltyPoints) || 0;
-    if (pts > oldPts + own.earned || pts < oldPts - own.redeemable) {
+    // Poin yang dipakai untuk diskon wajib mengurangi saldo.
+    const used = pointsUsed.get(c.id) || 0;
+    if (pts > oldPts - used + own.earned || pts < oldPts - own.redeemable) {
       bad.push(`customers: poin ${c.id} berubah tanpa pesanan yang sesuai`);
     }
     const dSpent = (Number(c.totalSpent) || 0) - (Number(old.totalSpent) || 0);
@@ -367,9 +408,10 @@ export function checkAnonymousValues(current, next, pins = new Map(), viewerId =
   const bad = [];
   const known = new Set((current.orders || []).map((o) => o.id));
   const newOrders = (next.orders || []).filter((o) => !known.has(o.id));
-  for (const o of newOrders) checkNewOrder(o, current, viewerId, bad);
+  const checked = newOrders.map((o) => ({ order: o, ...checkNewOrder(o, current, viewerId, bad) }));
+  const pointsUsed = checkDiscounts(current, next, checked, viewerId, bad);
   checkCounters(current, next, expectedUsage(newOrders, current), bad);
-  checkCustomers(current, next, newOrders, pins, viewerId, bad);
+  checkCustomers(current, next, newOrders, pins, viewerId, pointsUsed, bad);
   checkLedger(current, next, newOrders, bad);
   checkLogs(current, next, bad);
   return [...new Set(bad)].slice(0, 10);

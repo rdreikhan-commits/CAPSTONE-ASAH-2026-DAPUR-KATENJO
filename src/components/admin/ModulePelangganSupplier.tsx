@@ -15,6 +15,7 @@ import { formatGram, formatRupiah } from '../../lib/accounting';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { EmptyState } from '../ui/EmptyState';
 import type { AppState } from '../../types';
+import { csvCell } from '../../lib/csv';
 
 interface ModulePelangganSupplierProps {
   state: AppState;
@@ -91,14 +92,14 @@ export function ModulePelangganSupplier({
       'Terakhir Berkunjung',
     ];
     const rows = filteredCustomers.map((c) => [
-      `"${(c.name || '').replace(/"/g, '""')}"`,
-      `"${(c.segment || '').replace(/"/g, '""')}"`,
-      `"${(c.phoneMasked || '').replace(/"/g, '""')}"`,
+      csvCell(c.name),
+      csvCell(c.segment),
+      csvCell(c.phoneMasked),
       c.visits,
       c.totalSpent,
       c.loyaltyPoints,
       c.welcomeDiscountUsed ? 'Sudah Dipakai' : 'Tersedia',
-      `"${(c.lastVisit || '').replace(/"/g, '""')}"`,
+      csvCell(c.lastVisit),
     ]);
     const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
