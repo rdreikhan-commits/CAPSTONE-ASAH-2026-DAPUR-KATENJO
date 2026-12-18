@@ -3,6 +3,7 @@ import {
   Download,
   FileSpreadsheet,
   Info,
+  KeyRound,
   MessageCircle,
   Plus,
   Printer,
@@ -15,9 +16,13 @@ import { formatGram, formatRupiah } from '../../lib/accounting';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { EmptyState } from '../ui/EmptyState';
 import type { AppState } from '../../types';
+import { csvCell } from '../../lib/csv';
+import { extractApiError, resetCustomerPin } from '../../lib/apiClient';
 
 interface ModulePelangganSupplierProps {
   state: AppState;
+  /** Tampilkan tombol Reset PIN pelanggan (server tetap memeriksa peran). */
+  canResetCustomerPin?: boolean;
   onAddSupplier: (sup: {
     name: string;
     category: string;
@@ -31,11 +36,46 @@ interface ModulePelangganSupplierProps {
 
 export function ModulePelangganSupplier({
   state,
+  canResetCustomerPin = false,
   onAddSupplier,
   onPayDebt,
   activeSubTab,
   onChangeSubTab,
 }: ModulePelangganSupplierProps) {
+  const [pinTarget, setPinTarget] = useState<{ id: string; name: string } | null>(null);
+  const [newPin, setNewPin] = useState('');
+  const [newPinAgain, setNewPinAgain] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [pinSaving, setPinSaving] = useState(false);
+  const [pinDoneFor, setPinDoneFor] = useState('');
+
+  const openPinReset = (id: string, name: string) => {
+    setPinTarget({ id, name });
+    setNewPin('');
+    setNewPinAgain('');
+    setPinError('');
+    setPinDoneFor('');
+  };
+
+  const submitPinReset = async () => {
+    if (!pinTarget) return;
+    if (!/^\d{4}$/.test(newPin)) return setPinError('PIN harus tepat 4 angka.');
+    if (newPin !== newPinAgain) return setPinError('Kedua PIN tidak sama.');
+    setPinSaving(true);
+    setPinError('');
+    try {
+      await resetCustomerPin(pinTarget.id, newPin);
+      setPinDoneFor(pinTarget.name);
+      setPinTarget(null);
+      setNewPin('');
+      setNewPinAgain('');
+    } catch (err) {
+      setPinError(extractApiError(err, 'PIN gagal direset.'));
+    } finally {
+      setPinSaving(false);
+    }
+  };
+
   const [internalSubTab, setInternalSubTab] = useState<'pelanggan' | 'supplier'>('pelanggan');
   const subTab = activeSubTab ?? internalSubTab;
   const setSubTab = (tab: 'pelanggan' | 'supplier') => {
@@ -91,14 +131,14 @@ export function ModulePelangganSupplier({
       'Terakhir Berkunjung',
     ];
     const rows = filteredCustomers.map((c) => [
-      `"${(c.name || '').replace(/"/g, '""')}"`,
-      `"${(c.segment || '').replace(/"/g, '""')}"`,
-      `"${(c.phoneMasked || '').replace(/"/g, '""')}"`,
+      csvCell(c.name),
+      csvCell(c.segment),
+      csvCell(c.phoneMasked),
       c.visits,
       c.totalSpent,
       c.loyaltyPoints,
       c.welcomeDiscountUsed ? 'Sudah Dipakai' : 'Tersedia',
-      `"${(c.lastVisit || '').replace(/"/g, '""')}"`,
+      csvCell(c.lastVisit),
     ]);
     const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -156,6 +196,18 @@ export function ModulePelangganSupplier({
         </div>
       )}
 
+      {subTab === 'pelanggan' && pinDoneFor && (
+        <div className="no-print bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 flex items-start justify-between gap-3 text-xs text-emerald-900">
+          <span>
+            PIN baru untuk <strong>{pinDoneFor}</strong> sudah tersimpan. Sampaikan PIN itu langsung ke pelanggan.
+            Login lama pelanggan ini di perangkat lain otomatis keluar.
+          </span>
+          <button type="button" onClick={() => setPinDoneFor('')} className="p-0.5 text-emerald-700 hover:text-emerald-900">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {subTab === 'pelanggan' ? (
         <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden print-clean">
           <div className="px-5 py-3.5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-3 no-print">
@@ -210,7 +262,7 @@ export function ModulePelangganSupplier({
                   <th className="py-3 px-3 font-medium text-right">Poin</th>
                   <th className="py-3 px-3 font-medium text-center">Diskon Member 20%</th>
                   <th className="py-3 px-3 font-medium">Terakhir Berkunjung</th>
-                  <th className="py-3 px-4 font-medium text-right no-print">Follow-Up</th>
+                  <th className="py-3 px-4 font-medium text-right no-print">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 tabular-nums">
@@ -252,6 +304,17 @@ export function ModulePelangganSupplier({
                     </td>
                     <td className="py-3 px-3 text-stone-500">{c.lastVisit}</td>
                     <td className="py-3 px-4 text-right no-print">
+                      <div className="inline-flex items-center gap-1.5 justify-end">
+                      {canResetCustomerPin && (
+                        <button
+                          type="button"
+                          onClick={() => openPinReset(c.id, c.name)}
+                          title="Atur PIN baru untuk pelanggan yang lupa PIN"
+                          className="px-2.5 py-1 rounded-lg bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                        >
+                          <KeyRound className="w-3 h-3" /> Reset PIN
+                        </button>
+                      )}
                       {c.phoneMasked.includes('*') ? (
                         <button
                           type="button"
@@ -270,6 +333,7 @@ export function ModulePelangganSupplier({
                           <MessageCircle className="w-3 h-3" /> Follow-up WA
                         </button>
                       )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -478,6 +542,78 @@ export function ModulePelangganSupplier({
                   className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold"
                 >
                   Bayar Utang
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {pinTarget && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl border border-stone-200">
+            <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
+              <h3 className="font-bold text-sm text-stone-900">Reset PIN Pelanggan</h3>
+              <button
+                type="button"
+                onClick={() => setPinTarget(null)}
+                className="p-1 text-stone-500 hover:text-stone-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitPinReset();
+              }}
+              className="p-5 space-y-3 text-xs"
+            >
+              <p className="text-stone-600 leading-relaxed">
+                PIN baru untuk <strong className="text-stone-900">{pinTarget.name}</strong>. Pastikan yang meminta
+                memang pelanggan ini (cek nama dan nomor HP-nya).
+              </p>
+              <div>
+                <label className="block font-semibold text-stone-700 mb-1">PIN Baru (4 angka)</label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  maxLength={4}
+                  required
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl tracking-widest"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-stone-700 mb-1">Ulangi PIN Baru</label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  maxLength={4}
+                  required
+                  value={newPinAgain}
+                  onChange={(e) => setNewPinAgain(e.target.value.replace(/\D/g, ''))}
+                  className="w-full px-3 py-2 border border-stone-300 rounded-xl tracking-widest"
+                />
+              </div>
+              {pinError && <p className="text-[11px] text-red-600">{pinError}</p>}
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPinTarget(null)}
+                  className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={pinSaving}
+                  className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-45 text-white font-semibold"
+                >
+                  {pinSaving ? 'Menyimpan…' : 'Simpan PIN Baru'}
                 </button>
               </div>
             </form>

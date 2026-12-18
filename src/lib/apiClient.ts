@@ -199,6 +199,11 @@ export async function setStaffPin(
   if (res.data.token) setAuthToken(res.data.token);
 }
 
+/** Reset PIN pelanggan yang lupa PIN (Pemilik/Kasir). Login pelanggan di perangkat lain ikut keluar. */
+export async function resetCustomerPin(customerId: string, newPin: string): Promise<void> {
+  await apiClient.put(`/api/v1/customers/${encodeURIComponent(customerId)}/pin`, { newPin });
+}
+
 export function extractApiError(err: unknown, fallback = 'Terjadi kesalahan jaringan.'): string {
   if (axios.isAxiosError(err)) {
     const data = err.response?.data as

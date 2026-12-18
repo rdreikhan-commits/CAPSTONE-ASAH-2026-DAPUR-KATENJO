@@ -1,4 +1,5 @@
 import { formatGram, formatRupiah, getEtalaseRemainingQty, getEtalaseRemainingValue, getRemainingGram } from './accounting';
+import { csvCell } from './csv';
 import type { AppState, PeriodFilter } from '../types';
 import type { computeFinancialStatements } from './accounting';
 
@@ -371,7 +372,7 @@ export function exportReportCSV(
   period: PeriodFilter,
   activeSubTab: 'laba_neraca' | 'arus_kas' | 'buku_kas' | 'aset'
 ) {
-  const escCsv = (v: string | number) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const escCsv = csvCell;
   let rows: Array<Array<string | number>> = [];
 
   if (activeSubTab === 'buku_kas') {

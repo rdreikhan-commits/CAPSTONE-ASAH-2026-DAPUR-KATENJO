@@ -7,10 +7,16 @@ import streamlit as st
 st.set_page_config(page_title="Dapoer Katendjo — Data Science Dashboard", layout="wide")
 st.title("Dapoer Katendjo — Dasbor Analitik & Forecasting Bisnis")
 
-API_URL = st.sidebar.text_input("URL Backend API", "http://localhost:3500")
+# Alamat backend resmi diatur lewat variabel KATENDJO_API_URL, bukan dari isian dasbor.
+TRUSTED_API_URL = os.environ.get("KATENDJO_API_URL", "http://localhost:3500").rstrip("/")
+API_URL = st.sidebar.text_input("URL Backend API", TRUSTED_API_URL).strip().rstrip("/")
 # Kunci pipeline DS (sama dengan DS_INGEST_KEY di server). Tanpa kunci, backend hanya mengirim
 # data publik (tanpa total pesanan), sehingga metrik omzet tidak bisa dihitung.
-DS_HEADERS = {"x-ds-key": os.environ.get("DS_INGEST_KEY", "")}
+# Kunci hanya dikirim ke alamat backend resmi, supaya tidak bocor bila URL di sidebar diganti.
+DS_KEY = os.environ.get("DS_INGEST_KEY", "")
+DS_HEADERS = {"x-ds-key": DS_KEY} if DS_KEY and API_URL == TRUSTED_API_URL else {}
+if DS_KEY and not DS_HEADERS:
+    st.sidebar.info("Kunci DS tidak dikirim ke alamat selain KATENDJO_API_URL.")
 uploaded_file = st.sidebar.file_uploader("Atau unggah file CSV ekspor", type=["csv"])
 
 state_data = None
@@ -51,7 +57,10 @@ if state_data:
 
     st.subheader("Prediksi Data Science (Terintegrasi ke Web)")
     try:
-        pred_resp = requests.get(f"{API_URL}/api/v1/analytics/predictions", timeout=5).json()
+        # Prediksi hanya bisa dibaca staf atau pemegang kunci DS.
+        pred_raw = requests.get(f"{API_URL}/api/v1/analytics/predictions", headers=DS_HEADERS, timeout=5)
+        pred_raw.raise_for_status()
+        pred_resp = pred_raw.json()
         pred_data = pred_resp.get("data", {})
         st.caption(f"Model: {pred_data.get('modelVersion')} · Generated: {pred_data.get('generatedAt')}")
         st.dataframe(pd.DataFrame(pred_data.get("demandForecast", [])), use_container_width=True)

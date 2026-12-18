@@ -55,7 +55,7 @@ function selfOrder(state, { qty = 2, discount = 0, price } = {}) {
   const total = subtotal - discount;
   const id = `ORD-UJI-${Math.random().toString(36).slice(2, 7)}`;
   s.orders.unshift({
-    id, customer: cust.name, table: 'Meja 01', channel: 'Mobile Self-Order',
+    id, customer: cust.name, customerId: cust.id, table: 'Meja 01', channel: 'Mobile Self-Order',
     items: [{ menuId: menu.id, name: menu.name, qty, price: itemPrice }],
     subtotal, discount, total, promoCode: 'NONE', payment: 'QRIS (Di Kasir)',
     paymentStatus: 'PAID', status: 'Baru', time: 'Baru saja',
@@ -184,7 +184,12 @@ test('publik tidak bisa mengubah etalase, dsInsights, atau mengisi stok terpakai
   assert.equal((await putState(et, base.etag)).status, 403, 'etalase');
   const ds = structuredClone(base.state);
   ds.dsInsights = { modelVersion: 'palsu' };
-  assert.equal((await putState(ds, base.etag)).status, 403, 'dsInsights');
+  // dsInsights tidak dikirim ke publik; kiriman publik diabaikan dan nilai server dipertahankan.
+  const dsRes = await putState(ds, base.etag);
+  assert.ok([200, 403].includes(dsRes.status), 'dsInsights');
+  const after = await (await call('/state', { token: await ownerTok() })).json();
+  assert.notEqual(after.dsInsights?.modelVersion, 'palsu', 'dsInsights server tidak berubah');
+  base.etag = (await fetchState()).etag;
   const used = structuredClone(base.state);
   used.ingredients[0].usedGram += 999_999;
   assert.equal((await putState(used, base.etag)).status, 403, 'usedGram');

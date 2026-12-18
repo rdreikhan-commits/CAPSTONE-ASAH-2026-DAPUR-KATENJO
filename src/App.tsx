@@ -959,6 +959,7 @@ export function App() {
               state={state}
               activeSubTab={pelangganSubTab}
               onChangeSubTab={setPelangganSubTab}
+              canResetCustomerPin={activeRole === 'PEMILIK' || activeRole === 'KASIR'}
               onAddSupplier={(sup) => store.addSupplier(sup, activeActorName, activeRole)}
               onPayDebt={(supId, amt, method) =>
                 store.paySupplierDebt(supId, amt, method, activeActorName, activeRole)

@@ -168,9 +168,11 @@ export function MobileCustomerApp({
 
   const visibleOrders = useMemo(() => {
     if (loggedInCustomer) {
-      const target = loggedInCustomer.name.trim().toLowerCase();
+      // Lewat ID akun, bukan nama, supaya pelanggan dengan nama sama tidak saling melihat pesanan.
       return state.orders.filter(
-        (o) => o.customer.trim().toLowerCase() === target || sessionOrderIds.includes(o.id)
+        (o) =>
+          (o.channel === 'Mobile Self-Order' && o.customerId === loggedInCustomer.id) ||
+          sessionOrderIds.includes(o.id)
       );
     }
     return state.orders.filter((o) => sessionOrderIds.includes(o.id));

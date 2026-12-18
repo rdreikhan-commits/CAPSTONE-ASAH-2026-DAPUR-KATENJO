@@ -210,7 +210,8 @@ export function checkAnonymousChange(current, next) {
 }
 
 // Siapa selain Pemilik yang boleh mengubah isi penuh suatu bagian state. Mengikuti akses modul di UI
-// (App.tsx ADMIN_MODULES): bagian lain yang tidak tercantum bebas bagi semua staf yang login.
+// (App.tsx ADMIN_MODULES): bagian lain yang tidak tercantum bebas bagi semua staf yang login,
+// kecuali pelanggan dan jurnal yang punya aturan sendiri di checkRoleChange.
 const FULL_ACCESS = {
   employees: [],
   fixedAssets: [],
@@ -240,6 +241,19 @@ export function checkRoleChange(role, current, next) {
     if (roles.includes(role) || same(current[k], next[k])) continue;
     if (COUNTER_FIELDS[k]) checkCounterOnly(k, COUNTER_FIELDS[k], current, next, bad, allowedDrop);
     else bad.push(`"${k}" hanya boleh diubah oleh Pemilik${roles.length ? ' atau ' + roles.join('/') : ''}`);
+  }
+  // Data pelanggan dikelola Pemilik dan Kasir (modul Pelanggan). Dapur/Waiters hanya boleh menambah
+  // pelanggan baru dan memperbarui poin/kunjungan lewat pesanan, bukan identitas atau menghapus akun.
+  if (role !== 'KASIR') {
+    const nextCust = byId(next.customers);
+    for (const old of current.customers || []) {
+      const now = nextCust.get(old.id);
+      if (!now) bad.push(`customers: ${old.id} hanya boleh dihapus Pemilik atau Kasir`);
+      else {
+        const field = onlyFieldsDiffer(old, now, ANON_CUSTOMER_FIELDS);
+        if (field) bad.push(`customers: ${old.id}.${field} hanya boleh diubah Pemilik atau Kasir`);
+      }
+    }
   }
   // Jurnal keuangan lama hanya boleh diubah/dihapus Pemilik; staf lain hanya menambah catatan baru.
   const nextLedger = byId(next.ledger);
