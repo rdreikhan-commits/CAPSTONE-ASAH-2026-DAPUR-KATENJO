@@ -1,4 +1,5 @@
 import json
+import os
 import pandas as pd
 import requests
 import streamlit as st
@@ -7,6 +8,9 @@ st.set_page_config(page_title="Dapoer Katendjo — Data Science Dashboard", layo
 st.title("Dapoer Katendjo — Dasbor Analitik & Forecasting Bisnis")
 
 API_URL = st.sidebar.text_input("URL Backend API", "http://localhost:3500")
+# Kunci pipeline DS (sama dengan DS_INGEST_KEY di server). Tanpa kunci, backend hanya mengirim
+# data publik (tanpa total pesanan), sehingga metrik omzet tidak bisa dihitung.
+DS_HEADERS = {"x-ds-key": os.environ.get("DS_INGEST_KEY", "")}
 uploaded_file = st.sidebar.file_uploader("Atau unggah file CSV ekspor", type=["csv"])
 
 state_data = None
@@ -16,7 +20,7 @@ if uploaded_file is not None:
     st.dataframe(df_upload, use_container_width=True)
 else:
     try:
-        resp = requests.get(f"{API_URL}/api/v1/state", timeout=5)
+        resp = requests.get(f"{API_URL}/api/v1/state", headers=DS_HEADERS, timeout=5)
         resp.raise_for_status()
         state_data = resp.json()
     except Exception as e:
@@ -35,7 +39,11 @@ if state_data:
     c1, c2, c3 = st.columns(3)
     c1.metric("Total Menu Ditampilkan", len(menus_df))
     c2.metric("Total Transaksi", len(orders_df))
-    c3.metric("Total Omzet", f"Rp {int(orders_df['total'].sum()):,}".replace(",", "."))
+    if "total" in orders_df.columns:
+        c3.metric("Total Omzet", f"Rp {int(orders_df['total'].sum()):,}".replace(",", "."))
+    else:
+        c3.metric("Total Omzet", "-")
+        st.sidebar.warning("Isi variabel DS_INGEST_KEY agar data omzet bisa dibaca dari backend.")
 
     st.subheader("Penjualan Menu Terlaris")
     top_menus = menus_df.sort_values("soldCount", ascending=False).head(10)
