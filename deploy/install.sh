@@ -32,7 +32,6 @@ if [ ! -f "$PREFIX/env" ]; then
   api_key="$(openssl rand -hex 24)"
   cat > "$PREFIX/env" <<EOF
 AI_API_KEY=$api_key
-AI_RECOMMENDER_KEY=$api_key
 EOF
 fi
 
@@ -42,8 +41,9 @@ grep -q '^AUTH_SECRET=.' "$PREFIX/env" || echo "AUTH_SECRET=$(openssl rand -hex 
 grep -q '^DS_INGEST_KEY=.' "$PREFIX/env" || echo "DS_INGEST_KEY=$(openssl rand -hex 24)" >> "$PREFIX/env"
 grep -q '^REQUIRE_PIN_CHANGE=' "$PREFIX/env" || echo "REQUIRE_PIN_CHANGE=1" >> "$PREFIX/env"
 
-# Pengaturan model bahasa (bukan rahasia). Ditambahkan bila belum ada; kunci diisi lewat `katendjo llm-key`
-for line in LLM_PROVIDER=openrouter OPENROUTER_MODEL=deepseek/deepseek-v4.1-flash-1214; do
+# Model bahasa (bukan rahasia). Ditambahkan bila belum ada; kunci diisi lewat `katendjo llm-key`.
+# LLM_PROVIDER tidak perlu diisi: kosong berarti openrouter selama kunci OpenRouter terisi.
+for line in OPENROUTER_MODEL=deepseek/deepseek-v4.1-flash-1214; do
   grep -q "^${line%%=*}=" "$PREFIX/env" || echo "$line" >> "$PREFIX/env"
 done
 

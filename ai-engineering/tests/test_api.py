@@ -24,6 +24,15 @@ def test_health():
     assert client.get("/health").json()["status"] == "ok"
 
 
+def test_health_reports_whether_sales_db_exists(tmp_path, monkeypatch):
+    import api.main as m
+    monkeypatch.setattr(m, "SALES_DB", str(tmp_path / "tidak-ada.db"))
+    assert client.get("/health").json()["sales_db"] is False
+    (tmp_path / "ada.db").write_bytes(b"")
+    monkeypatch.setattr(m, "SALES_DB", str(tmp_path / "ada.db"))
+    assert client.get("/health").json()["sales_db"] is True
+
+
 def test_basic_and_case_insensitive():
     r = post(["ayam goreng - pejantan", "nasi putih"], 3)
     assert r.status_code == 200

@@ -161,11 +161,18 @@ Artefak model: `models/recommender_itemknn_v1.{npz,json}` (tanpa pickle).
 File yang dipakai: `render.yaml`, `requirements-api.txt` (dependensi minimum untuk serving).
 1. Push repo ke GitHub (pastikan `raw/` dan `work/` tidak ikut, sudah diatur di `.gitignore`).
 2. Render → **New → Blueprint** → pilih repo → Render membaca `render.yaml`.
-3. Isi environment variable `AI_API_KEY` dengan string acak. Bagikan ke backend lewat jalur privat, **jangan** ditulis di repo atau README.
+3. Isi environment variable di dashboard Render (jangan ditulis di repo atau README):
+   - `AI_API_KEY`: string acak. **Nilai yang sama** diisi sebagai `AI_API_KEY` di aplikasi web (Vercel); bagikan lewat jalur privat.
+   - `OPENROUTER_API_KEY`: kunci dari openrouter.ai/keys. Tanpa ini chatbot memakai aturan kata kunci.
 4. Setelah build selesai, cek `https://<nama-service>.onrender.com/health` dan `/docs`.
 
 Backend memanggil API dengan header `X-API-Key: <AI_API_KEY>`. Tanpa header itu, respons 401.
 `/health` dan `/docs` tetap publik.
+
+**Data penjualan di Render.** Chatbot pemilik membaca `work/sales.db`, yang dibuat dari ekspor Olsera dan tidak ikut
+git (`work/` diabaikan; `Dockerfile` juga tidak menyalinnya). Selama berkas itu tidak ada di service, `POST
+/api/v1/chat/owner` menjawab 503 "Data penjualan belum dibuat". `/health` menampilkan `sales_db: true/false` untuk
+memeriksanya. Chatbot pembeli, rekomendasi menu, dan klasifikasi pengeluaran tidak memerlukan berkas ini.
 
 Catatan paket gratis Render: service "tidur" setelah ±15 menit tanpa trafik, dan permintaan pertama
 sesudahnya butuh ±30–60 detik. Panggil `/health` beberapa menit sebelum demo.
@@ -218,12 +225,32 @@ sepertiga narasinya keliru. Bila model mati atau anggaran habis, pemilihan fungs
   tidak mencatat voucher.
 
 ### Pemasangan
-Lihat [`deploy/README.md`](../deploy/README.md). Untuk pengembangan tanpa service:
+Lihat [`deploy/README.md`](../deploy/README.md). Untuk pengembangan tanpa service, salin `.env.example` menjadi
+`.env` (dibaca otomatis saat API dimulai), isi `OPENROUTER_API_KEY`, lalu:
 ```bash
 python scripts/10_build_sales_db.py raw work
-export OPENROUTER_API_KEY=...            # atau LLM_PROVIDER=ollama dengan `ollama serve`
-uvicorn api.main:app --port 8000
+uvicorn api.main:app --port 8000        # dari folder ai-engineering
 ```
+Model lokal: isi `LLM_PROVIDER=ollama` dan jalankan `ollama serve`.
+
+### Pengaturan lanjutan (bawaan sudah cukup)
+Selain variabel di `.env.example`:
+
+| Variabel | Bawaan | Guna |
+|---|---|---|
+| `LLM_PROVIDER` | otomatis | `openrouter`, `ollama`, atau `none`. Kosong = openrouter bila `OPENROUTER_API_KEY` terisi, selain itu ollama |
+| `OPENROUTER_FALLBACK_MODELS` | kosong | Model cadangan dipisah koma; kosong = tanpa cadangan. Harus mendukung `top_k`, reasoning, dan tools |
+| `OPENROUTER_DATA_COLLECTION` | `deny` | `deny` = hanya penyedia yang tidak menyimpan prompt. Bila muncul "No endpoints found", ubah ke `allow` |
+| `OPENROUTER_REASONING` | `off` | Tanpa token berpikir (lebih murah dan cepat) |
+| `OPENROUTER_TIMEOUT` | `20` | Detik |
+| `OPENROUTER_CONCURRENCY` | `8` | Panggilan model bersamaan |
+| `OPENROUTER_QUEUE_WAIT` | `10` | Detik menunggu giliran sebelum menyerah |
+| `OPENROUTER_URL` | `https://openrouter.ai/api/v1` | Alamat API |
+| `OPENROUTER_APP_TITLE` | kosong | Nama aplikasi untuk atribusi di dasbor OpenRouter |
+| `OLLAMA_URL`, `OLLAMA_MODEL` | `http://127.0.0.1:11434`, `qwen3.5:4b-q4_K_M` | Model lokal (hanya bila `LLM_PROVIDER=ollama`) |
+| `OLLAMA_TIMEOUT`, `OLLAMA_KEEP_ALIVE`, `OLLAMA_QUEUE_WAIT` | `60`, `30m`, `20` | Pengaturan model lokal |
+| `MODEL_PREFIX`, `UPGRADE_RULES`, `EXPENSE_MODEL_PATH` | folder `models/` dan `config/` | Lokasi artefak model |
+| `SALES_DB` | `work/sales.db` | Data penjualan chatbot pemilik |
 
 ### Uji model cloud (OpenRouter)
 ```bash

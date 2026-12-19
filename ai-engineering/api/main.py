@@ -15,6 +15,9 @@ from pydantic import BaseModel, Field, field_validator
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from envfile import load_env  # noqa: E402
+
+load_env(ROOT / ".env")  # harus sebelum pembacaan os.getenv di bawah; variabel yang sudah di-export tidak ditimpa
 from chatbot import Chatbot  # noqa: E402
 from expense_classifier import load_softmax  # noqa: E402
 from financial_narrative import (  # noqa: E402
@@ -106,6 +109,7 @@ def health():
     return {"status": "ok" if MODEL else "model_unavailable", "model_version": META.get("model_version"),
             "upgrade_rules": len(UPGRADES.by_from), "error": LOAD_ERROR,
             "expense_model_version": EXPENSE_META.get("model_version"), "expense_error": EXPENSE_LOAD_ERROR,
+            "sales_db": Path(SALES_DB).exists(),  # False = chatbot pemilik menjawab 503
             "llm": LLM.describe()}  # tanpa kunci; berisi penyedia, model, dan pemakaian hari ini
 
 

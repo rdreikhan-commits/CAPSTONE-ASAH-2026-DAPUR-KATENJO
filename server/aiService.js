@@ -1,6 +1,15 @@
 import axios from 'axios';
 import { createRequire } from 'node:module';
 
+/**
+ * Header kunci untuk layanan AI (FastAPI). Nama kunci: AI_API_KEY, sama di kedua sisi.
+ * AI_RECOMMENDER_KEY adalah nama lama; masih dibaca supaya env yang sudah terpasang tetap jalan.
+ */
+export function aiHeaders() {
+  const key = process.env.AI_API_KEY || process.env.AI_RECOMMENDER_KEY;
+  return key ? { 'X-API-Key': key } : {};
+}
+
 export function computeDataSciencePredictions(state) {
   if (state.dsInsights && Array.isArray(state.dsInsights.demandForecast)) {
     return state.dsInsights;
@@ -91,7 +100,7 @@ export async function getMenuRecommendations({ menuIds, limit = 3, menus }) {
   const usable = (id) => id && !cartIds.includes(id) && menuById.get(id)?.available;
 
   try {
-    const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
+    const headers = aiHeaders();
     const { data } = await axios.post(
       `${baseUrl}/api/v1/recommendations`,
       { cart_items: cartOlsera, limit: Math.min(10, limit + 5) },
@@ -145,7 +154,7 @@ export async function classifyExpense(desc) {
     throw err;
   }
   try {
-    const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
+    const headers = aiHeaders();
     const { data } = await axios.post(
       `${baseUrl}/api/v1/expense/classify`,
       { desc },
@@ -180,7 +189,7 @@ export async function generateFinancialNarrative(metrics) {
     throw err;
   }
   try {
-    const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
+    const headers = aiHeaders();
     const { data } = await axios.post(
       `${baseUrl}/api/v1/finance/narrative`,
       {
@@ -251,7 +260,7 @@ export async function askChatbot(role, { message, history, cart }, state) {
       ? { message, history, promos: state.promos || [] }
       : { message, history, cart, catalog: publicCatalog(state) };
   try {
-    const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
+    const headers = aiHeaders();
     const { data } = await axios.post(`${baseUrl}/api/v1/chat/${role}`, body, {
       headers,
       timeout: Number(process.env.AI_CHAT_TIMEOUT_MS || 45000),
