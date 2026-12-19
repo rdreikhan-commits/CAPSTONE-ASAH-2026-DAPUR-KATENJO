@@ -217,7 +217,10 @@ def test_chat_endpoints(monkeypatch, sales):
     r = client.post("/api/v1/chat/customer", json={"message": "buka jam berapa", "catalog": CATALOG})
     assert r.status_code == 200 and "09:00" in r.json()["reply"]
     monkeypatch.setattr(main, "SALES_DB", "/tidak/ada.db")
-    assert client.post("/api/v1/chat/owner", json={"message": "omzet"}).status_code == 503
+    r = client.post("/api/v1/chat/owner", json={"message": "omzet"})
+    assert r.status_code == 503
+    # pesan ini tampil di layar pemilik: bahasa biasa, bukan petunjuk skrip
+    assert "server lokal" in r.json()["detail"] and "scripts/" not in r.json()["detail"]
     monkeypatch.setattr(main, "SALES_DB", sales.path)
     monkeypatch.setattr(main, "LLM", FakeLLM("waktu_ramai"))
     assert client.post("/api/v1/chat/owner", json={"message": "jam ramai november"}).status_code == 200

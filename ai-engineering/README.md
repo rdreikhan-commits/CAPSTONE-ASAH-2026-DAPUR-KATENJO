@@ -170,8 +170,9 @@ Backend memanggil API dengan header `X-API-Key: <AI_API_KEY>`. Tanpa header itu,
 `/health` dan `/docs` tetap publik.
 
 **Data penjualan di Render.** Chatbot pemilik membaca `work/sales.db`, yang dibuat dari ekspor Olsera dan tidak ikut
-git (`work/` diabaikan; `Dockerfile` juga tidak menyalinnya). Selama berkas itu tidak ada di service, `POST
-/api/v1/chat/owner` menjawab 503 "Data penjualan belum dibuat". `/health` menampilkan `sales_db: true/false` untuk
+git (`work/` diabaikan; `Dockerfile` juga tidak menyalinnya). Repo ini publik, jadi berkas itu sengaja tidak di-commit. Selama berkas itu tidak ada di service, `POST
+/api/v1/chat/owner` menjawab 503 dengan pesan "Data penjualan Olsera tidak tersedia di server ini ... hanya bisa dipakai
+di server lokal"; pesan itu muncul apa adanya di layar chat pemilik. `/health` menampilkan `sales_db: true/false` untuk
 memeriksanya. Chatbot pembeli, rekomendasi menu, dan klasifikasi pengeluaran tidak memerlukan berkas ini.
 
 Catatan paket gratis Render: service "tidur" setelah ±15 menit tanpa trafik, dan permintaan pertama
