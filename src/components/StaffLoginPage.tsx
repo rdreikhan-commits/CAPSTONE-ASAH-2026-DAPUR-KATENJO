@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Flame } from 'lucide-react';
 import type { AppState, Employee } from '../types';
+import { extractApiError, loginStaff, revokeStaffToken, setStaffPin } from '../lib/apiClient';
 
 interface StaffLoginPageProps {
   state: AppState;
-  onLoginSuccess: (employee: Employee) => void;
+  onLoginSuccess: (employee: Employee) => void | Promise<void>;
   onBackToCatalog: () => void;
 }
 
@@ -16,6 +17,11 @@ export function StaffLoginPage({
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  // Langkah wajib ganti PIN bawaan (hanya bila server mewajibkannya, lihat REQUIRE_PIN_CHANGE).
+  const [pinChange, setPinChange] = useState<{ employee: Employee; currentPin: string; token: string } | null>(null);
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
 
   useEffect(() => {
     if (!error) return;
@@ -26,26 +32,48 @@ export function StaffLoginPage({
     return () => window.removeEventListener('keydown', handleEscape);
   }, [error]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Username & PIN diperiksa di server; PIN tidak pernah ada di browser.
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
-    const q = username.trim().toLowerCase();
-    const matched = state.employees.find(
-      (emp) =>
-        ((emp.username || '').toLowerCase() === q ||
-          emp.name.toLowerCase() === q) &&
-        (emp.pin || '1234') === pin.trim()
-    );
-    if (!matched) {
-      setError('Username atau PIN tidak sesuai. Periksa kembali akun manajemen Anda.');
-      return;
+    setSubmitting(true);
+    try {
+      const result = await loginStaff(username.trim(), pin.trim());
+      if (result.pinChangeRequired && result.pinChangeToken) {
+        setPinChange({ employee: result.employee, currentPin: pin.trim(), token: result.pinChangeToken });
+        setPin('');
+        return;
+      }
+      await onLoginSuccess(result.employee);
+    } catch (err) {
+      setError(extractApiError(err, 'Gagal masuk. Coba lagi.'));
+    } finally {
+      setSubmitting(false);
     }
-    if (matched.status !== 'Aktif') {
-      setError(`Akun "${matched.name}" sedang berstatus Libur / Nonaktif.`);
-      return;
-    }
-    onLoginSuccess(matched);
   };
+
+  const handlePinChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting || !pinChange) return;
+    if (!/^\d{4}$/.test(newPin)) return setError('PIN baru harus tepat 4 angka.');
+    if (newPin !== confirmPin) return setError('Konfirmasi PIN tidak sama.');
+    if (newPin === pinChange.currentPin) return setError('PIN baru harus berbeda dari PIN lama.');
+    setError('');
+    setSubmitting(true);
+    try {
+      await setStaffPin(pinChange.employee.id, newPin, pinChange.currentPin, pinChange.token);
+      await onLoginSuccess(pinChange.employee);
+    } catch (err) {
+      setError(extractApiError(err, 'PIN belum berhasil diganti. Coba lagi.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const pinInputClass = `w-full pb-2.5 bg-transparent border-0 border-b-2 font-mono text-sm text-stone-900 placeholder:text-stone-300 focus:outline-none transition-colors ${
+    error ? 'border-red-400' : 'border-stone-200 focus:border-emerald-600'
+  }`;
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-white">
@@ -86,6 +114,84 @@ export function StaffLoginPage({
       {/* Right: login form panel */}
       <div className="flex-1 flex flex-col items-center justify-center p-6 md:p-10 bg-white">
         <div className="w-full max-w-sm">
+          {pinChange ? (
+            <>
+              <div className="mb-8">
+                <h2 className="text-xl font-extrabold text-stone-900">Ganti PIN Bawaan</h2>
+                <p className="text-xs text-stone-500 mt-1">
+                  Halo {pinChange.employee.name}, PIN Anda masih PIN bawaan yang tercantum di dokumentasi. Buat PIN
+                  baru sebelum masuk.
+                </p>
+              </div>
+              <form onSubmit={handlePinChange} className="space-y-5 text-xs">
+                <div>
+                  <label htmlFor="staff-new-pin" className="block font-semibold text-stone-500 mb-1.5">
+                    PIN Baru
+                  </label>
+                  <input
+                    id="staff-new-pin"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    required
+                    autoFocus
+                    value={newPin}
+                    onChange={(e) => {
+                      setNewPin(e.target.value);
+                      setError('');
+                    }}
+                    placeholder="4 angka"
+                    className={pinInputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="staff-confirm-pin" className="block font-semibold text-stone-500 mb-1.5">
+                    Ulangi PIN Baru
+                  </label>
+                  <input
+                    id="staff-confirm-pin"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    required
+                    value={confirmPin}
+                    onChange={(e) => {
+                      setConfirmPin(e.target.value);
+                      setError('');
+                    }}
+                    placeholder="4 angka"
+                    className={pinInputClass}
+                  />
+                </div>
+                {error && (
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[11px] font-medium">
+                    {error}
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-700/20"
+                >
+                  {submitting ? 'Menyimpan...' : 'Simpan PIN & Masuk'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    revokeStaffToken(pinChange?.token ?? null); // token sementara dari PIN bawaan dicabut
+                    setPinChange(null);
+                    setNewPin('');
+                    setConfirmPin('');
+                    setError('');
+                  }}
+                  className="w-full py-2 rounded-xl text-stone-500 hover:text-stone-800 hover:bg-stone-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" /> Batal
+                </button>
+              </form>
+            </>
+          ) : (
+          <>
           <div className="mb-8">
             <h2 className="text-xl font-extrabold text-stone-900">Masuk ke Panel Manajemen</h2>
             <p className="text-xs text-stone-500 mt-1">
@@ -143,9 +249,10 @@ export function StaffLoginPage({
 
             <button
               type="submit"
-              className="w-full py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-700/20"
+              disabled={submitting}
+              className="w-full py-3 rounded-full bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-700/20"
             >
-              Masuk Sekarang
+              {submitting ? 'Memeriksa...' : 'Masuk Sekarang'}
             </button>
 
             <button
@@ -156,6 +263,8 @@ export function StaffLoginPage({
               <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke Katalog Menu Pelanggan
             </button>
           </form>
+          </>
+          )}
         </div>
       </div>
     </div>

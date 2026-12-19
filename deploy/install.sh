@@ -37,6 +37,12 @@ AI_RECOMMENDER_KEY=$api_key
 EOF
 fi
 
+# Kunci sesi login, kunci Data Science, dan wajib ganti PIN bawaan. Ditambahkan bila belum ada
+# (instalasi lama juga ikut mendapatkannya). Tanpa AUTH_SECRET semua staf keluar setiap service dimulai ulang.
+grep -q '^AUTH_SECRET=.' "$PREFIX/env" || echo "AUTH_SECRET=$(openssl rand -hex 32)" >> "$PREFIX/env"
+grep -q '^DS_INGEST_KEY=.' "$PREFIX/env" || echo "DS_INGEST_KEY=$(openssl rand -hex 24)" >> "$PREFIX/env"
+grep -q '^REQUIRE_PIN_CHANGE=' "$PREFIX/env" || echo "REQUIRE_PIN_CHANGE=1" >> "$PREFIX/env"
+
 # Pengaturan model bahasa (bukan rahasia). Ditambahkan bila belum ada; kunci diisi lewat `katendjo llm-key`
 for line in LLM_PROVIDER=openrouter OPENROUTER_MODEL=deepseek/deepseek-v4.1-flash-1214; do
   grep -q "^${line%%=*}=" "$PREFIX/env" || echo "$line" >> "$PREFIX/env"

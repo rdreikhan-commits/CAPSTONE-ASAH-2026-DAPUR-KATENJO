@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatRupiah } from '../lib/accounting';
+import { extractApiError, getCustomerToken, loginCustomer, logoutCustomer } from '../lib/apiClient';
 import { DEFAULT_TABLES } from '../lib/tables';
 import { MenuRecommendations } from './MenuRecommendations';
 import { CustomerChat } from './CustomerChat';
@@ -133,7 +134,7 @@ export function MobileCustomerApp({
   const [authName, setAuthName] = useState('');
   const [authPhone, setAuthPhone] = useState('');
   const [authSegment, setAuthSegment] = useState<Customer['segment']>('Pelajar/Mahasiswa');
-  const [authPin, setAuthPin] = useState('1234');
+  const [authPin, setAuthPin] = useState('');
   const [authError, setAuthError] = useState('');
 
   const [useWelcomeDiscount, setUseWelcomeDiscount] = useState(true);
@@ -158,16 +159,20 @@ export function MobileCustomerApp({
   const [notes, setNotes] = useState('');
   const [privacyConsent, setPrivacyConsent] = useState(true);
 
+  // Server hanya mengirim data lengkap akun yang login (token pelanggan); akun lain tanpa nama.
   const loggedInCustomer = useMemo(
-    () => state.customers.find((c) => c.id === loggedInCustomerId) || null,
+    () =>
+      (getCustomerToken() && state.customers.find((c) => c.id === loggedInCustomerId && c.name)) || null,
     [state.customers, loggedInCustomerId]
   );
 
   const visibleOrders = useMemo(() => {
     if (loggedInCustomer) {
-      const target = loggedInCustomer.name.trim().toLowerCase();
+      // Lewat ID akun, bukan nama, supaya pelanggan dengan nama sama tidak saling melihat pesanan.
       return state.orders.filter(
-        (o) => o.customer.trim().toLowerCase() === target || sessionOrderIds.includes(o.id)
+        (o) =>
+          (o.channel === 'Mobile Self-Order' && o.customerId === loggedInCustomer.id) ||
+          sessionOrderIds.includes(o.id)
       );
     }
     return state.orders.filter((o) => sessionOrderIds.includes(o.id));
@@ -1516,6 +1521,7 @@ export function MobileCustomerApp({
                     <button
                       type="button"
                       onClick={() => {
+                        logoutCustomer();
                         setLoggedInCustomerId(null);
                         setPointsToRedeem(0);
                       }}
@@ -1575,7 +1581,7 @@ export function MobileCustomerApp({
                           name: authName.trim(),
                           phone: authPhone.trim(),
                           segment: authSegment,
-                          pin: authPin.trim() || '1234',
+                          pin: authPin.trim(),
                         });
                         if (!result.ok) {
                           setAuthError(result.error);
@@ -1665,23 +1671,18 @@ export function MobileCustomerApp({
                     </form>
                   ) : (
                     <form
-                      onSubmit={(e) => {
+                      onSubmit={async (e) => {
                         e.preventDefault();
                         setAuthError('');
-                        const q = authName.trim().toLowerCase();
-                        const found = state.customers.find(
-                          (c) =>
-                            (c.name.toLowerCase().includes(q) ||
-                              (c.username || '').toLowerCase() === q) &&
-                            (!c.pin || c.pin === authPin.trim())
-                        );
-                        if (!found) {
-                          setAuthError('Akun tidak ditemukan atau PIN salah.');
-                          return;
+                        // PIN dicocokkan di server; browser tidak pernah menerima PIN pelanggan.
+                        try {
+                          const found = await loginCustomer(authName.trim(), authPin.trim());
+                          setLoggedInCustomerId(found.id);
+                          setCustomerName(found.name);
+                          setShowAuthModal(false);
+                        } catch (err) {
+                          setAuthError(extractApiError(err, 'Akun tidak ditemukan atau PIN salah.'));
                         }
-                        setLoggedInCustomerId(found.id);
-                        setCustomerName(found.name);
-                        setShowAuthModal(false);
                       }}
                       className="space-y-3"
                     >

@@ -387,7 +387,7 @@ export function ModuleTransaksi({
         <div className="bg-white p-5 rounded-2xl border border-stone-200/90 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-stone-100">
             <div>
-              <h3 className="font-bold text-base text-stone-900">Antrean Pesanan & Dapur</h3>
+              <h3 className="font-bold text-base text-stone-900">Antrean Pesanan</h3>
               <p className="text-xs text-stone-500">
                 Perbarui status pesanan agar langsung tersinkron ke perangkat pelanggan.
               </p>
@@ -1058,7 +1058,7 @@ export function ModuleTransaksi({
                     >
                       <Percent className="w-4 h-4" />
                     </span>
-                    <span className="text-[10px] text-stone-600 leading-tight">Disc. Pesanan</span>
+                    <span className="text-[10px] text-stone-600 leading-tight">Voucher</span>
                   </button>
 
                   <button
@@ -1836,7 +1836,7 @@ export function ModuleTransaksi({
                 {expSuggestion && expSuggestion.confidence < 0.35 && (
                   <div className="mt-1.5 flex items-start gap-2 p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-[11px] text-stone-600">
                     <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-stone-400" />
-                    <span>Belum yakin dengan keterangan ini — coba tulis lebih spesifik, mis. nama bahan atau jenis tagihannya.</span>
+                    <span>Kategori belum bisa ditebak dari keterangan ini. Tulis lebih spesifik, misalnya nama bahan atau jenis tagihannya.</span>
                   </div>
                 )}
                 {expSuggestion && expSuggestion.confidence >= 0.35 && (() => {

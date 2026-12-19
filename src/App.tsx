@@ -48,6 +48,7 @@ import { ModulePelangganSupplier } from './components/admin/ModulePelangganSuppl
 import { ModuleProdukInventori } from './components/admin/ModuleProdukInventori';
 import { ModuleTransaksi } from './components/admin/ModuleTransaksi';
 import { useKatendjoStore } from './hooks/useKatendjoStore';
+import { AUTH_EXPIRED_EVENT, getAuthToken, logoutStaff } from './lib/apiClient';
 import { getRemainingGram } from './lib/accounting';
 import type { AdminModuleKey, UserRole } from './types';
 
@@ -192,8 +193,9 @@ export function App() {
     return 'order';
   });
 
+  // Masuk hanya sah bila server pernah memberi token (login diperiksa di server, bukan di browser).
   const [isStaffAuthenticated, setIsStaffAuthenticated] = useState<boolean>(
-    () => Boolean(loadStaffSession()?.authenticated)
+    () => Boolean(loadStaffSession()?.authenticated) && Boolean(getAuthToken())
   );
 
   const navigateSurface = (surface: 'order' | 'login' | 'admin') => {
@@ -204,6 +206,18 @@ export function App() {
       window.history.pushState({}, '', nextUrl);
     }
   };
+
+  useEffect(() => {
+    const onExpired = () => {
+      setIsStaffAuthenticated(false);
+      setForcedSurface('login');
+      window.history.pushState({}, '', '/login');
+      store.showToast('Sesi login berakhir. Silakan masuk lagi.', 'warning');
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const onPop = () => {
@@ -218,8 +232,9 @@ export function App() {
   }, []);
 
   const [mobileTablePreset, setMobileTablePreset] = useState<string>(() => {
-    if (typeof window === 'undefined') return 'Meja Lt. 2 (Area Nugas)';
-    return new URLSearchParams(window.location.search).get('table') || 'Meja Lt. 2 (Area Nugas)';
+    // Kosong = MobileCustomerApp memakai meja pertama dari daftar meja yang berlaku.
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('table') || '';
   });
 
   const [activeRole, setActiveRole] = useState<UserRole>(
@@ -311,6 +326,10 @@ export function App() {
     store.showToast(`Masuk sebagai akun ${emp.name} (${emp.roleLabel})`, 'info');
   };
 
+  // Kasir POS, pengeluaran, dan rekonsiliasi shift hanya untuk Pemilik/Kasir; peran lain membuka Antrean.
+  const canUseCashier = activeRole === 'PEMILIK' || activeRole === 'KASIR';
+  const shownTransaksiSubTab =
+    !canUseCashier && ['pos', 'pengeluaran', 'shift'].includes(transaksiSubTab) ? 'antrean' : transaksiSubTab;
   const pendingOrdersCount = state.orders.filter((o) => o.status !== 'Selesai').length;
   const lowStockCount = state.ingredients.filter((i) => getRemainingGram(i) <= i.minGram).length;
   const activeNavMeta = ADMIN_MODULES.find((m) => m.key === activeTab) || ADMIN_MODULES[0];
@@ -332,7 +351,9 @@ export function App() {
       <>
         <StaffLoginPage
           state={state}
-          onLoginSuccess={(emp) => {
+          onLoginSuccess={async (emp) => {
+            // Ambil data lengkap staf dulu sebelum halaman admin tampil.
+            await store.reloadFromServer();
             setIsStaffAuthenticated(true);
             handleSwitchEmployeeAccount(emp);
             navigateSurface('admin');
@@ -442,10 +463,10 @@ export function App() {
       return [
         {
           id: 'antrean',
-          label: 'Antrean Dapur',
+          label: 'Antrean Pesanan',
           icon: ClipboardList,
           badge: pendingOrdersCount,
-          active: activeTab === 'transaksi' && transaksiSubTab === 'antrean',
+          active: activeTab === 'transaksi' && shownTransaksiSubTab === 'antrean',
           onSelect: () => {
             setActiveTab('transaksi');
             setTransaksiSubTab('antrean');
@@ -878,6 +899,7 @@ export function App() {
               type="button"
               onClick={() => {
                 localStorage.removeItem(STAFF_SESSION_KEY);
+                logoutStaff();
                 setIsStaffAuthenticated(false);
                 navigateSurface('login');
               }}
@@ -941,6 +963,7 @@ export function App() {
               state={state}
               activeSubTab={pelangganSubTab}
               onChangeSubTab={setPelangganSubTab}
+              canResetCustomerPin={activeRole === 'PEMILIK' || activeRole === 'KASIR'}
               onAddSupplier={(sup) => store.addSupplier(sup, activeActorName, activeRole)}
               onPayDebt={(supId, amt, method) =>
                 store.paySupplierDebt(supId, amt, method, activeActorName, activeRole)
@@ -953,7 +976,7 @@ export function App() {
               state={state}
               role={activeRole}
               actorName={activeActorName}
-              activeSubTab={transaksiSubTab}
+              activeSubTab={shownTransaksiSubTab}
               onChangeSubTab={setTransaksiSubTab}
               onUpdateOrderStatus={(id, st) =>
                 store.updateOrderStatus(id, st, activeActorName, activeRole)

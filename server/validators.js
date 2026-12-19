@@ -37,6 +37,11 @@ export const aiPromptSchema = Joi.object({
   simulateError: Joi.boolean().optional(),
 });
 
+export const customerLoginSchema = Joi.object({
+  identifier: Joi.string().trim().min(1).max(64).required(),
+  pin: Joi.string().min(1).max(32).required(),
+});
+
 export const dsPredictionSchema = Joi.object({
   modelVersion: Joi.string().trim().required(),
   generatedAt: Joi.string().optional(),
@@ -137,3 +142,29 @@ export function validateBody(schema) {
     next();
   };
 }
+
+export const loginSchema = Joi.object({
+  username: Joi.string().trim().min(1).max(64).required(),
+  pin: Joi.string().min(1).max(32).required(),
+});
+
+export const verifyPinSchema = Joi.object({
+  employeeId: Joi.string().max(64).required(),
+  pin: Joi.string().min(1).max(32).required(),
+});
+
+export const pinChangeSchema = Joi.object({
+  employeeId: Joi.string().max(64).required(),
+  newPin: Joi.string()
+    .pattern(/^\d{4}$/)
+    .required()
+    .messages({ 'string.pattern.base': 'PIN harus tepat 4 angka.' }),
+  currentPin: Joi.string().max(32).allow('').optional(),
+});
+
+export const customerPinResetSchema = Joi.object({
+  newPin: Joi.string()
+    .pattern(/^\d{4}$/)
+    .required()
+    .messages({ 'string.pattern.base': 'PIN harus tepat 4 angka.' }),
+});

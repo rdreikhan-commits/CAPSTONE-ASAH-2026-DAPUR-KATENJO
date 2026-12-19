@@ -5,8 +5,6 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
-  Eye,
-  EyeOff,
   KeyRound,
   LogIn,
   LogOut,
@@ -22,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatRupiah } from '../../lib/accounting';
+import { extractApiError, loginStaff, revokeStaffToken, verifyStaffPin } from '../../lib/apiClient';
 import type {
   AppState,
   AttendanceRecord,
@@ -43,11 +42,11 @@ interface ModulePegawaiProps {
     empId: string,
     status: AttendanceRecord['status'],
     note: string,
-    options?: { pin?: string; isOwnerOverride?: boolean }
+    options?: { pinVerified?: boolean; isOwnerOverride?: boolean }
   ) => boolean;
   onClockOut: (
     attendanceId: string,
-    options?: { pin?: string; isOwnerOverride?: boolean }
+    options?: { pinVerified?: boolean; isOwnerOverride?: boolean }
   ) => boolean;
   onUpdateAttendanceTasks: (attendanceId: string, tasksDone: number, tasksTotal: number) => void;
   activeSubTab?: 'accounts' | 'attendance' | 'jobdesk' | 'kpi';
@@ -171,6 +170,7 @@ export function ModulePegawai({
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPin, setLoginPin] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [formError, setFormError] = useState('');
 
   // Attendance Check-In State
   const [attEmpId, setAttEmpId] = useState(state.employees[1]?.id || state.employees[0]?.id || 'emp_1');
@@ -178,7 +178,6 @@ export function ModulePegawai({
   const [attNote, setAttNote] = useState('');
   const [attPin, setAttPin] = useState('');
   const [ownerDirectAtt, setOwnerDirectAtt] = useState(true);
-  const [showPins, setShowPins] = useState(false);
 
   // Check-Out PIN Modal State (for non-owner verification)
   const [clockOutTarget, setClockOutTarget] = useState<AttendanceRecord | null>(null);
@@ -228,10 +227,11 @@ export function ModulePegawai({
   ).length;
 
   const openEditModal = (emp: Employee) => {
+    setFormError('');
     setEditingEmpId(emp.id);
     setName(emp.name);
     setUsername(emp.username || emp.name.toLowerCase().replace(/\s+/g, '.'));
-    setPin(emp.pin || '1234');
+    setPin('');
     setDivision(emp.division || 'Kasir & Frontliner');
     setRole(emp.role);
     setRoleLabel(emp.roleLabel);
@@ -246,10 +246,11 @@ export function ModulePegawai({
   };
 
   const openAddModal = () => {
+    setFormError('');
     setEditingEmpId(null);
     setName('');
     setUsername('');
-    setPin('1234');
+    setPin('');
     setDivision('Waiters & Floor');
     setRole('KASIR');
     setRoleLabel('Waiters & Layanan Meja');
@@ -274,10 +275,20 @@ export function ModulePegawai({
       username.trim().toLowerCase().replace(/\s+/g, '.') ||
       name.trim().toLowerCase().replace(/\s+/g, '.');
 
+    // Username harus unik (tanpa membedakan huruf besar/kecil), karena dipakai untuk login.
+    const taken = state.employees.some(
+      (x) => x.id !== editingEmpId && (x.username || '').trim().toLowerCase() === cleanUsername
+    );
+    if (taken) {
+      setFormError(`Username "${cleanUsername}" sudah dipakai pegawai lain. Pilih username yang berbeda.`);
+      return;
+    }
+    setFormError('');
+
     const payload: Omit<Employee, 'id'> = {
       name: name.trim(),
       username: cleanUsername,
-      pin: pin.trim() || '1234',
+      pin: pin.trim() || undefined, // kosong saat ubah = PIN lama dipertahankan
       division,
       role,
       roleLabel: roleLabel.trim() || division,
@@ -299,22 +310,28 @@ export function ModulePegawai({
     setModalMode(null);
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
-    const target = state.employees.find(
-      (emp) =>
-        (emp.username || '').toLowerCase() === loginUsername.trim().toLowerCase() &&
-        (emp.pin || '1234') === loginPin.trim()
-    );
-    if (!target) {
-      setLoginError('Username atau PIN tidak cocok. Periksa daftar akun di tabel.');
-      return;
+    try {
+      // Masuk ke akun lain diperiksa di server dan mengganti token sesi.
+      const { employee: target, pinChangeRequired, pinChangeToken } = await loginStaff(
+        loginUsername.trim(),
+        loginPin.trim()
+      );
+      if (pinChangeRequired) {
+        // Sesi yang sekarang tetap dipakai; PIN bawaan hanya bisa diganti dari halaman login.
+        revokeStaffToken(pinChangeToken);
+        setLoginError('PIN akun ini masih PIN bawaan. Keluar, lalu masuk lewat halaman login untuk menggantinya.');
+        return;
+      }
+      onSwitchEmployeeAccount(target);
+      setModalMode(null);
+      setLoginUsername('');
+      setLoginPin('');
+    } catch (err) {
+      setLoginError(extractApiError(err, 'Username atau PIN tidak cocok. Periksa daftar akun di tabel.'));
     }
-    onSwitchEmployeeAccount(target);
-    setModalMode(null);
-    setLoginUsername('');
-    setLoginPin('');
   };
 
   return (
@@ -453,14 +470,9 @@ export function ModulePegawai({
               </p>
             </div>
             {isOwner && (
-              <button
-                type="button"
-                onClick={() => setShowPins((v) => !v)}
-                className="px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 text-[11px] font-semibold inline-flex items-center gap-1.5"
-              >
-                {showPins ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                {showPins ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
-              </button>
+              <span className="px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-50 text-stone-500 text-[11px] font-medium">
+                PIN tersimpan terenkripsi. Untuk mengganti, pilih Edit pada pegawai.
+              </span>
             )}
           </div>
           <div className="overflow-x-auto">
@@ -510,7 +522,7 @@ export function ModulePegawai({
                             @{emp.username || emp.name.toLowerCase().replace(/\s+/g, '.')}
                           </div>
                           <div className="text-[10px] text-stone-400 font-mono">
-                            PIN: {showPins ? emp.pin || '1234' : '••••'}
+                            PIN: ••••
                           </div>
                         </td>
                       )}
@@ -660,11 +672,15 @@ export function ModulePegawai({
                   </div>
                 ) : (
                   <form
-                    onSubmit={(e) => {
+                    onSubmit={async (e) => {
                       e.preventDefault();
+                      const override = isOwner && ownerDirectAtt;
+                      const pinVerified = override
+                        ? false
+                        : await verifyStaffPin(targetEmpId, attPin).catch(() => false);
                       const ok = onClockIn(targetEmpId, attStatus, attNote, {
-                        pin: attPin,
-                        isOwnerOverride: isOwner && ownerDirectAtt,
+                        pinVerified,
+                        isOwnerOverride: override,
                       });
                       if (ok) {
                         setAttNote('');
@@ -1136,7 +1152,11 @@ export function ModulePegawai({
                     type="text"
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
-                    placeholder="1234"
+                    placeholder={modalMode === 'edit' ? 'Kosongkan bila tidak diganti' : '4 angka'}
+                    inputMode="numeric"
+                    maxLength={4}
+                    pattern="\d{4}"
+                    required={modalMode === 'add'}
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl font-mono"
                   />
                 </div>
@@ -1247,6 +1267,11 @@ export function ModulePegawai({
                 />
               </div>
 
+              {formError && (
+                <p role="alert" className="text-red-600 font-semibold">
+                  {formError}
+                </p>
+              )}
               <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
@@ -1300,7 +1325,7 @@ export function ModulePegawai({
                   required
                   value={loginPin}
                   onChange={(e) => setLoginPin(e.target.value)}
-                  placeholder="Masukkan PIN (mis. 5056)"
+                  placeholder="Masukkan PIN akun tersebut"
                   className="w-full px-3 py-2 border border-stone-300 rounded-xl font-mono"
                 />
               </div>
@@ -1310,8 +1335,7 @@ export function ModulePegawai({
                 </div>
               )}
               <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-900">
-                Contoh akun Waiters: <strong>siti.waiters</strong> (PIN <strong>5056</strong>) atau{' '}
-                <strong>bagas.waiters</strong> (PIN <strong>6066</strong>).
+                Masuk memakai username dan PIN akun tujuan. PIN diperiksa di server.
               </div>
               <div className="pt-1 flex justify-end gap-2">
                 <button
@@ -1341,9 +1365,10 @@ export function ModulePegawai({
               Masukkan PIN 4-digit milik <strong>{clockOutTarget.employeeName}</strong> untuk mencatat jam pulang.
             </p>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                const ok = onClockOut(clockOutTarget.id, { pin: clockOutPin });
+                const pinVerified = await verifyStaffPin(clockOutTarget.employeeId, clockOutPin).catch(() => false);
+                const ok = onClockOut(clockOutTarget.id, { pinVerified });
                 if (ok) {
                   setClockOutTarget(null);
                   setClockOutPin('');

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -228,7 +229,8 @@ def main() -> None:
     req = urllib.request.Request(
         f"{API_BASE}/api/v1/analytics/predictions",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        # Backend menerima prediksi hanya dari staf atau pemegang kunci DS (DS_INGEST_KEY).
+        headers={"Content-Type": "application/json", "x-ds-key": os.environ.get("DS_INGEST_KEY", "")},
         method="POST",
     )
     try:
