@@ -31,7 +31,6 @@ if [ ! -f "$PREFIX/env" ]; then
   echo "==> Membuat kunci rahasia di $PREFIX/env"
   api_key="$(openssl rand -hex 24)"
   cat > "$PREFIX/env" <<EOF
-OWNER_CHAT_KEY=$(openssl rand -hex 16)
 AI_API_KEY=$api_key
 AI_RECOMMENDER_KEY=$api_key
 EOF

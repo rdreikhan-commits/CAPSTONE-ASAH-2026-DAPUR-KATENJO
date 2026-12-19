@@ -25,8 +25,7 @@ Aplikasi web **Full-Stack** untuk operasional **Dapoer Katendjo (Resto & Cafe)**
 - **Manajemen Meja & QR**: Pengelolaan 14+ titik meja (Lantai 1, Lantai 2 Area Nugas, Semi-Outdoor, Takeaway, Delivery) dengan fitur tambah meja dan salin link QR unik.
 - **Pembukuan & Laporan Keuangan**: Laba Rugi, Arus Kas, Neraca seimbang, Buku Kas, serta Penyusutan Aset Tetap (Garis Lurus & Saldo Menurun Ganda) dengan ekspor ke **PDF**, **Excel Multi-Sheet (`.xls`)**, **Word (`.doc`)**, **JPG**, dan **CSV**.
 
-### 3. Integrasi Gen AI & Data Science
-- **Asisten Bisnis Gen AI (via Backend)**: Diakses melalui `POST /api/v1/ai/recommendations` (mendukung `GEMINI_API_KEY` maupun layanan AI lokal berbasis data outlet), dengan riwayat tersimpan persisten di database (`GET /api/v1/ai/history`).
+### 3. Integrasi AI & Data Science
 - **Chatbot (OpenRouter, `deepseek/deepseek-v4.1-flash-1214`)**: asisten pembeli (menu, promo, pemesanan, pertanyaan umum) dan asisten pemilik (analisis penjualan Olsera). Data dihitung kode, model hanya memilih fungsi dan mengobrol; tanpa kunci API chatbot memakai aturan kata kunci. Cara memasang sebagai server ada di [`deploy/README.md`](deploy/README.md).
 - **Pipeline & Dasbor Data Science**:
   - `data-science/train_and_predict.py` melakukan *data wrangling*, *feature engineering*, split kronologis 80/20 (anti *data leakage*), perbandingan 2 model (*Moving Average 3D* vs *Multiple Linear Regression OLS*) dengan evaluasi **MAE & RMSE**, lalu mengirim prediksi 7 hari & peringatan restock ke `POST /api/v1/analytics/predictions`.
@@ -62,7 +61,7 @@ Aplikasi web **Full-Stack** untuk operasional **Dapoer Katendjo (Resto & Cafe)**
 ├── server/
 │   ├── index.js                    # Express API v1 server & static hosting
 │   ├── validators.js               # Skema validasi Joi
-│   ├── aiService.js                # Layanan Gen AI & Data Science backend
+│   ├── aiService.js                # Layanan AI (rekomendasi menu, klasifikasi, narasi) & Data Science backend
 │   └── defaultState.js             # Data seed awal outlet
 ├── data-science/
 │   ├── train_and_predict.py        # Pipeline ML training, evaluasi & push prediksi
@@ -126,7 +125,6 @@ node --test tests/accounting.test.mjs
 Lihat contoh konfigurasi pada [`.env.example`](.env.example):
 - `PORT`: Port server Express (default `3500`)
 - `CORS_ORIGIN`: Daftar origin yang diizinkan saat FE & BE di-deploy terpisah
-- `GEMINI_API_KEY`: API key Gemini untuk layanan Gen AI backend *(opsional; tersedia fallback lokal berbasis data outlet)*
 - `VITE_API_BASE_URL`: URL base API backend untuk build frontend *decoupled*
 - `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`: kunci dan model chatbot (layanan Python `ai-engineering`, lihat [`ai-engineering/.env.example`](ai-engineering/.env.example)); kosong = chatbot memakai aturan kata kunci
 - `CHAT_RATE_PER_MIN`: batas pesan chatbot per IP per menit (default `12`)

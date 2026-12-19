@@ -27,16 +27,6 @@ export const uploadImageSchema = Joi.object({
     }),
 });
 
-export const aiPromptSchema = Joi.object({
-  prompt: Joi.string().trim().min(3).max(500).required().messages({
-    'string.min': 'Pertanyaan atau instruksi AI minimal 3 karakter.',
-    'string.max': 'Pertanyaan AI maksimal 500 karakter.',
-    'any.required': 'Prompt AI wajib diisi.',
-  }),
-  focus: Joi.string().valid('sales', 'stock', 'promo', 'finance').default('sales'),
-  simulateError: Joi.boolean().optional(),
-});
-
 export const customerLoginSchema = Joi.object({
   identifier: Joi.string().trim().min(1).max(64).required(),
   pin: Joi.string().min(1).max(32).required(),

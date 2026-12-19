@@ -171,15 +171,16 @@ test('kasir boleh mencatat pengeluaran baru tetapi tidak mengubah/menghapus jurn
 });
 
 test('fitur AI untuk staf dan chat pemilik terkunci dari pengunjung dan peran lain', async () => {
-  for (const [path, body] of [
-    ['/ai/expense-classify', { desc: 'beli es batu' }],
-    ['/ai/recommendations', { prompt: 'analisis penjualan' }],
-  ]) {
-    assert.equal((await call(path, { method: 'POST', body })).status, 401, path);
-  }
-  assert.equal((await call('/ai/history')).status, 401);
+  assert.equal((await call('/ai/expense-classify', { method: 'POST', body: { desc: 'beli es batu' } })).status, 401);
+  // AI Insight (Gemini/templat) sudah dihapus: pertanyaan bisnis lewat chat pemilik.
+  assert.equal((await call('/ai/recommendations', { method: 'POST', token: await tokenOf(owner), body: { prompt: 'analisis penjualan' } })).status, 404);
+  const history = await call('/ai/history', { token: await tokenOf(owner) });
+  assert.doesNotMatch(history.headers.get('content-type') || '', /json/, 'riwayat AI tidak lagi dilayani sebagai API');
   assert.equal((await call('/chat/owner', { method: 'POST', token: await tokenOf(kasir), body: { message: 'halo' } })).status, 403);
   assert.equal((await call('/chat/owner', { method: 'POST', body: { message: 'halo' } })).status, 401);
+  // PEMILIK cukup login, tanpa kunci tambahan: lolos otorisasi (di tes ini layanan AI tidak terpasang, jadi 503).
+  const ownerChat = await call('/chat/owner', { method: 'POST', token: await tokenOf(owner), body: { message: 'halo' } });
+  assert.ok(![401, 403].includes(ownerChat.status), `PEMILIK ditolak: ${ownerChat.status}`);
 });
 
 test('reset hanya untuk Pemilik', async () => {

@@ -39,7 +39,7 @@ Perintah ada di `~/deploy/dapoer-katendjo/app/deploy/katendjo`:
 | `app/` | salinan kode, ditimpa tiap `install.sh` |
 | `data/` | `db.json`, `sales.db`, `uploads/` (tidak pernah ditimpa installer) |
 | `backups/` | arsip `db.json` dan `uploads/` |
-| `env` | `OWNER_CHAT_KEY` (kunci asisten pemilik), kunci internal, `OPENROUTER_API_KEY` dan pengaturan model (izin 600) |
+| `env` | kunci internal, `OPENROUTER_API_KEY` dan pengaturan model (izin 600) |
 
 Memulihkan backup: hentikan web (`systemctl --user stop katendjo-web`), ekstrak arsip ke `data/`, jalankan lagi.
 Backup ada di disk yang sama, jadi salin berkala ke tempat lain.

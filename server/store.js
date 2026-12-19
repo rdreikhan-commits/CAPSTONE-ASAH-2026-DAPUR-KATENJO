@@ -44,7 +44,6 @@ export function createStore(file, createSeed) {
       // Jangan ditimpa: file rusak masih bisa dipulihkan dari isinya atau dari backup
       throw new Error(`File data rusak (${path.basename(file)}). Pulihkan dari backup.`);
     }
-    if (!Array.isArray(state.aiHistory)) state.aiHistory = [];
     return state;
   }
 

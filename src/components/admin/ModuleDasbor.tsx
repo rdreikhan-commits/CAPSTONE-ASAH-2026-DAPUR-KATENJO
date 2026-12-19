@@ -21,17 +21,11 @@ import {
   formatRupiah,
   getRemainingGram,
 } from '../../lib/accounting';
-import {
-  extractApiError,
-  fetchDataSciencePredictions,
-  fetchGenAiHistory,
-  requestGenAiRecommendation,
-} from '../../lib/apiClient';
+import { extractApiError, fetchDataSciencePredictions } from '../../lib/apiClient';
 import { FinanceBarChart, type MonthlyFinanceBar } from '../Charts';
 import { AsistenDapoer } from './AsistenDapoer';
 import type {
   AdminModuleKey,
-  AiInsightRecord,
   AppState,
   DataSciencePredictions,
   MenuCategory,
@@ -61,24 +55,14 @@ export function ModuleDasbor({
     'ALL'
   );
 
-  // Integrasi Data Science & Gen AI Backend
+  // Integrasi Data Science Backend
   const [dsData, setDsData] = useState<DataSciencePredictions | null>(state.dsInsights || null);
   const [dsError, setDsError] = useState('');
-  const [aiHistory, setAiHistory] = useState<AiInsightRecord[]>(state.aiHistory || []);
-  const [aiPrompt, setAiPrompt] = useState('Menu apa yang paling potensial untuk promo minggu ini?');
-  const [aiFocus, setAiFocus] = useState<'sales' | 'stock' | 'promo' | 'finance'>('sales');
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState('');
 
-  const loadDsAndHistory = useCallback(async () => {
+  const loadDsPredictions = useCallback(async () => {
     setDsError('');
     try {
-      const [pred, hist] = await Promise.all([
-        fetchDataSciencePredictions(),
-        fetchGenAiHistory(),
-      ]);
-      setDsData(pred);
-      setAiHistory(hist);
+      setDsData(await fetchDataSciencePredictions());
     } catch (err) {
       setDsError(extractApiError(err, 'Gagal memuat prediksi Data Science.'));
     }
@@ -88,13 +72,9 @@ export function ModuleDasbor({
     let active = true;
     (async () => {
       try {
-        const [pred, hist] = await Promise.all([
-          fetchDataSciencePredictions(),
-          fetchGenAiHistory(),
-        ]);
+        const pred = await fetchDataSciencePredictions();
         if (active) {
           setDsData(pred);
-          setAiHistory(hist);
           setDsError('');
         }
       } catch (err) {
@@ -106,24 +86,6 @@ export function ModuleDasbor({
     };
   }, []);
 
-  const handleAskGenAi = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!aiPrompt.trim()) return;
-    setAiLoading(true);
-    setAiError('');
-    try {
-      const res = await requestGenAiRecommendation({
-        prompt: aiPrompt.trim(),
-        focus: aiFocus,
-      });
-      setAiHistory(res.history);
-      setAiPrompt('');
-    } catch (err) {
-      setAiError(extractApiError(err, 'Layanan Gen AI gagal merespons.'));
-    } finally {
-      setAiLoading(false);
-    }
-  };
   const fin = computeFinancialStatements(state, period);
   const canViewFinance = role === 'PEMILIK';
 
@@ -624,7 +586,7 @@ export function ModuleDasbor({
               <span>{dsError}</span>
               <button
                 type="button"
-                onClick={loadDsAndHistory}
+                onClick={loadDsPredictions}
                 className="shrink-0 font-semibold text-red-700 hover:text-red-900 underline"
               >
                 Coba Lagi
@@ -695,17 +657,7 @@ export function ModuleDasbor({
         </div>
       </div>
 
-      <AsistenDapoer
-        canChatBebas={role === 'PEMILIK'}
-        aiHistory={aiHistory}
-        aiPrompt={aiPrompt}
-        aiFocus={aiFocus}
-        aiLoading={aiLoading}
-        aiError={aiError}
-        setAiPrompt={setAiPrompt}
-        setAiFocus={setAiFocus}
-        onAskGenAi={handleAskGenAi}
-      />
+      <AsistenDapoer canChat={role === 'PEMILIK'} onNavigate={onNavigate} />
     </div>
   );
 }

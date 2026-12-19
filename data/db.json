@@ -7417,16 +7417,6 @@
       "tasksTotal": 3
     }
   ],
-  "aiHistory": [
-    {
-      "id": "ai_1796522559530",
-      "createdAt": "2026-12-06T02:02:39.530Z",
-      "focus": "promo",
-      "prompt": "Rekomendasi promo minggu ini",
-      "provider": "Dapoer Katendjo Backend AI Service",
-      "answer": "Strategi promo untuk \"Rekomendasi promo minggu ini\": kombinasikan diskon member baru 20% dengan penukaran poin loyalitas pada menu margin tinggi (Mangga Juice (56 terjual, Rp 15000)) agar pelanggan kembali memesan."
-    }
-  ],
   "dsInsights": {
     "modelVersion": "katendjo-ds-ols-v1.1",
     "generatedAt": "2026-12-06T03:14:54.866643+00:00",

@@ -197,7 +197,7 @@ sepertiga narasinya keliru. Bila model mati atau anggaran habis, pemilihan fungs
 
 | | Pembeli | Pemilik |
 |---|---|---|
-| Akses | publik | wajib `OWNER_CHAT_KEY` |
+| Akses | publik | wajib login PEMILIK |
 | Data | katalog, promo aktif, info outlet | penjualan Olsera (`work/sales.db`), promo |
 | Fungsi | cari menu, promo, info outlet, rekomendasi, siapkan pesanan | ringkasan (juga per menu/kategori/tanggal), terlaris/sepi, tren, jam ramai, pasangan menu, daftar promo |
 
