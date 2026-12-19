@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCheck, Send, ShoppingBag } from 'lucide-react';
+import { ArrowUpRight, CheckCheck, Send, ShoppingBag } from 'lucide-react';
 import { extractApiError, type ChatCartItem, type ChatResult, type ChatTurn } from '../lib/apiClient';
 
 interface ChatPanelProps {
   greeting: string;
   suggestions: string[];
+  /** Pintasan ke halaman lain untuk hal yang tidak dijawab asisten (mis. stok, keuangan). */
+  shortcuts?: { label: string; onClick: () => void }[];
   send: (message: string, history: ChatTurn[]) => Promise<ChatResult>;
   onAddToCart?: (items: ChatCartItem[]) => void;
 }
@@ -21,7 +23,7 @@ const formatTime = (d: Date) =>
   d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
 /** Percakapan dengan asisten (model lokal). Dipakai oleh chat pembeli dan chat pemilik. */
-export function ChatPanel({ greeting, suggestions, send, onAddToCart }: ChatPanelProps) {
+export function ChatPanel({ greeting, suggestions, shortcuts, send, onAddToCart }: ChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -141,6 +143,22 @@ export function ChatPanel({ greeting, suggestions, send, onAddToCart }: ChatPane
           </button>
         ))}
       </div>
+
+      {shortcuts && shortcuts.length > 0 && (
+        <div className="flex gap-1.5 overflow-x-auto px-3 pb-2">
+          {shortcuts.map((s) => (
+            <button
+              key={s.label}
+              type="button"
+              onClick={s.onClick}
+              className="shrink-0 px-2.5 py-1 rounded-full border border-stone-300 text-stone-600 hover:text-stone-900 inline-flex items-center gap-1"
+            >
+              {s.label}
+              <ArrowUpRight className="w-3 h-3" />
+            </button>
+          ))}
+        </div>
+      )}
 
       <form
         onSubmit={(e) => {

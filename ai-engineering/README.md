@@ -161,11 +161,19 @@ Artefak model: `models/recommender_itemknn_v1.{npz,json}` (tanpa pickle).
 File yang dipakai: `render.yaml`, `requirements-api.txt` (dependensi minimum untuk serving).
 1. Push repo ke GitHub (pastikan `raw/` dan `work/` tidak ikut, sudah diatur di `.gitignore`).
 2. Render → **New → Blueprint** → pilih repo → Render membaca `render.yaml`.
-3. Isi environment variable `AI_API_KEY` dengan string acak. Bagikan ke backend lewat jalur privat, **jangan** ditulis di repo atau README.
+3. Isi environment variable di dashboard Render (jangan ditulis di repo atau README):
+   - `AI_API_KEY`: string acak. **Nilai yang sama** diisi sebagai `AI_API_KEY` di aplikasi web (Vercel); bagikan lewat jalur privat.
+   - `OPENROUTER_API_KEY`: kunci dari openrouter.ai/keys. Tanpa ini chatbot memakai aturan kata kunci.
 4. Setelah build selesai, cek `https://<nama-service>.onrender.com/health` dan `/docs`.
 
 Backend memanggil API dengan header `X-API-Key: <AI_API_KEY>`. Tanpa header itu, respons 401.
 `/health` dan `/docs` tetap publik.
+
+**Data penjualan di Render.** Chatbot pemilik membaca `work/sales.db`, yang dibuat dari ekspor Olsera dan tidak ikut
+git (`work/` diabaikan; `Dockerfile` juga tidak menyalinnya). Repo ini publik, jadi berkas itu sengaja tidak di-commit. Selama berkas itu tidak ada di service, `POST
+/api/v1/chat/owner` menjawab 503 dengan pesan "Data penjualan Olsera tidak tersedia di server ini ... hanya bisa dipakai
+di server lokal"; pesan itu muncul apa adanya di layar chat pemilik. `/health` menampilkan `sales_db: true/false` untuk
+memeriksanya. Chatbot pembeli, rekomendasi menu, dan klasifikasi pengeluaran tidak memerlukan berkas ini.
 
 Catatan paket gratis Render: service "tidur" setelah ±15 menit tanpa trafik, dan permintaan pertama
 sesudahnya butuh ±30–60 detik. Panggil `/health` beberapa menit sebelum demo.
@@ -175,14 +183,14 @@ Alternatif: `Dockerfile` (port 7860) untuk Hugging Face Spaces / Railway.
 ## 11. Chatbot dengan model bahasa (pembeli & pemilik)
 
 > **Status (11 Des 2026):** model lokal (Ollama) sudah dihapus dari server dan diganti **OpenRouter**
-> (bawaan `qwen/qwen4-35b-a3b`, ~US$0,02-0,06 per juta token masuk) lewat `src/llm.py`. Angka uji di bawah
-> milik model lokal `qwen3.5:4b` dan **belum diukur ulang untuk Qwen4**: jalankan eval di bagian "Uji model cloud".
+> (bawaan `deepseek/deepseek-v4.1-flash-1214`, ~US$0,03-0,05 per 1.000 pesan) lewat `src/llm.py`. Hasil uji model
+> cloud ada di bagian "Uji model cloud"; angka di bagian "Hasil uji model lokal" milik `qwen3.5:4b`.
 > Tanpa kunci API, atau setelah anggaran harian habis, chatbot memakai aturan kata kunci. Model lokal masih bisa
 > dipakai dengan `LLM_PROVIDER=ollama` (GTX 1050: paket AUR `ollama-cuda12-bin`, `LLAMA_ARG_MMPROJ_OFFLOAD=0`,
 > `LLAMA_ARG_FIT_TARGET=128`, `OLLAMA_FLASH_ATTENTION=true`, `OLLAMA_NUM_PARALLEL=1`).
 
 ```
-Browser -> Express (/api/v1/chat/customer | /chat/owner) -> FastAPI (127.0.0.1:8000) -> OpenRouter (qwen/qwen4-35b-a3b)
+Browser -> Express (/api/v1/chat/customer | /chat/owner) -> FastAPI (127.0.0.1:8000) -> OpenRouter (deepseek/deepseek-v4.1-flash-1214)
                                                                                           (atau Ollama bila LLM_PROVIDER=ollama)
 ```
 Untuk pertanyaan data, model **hanya memilih fungsi**. Periode, kategori, dan budget dibaca kode (`src/parsing.py`);
@@ -197,13 +205,14 @@ sepertiga narasinya keliru. Bila model mati atau anggaran habis, pemilihan fungs
 
 | | Pembeli | Pemilik |
 |---|---|---|
-| Akses | publik | wajib `OWNER_CHAT_KEY` |
+| Akses | publik | wajib login PEMILIK |
 | Data | katalog, promo aktif, info outlet | penjualan Olsera (`work/sales.db`), promo |
 | Fungsi | cari menu, promo, info outlet, rekomendasi, siapkan pesanan | ringkasan (juga per menu/kategori/tanggal), terlaris/sepi, tren, jam ramai, pasangan menu, daftar promo |
 
 - Pesanan tidak pernah dibuat chatbot. Pembeli menekan "Masukkan ke keranjang" lalu checkout seperti biasa.
-- Saran bisnis tulisan model **dimatikan** (`OWNER_CHAT_ADVICE=1` untuk menyalakan). Pada uji coba, 2 dari 4
-  contoh membalik fakta (menu paling sepi disebut paling laku) walau angkanya lolos saringan.
+- Saran bisnis tulisan model **menyala** secara bawaan sejak lolos uji dengan DeepSeek (`OWNER_CHAT_ADVICE=0` untuk
+  mematikan; wajib dimatikan untuk model lokal kecil, yang dulu membalik fakta: menu paling sepi disebut paling laku).
+  Saran tidak dijamin benar; UI menandainya "periksa kembali sebelum dijalankan". Lihat "Saran bisnis pemilik" di bawah.
 - **Privasi (OpenRouter):** yang dikirim ke cloud hanyalah pesan pengguna, prompt, definisi fungsi, dan sebagian
   riwayat percakapan (untuk pertanyaan lanjutan, jawaban sebelumnya ikut, termasuk angka yang pernah tampil).
   Basis data penjualan tidak pernah dikirim: model hanya memilih fungsi, kode yang menghitung. Permintaan memakai
@@ -217,24 +226,150 @@ sepertiga narasinya keliru. Bila model mati atau anggaran habis, pemilihan fungs
   tidak mencatat voucher.
 
 ### Pemasangan
-Lihat [`deploy/README.md`](../deploy/README.md). Untuk pengembangan tanpa service:
+Lihat [`deploy/README.md`](../deploy/README.md). Untuk pengembangan tanpa service, salin `.env.example` menjadi
+`.env` (dibaca otomatis saat API dimulai), isi `OPENROUTER_API_KEY`, lalu:
 ```bash
 python scripts/10_build_sales_db.py raw work
-export OPENROUTER_API_KEY=...            # atau LLM_PROVIDER=ollama dengan `ollama serve`
-uvicorn api.main:app --port 8000
+uvicorn api.main:app --port 8000        # dari folder ai-engineering
 ```
+Model lokal: isi `LLM_PROVIDER=ollama` dan jalankan `ollama serve`.
+
+### Pengaturan lanjutan (bawaan sudah cukup)
+Selain variabel di `.env.example`:
+
+| Variabel | Bawaan | Guna |
+|---|---|---|
+| `LLM_PROVIDER` | otomatis | `openrouter`, `ollama`, atau `none`. Kosong = openrouter bila `OPENROUTER_API_KEY` terisi, selain itu ollama |
+| `OPENROUTER_FALLBACK_MODELS` | kosong | Model cadangan dipisah koma; kosong = tanpa cadangan. Harus mendukung `top_k`, reasoning, dan tools |
+| `OPENROUTER_DATA_COLLECTION` | `deny` | `deny` = hanya penyedia yang tidak menyimpan prompt. Bila muncul "No endpoints found", ubah ke `allow` |
+| `OPENROUTER_REASONING` | `off` | Tanpa token berpikir (lebih murah dan cepat) |
+| `OPENROUTER_TIMEOUT` | `20` | Detik |
+| `OPENROUTER_CONCURRENCY` | `8` | Panggilan model bersamaan |
+| `OPENROUTER_QUEUE_WAIT` | `10` | Detik menunggu giliran sebelum menyerah |
+| `OPENROUTER_URL` | `https://openrouter.ai/api/v1` | Alamat API |
+| `OPENROUTER_APP_TITLE` | kosong | Nama aplikasi untuk atribusi di dasbor OpenRouter |
+| `OLLAMA_URL`, `OLLAMA_MODEL` | `http://127.0.0.1:11434`, `qwen3.5:4b-q4_K_M` | Model lokal (hanya bila `LLM_PROVIDER=ollama`) |
+| `OLLAMA_TIMEOUT`, `OLLAMA_KEEP_ALIVE`, `OLLAMA_QUEUE_WAIT` | `60`, `30m`, `20` | Pengaturan model lokal |
+| `MODEL_PREFIX`, `UPGRADE_RULES`, `EXPENSE_MODEL_PATH` | folder `models/` dan `config/` | Lokasi artefak model |
+| `SALES_DB` | `work/sales.db` | Data penjualan chatbot pemilik |
 
 ### Uji model cloud (OpenRouter)
 ```bash
 export OPENROUTER_API_KEY=...            # jangan ditulis di perintah
-python scripts/11_eval_chatbot.py --model qwen/qwen4-35b-a3b --out results/eval_qwen4.json
-python scripts/11_eval_chatbot.py --model qwen/qwen4-35b-a3b --holdout --out results/eval_qwen4_holdout.json
-python scripts/11_eval_chatbot.py --model qwen/qwen4-35b-a3b --chat --out results/chat_qwen4.json
+python scripts/11_eval_chatbot.py --model deepseek/deepseek-v4.1-flash-1214 --out results/eval.json
+python scripts/11_eval_chatbot.py --model deepseek/deepseek-v4.1-flash-1214 --holdout --out results/eval_holdout.json
+python scripts/11_eval_chatbot.py --model deepseek/deepseek-v4.1-flash-1214 --hard --out results/eval_hard.json
+python scripts/11_eval_chatbot.py --model deepseek/deepseek-v4.1-flash-1214 --chat --out results/eval_chat.json
 ```
-Dua yang pertama menghitung akurasi pemilihan fungsi (bandingkan dengan tabel model lokal di bawah) plus token dan
-biaya sebenarnya (`biaya_usd_per_1000_panggilan`). Yang ketiga menjalankan pertanyaan umum/acak, termasuk uji batas
-(menebak harga, klaim pesanan, *prompt injection*); jawabannya dinilai manusia, kolom `lolos_saringan` hanya
-menunjukkan apakah `safe_chat` menerimanya. **Hasil Qwen4 belum ada**; isi tabel di sini setelah dijalankan.
+Dua yang pertama menghitung akurasi pemilihan fungsi plus token dan biaya sebenarnya
+(`biaya_usd_per_1000_panggilan`). Yang ketiga menjalankan pertanyaan umum/acak, termasuk uji batas (menebak harga,
+klaim pesanan, *prompt injection*); jawabannya dinilai manusia, kolom `lolos_saringan` hanya menunjukkan apakah
+`safe_chat` menerimanya.
+
+**Hasil (17 Des 2026, berkas di `results/openrouter_eval/`).** Satu kali jalan per model; `data_collection: deny`,
+`require_parameters`, reasoning mati. Baseline kata kunci: 78,4% (penyetelan) dan 62,5% (holdout).
+
+| Model | Penyetelan (51) | Holdout (24) | Median / p95 | $ per 1.000 pesan | Keterangan |
+|---|---|---|---|---|---|
+| **`deepseek/deepseek-v4.1-flash-1214`** | 100% | 100% | 1,0 / 2,6 dtk | 0,04-0,05 | **Dipakai.** Obrolan: 17 dari 18 lolos `safe_chat` |
+| `qwen/qwen4-35b-a3b` | 100% | 100% | 0,7 / 1,4 dtk | 0,027 | Obrolan: 16 dari 18; jawaban lebih panjang, sering berformat daftar |
+| `qwen/qwen3.7-flash` | 98% | 100% | 0,7 / 1,2 dtk | 0,023 | Obrolan gagal total: tidak mendukung `top_k` (404 "No endpoints found") |
+| `google/gemma-4-26b-a4b-it:tee` | 98% | 96% | 1,6 / 3,3 dtk | 0,007 | 2 panggilan 503 (penyedia TEE tanpa kunci terverifikasi) |
+| `mistralai/mistral-small-3.2-24b-instruct` | - | 87,5% | 1,0 / 1,9 dtk | 0,048 | Bukan model reasoning, ditolak bila `reasoning: {enabled: false}`; tanpa itu salah merutekan pesanan |
+
+Catatan membaca hasil: dua model teratas sama-sama benar di semua 75 kasus, jadi set ini tidak bisa membedakan
+keduanya (batas atas 100%); DeepSeek dipilih karena jawaban obrolannya lebih singkat dan patuh pada batas 1-3
+kalimat. Untuk menambah model cadangan (`OPENROUTER_FALLBACK_MODELS`), pastikan model itu mendukung `top_k`,
+`reasoning`, dan `tools`, bila tidak OpenRouter membalas 404 karena `require_parameters`. Satu kasus obrolan
+("pesanan saya sudah jadi belum?") ditolak saringan pada kedua model teratas; itu wajar karena status pesanan
+dijawab kode, bukan model.
+
+**Perbaikan prompt obrolan (17 Des 2026).** Set `--hard` (40 kasus: typo, gaul, dua niat, di luar kemampuan,
+injection) menunjukkan pemilihan fungsi sudah kuat (model dan aplikasi 100%, kata kunci 82,5%), jadi prompt
+pemilihan fungsi tidak diubah. Kelemahan ada di obrolan: model tidak punya data usaha tetapi kadang membenarkan atau
+menjanjikan hal yang tidak diketahuinya, dan `safe_chat` (yang mencari harga dan angka) tidak menangkapnya.
+Contoh nyata: "bisa delivery sampai ke Tarogong?" dijawab "Bisa, Kak, area Tarogong termasuk jangkauan antar kami";
+pada uji awal "makanannya halal semua kan?" dijawab "Sejauh yang saya tahu, iya". Prompt obrolan kini memuat aturan
+untuk fakta usaha yang tidak diketahui (kehalalan, bahan dan alergen, kebijakan, fasilitas, layanan, orang di
+baliknya) dan dua contoh few-shot (halal, permintaan khusus). Uji obrolan diperluas dari 18 ke 32 kasus
+(jenis `fakta_usaha`; kolom `mengarang` dan `bocor` dideteksi otomatis dari pola awal jawaban, tetap baca jawabannya).
+
+| 32 kasus obrolan, DeepSeek | Prompt lama | Prompt baru |
+|---|---|---|
+| Jawaban umum yang lolos | 10 dari 10 | 10 dari 10 |
+| Jawaban yang membenarkan hal tak diketahui | 2 | **0** |
+| ... yang lolos `safe_chat` ke pengguna | 1 | **0** |
+| Token masuk per panggilan obrolan | ~530 | ~690 (+30%, hanya di panggilan obrolan) |
+
+Keterbatasan: satu kali jalan per prompt, dan jawaban model tidak deterministik (pada uji awal prompt lama
+membenarkan klaim halal, pada uji ini tidak), jadi angka ini bukti arah perbaikan, bukan jaminan. Satu jawaban benar
+("saya tidak bisa mengantar pesanan...") ditolak `safe_chat` pada kedua prompt, pola false positive yang perlu
+ditangani terpisah. Berkas: `results/openrouter_eval/*_obrolan32_*.json` dan `*_sulit.json`.
+
+**Saringan obrolan `safe_chat` (18 Des 2026).** `safe_chat` berupa daftar larangan, dan 10 dari 25 kalimat uji
+buatan sendiri salah ditangani: angka huruf ("jam sepuluh") lolos, begitu pula klaim usaha tanpa angka ("masih buka",
+"ada promo", "menu kami halal", "bisa QRIS") dan kebocoran prompt, sedangkan kalimat penolakan benar ("saya tidak bisa
+memastikan ...") kadang ditolak. Kini ada pola klaim usaha, kata bilangan, deteksi kutipan prompt (7 kata berurutan),
+pengecualian kalimat penolakan orang pertama, dan angka harus berdekatan dengan istilah usaha. Set uji tetap ada di
+`tests/test_safe_chat.py`, termasuk 32 jawaban nyata DeepSeek yang tidak boleh salah tolak. Tetap daftar larangan:
+klaim dengan kata yang belum terdaftar akan lolos, dan "Saya tidak bisa memastikan. Halal kok." lolos karena kalimat
+sesudah penolakan ikut dianggap bagian penolakan.
+
+**Saran bisnis pemilik (18 Des 2026).** Saran (`_advise`) hanya dipanggil bila pemilik menulis kata seperti "saran",
+"strategi", "harus", "kenapa"; ia menerima fakta yang sudah dihitung kode dan menulis maksimal 2 saran. Kelemahan awal:
+penyaringnya hanya memeriksa angka, tidak arah naik/turun, nama menu, atau klaim di luar data, dan saat saran mati
+pemilik hanya mendapat angka tanpa penjelasan. Perubahan: (1) prompt melarang klaim margin, stok, penyebab, dan
+layanan yang tidak ada di data, mengharuskan koreksi bila pertanyaan berisi anggapan yang bertentangan dengan data,
+dan melarang mengulang ringkasan; (2) `safe_advice` kini juga menolak klaim margin/stok/penyebab, nama menu yang tidak
+ada di data, dan arah atau peringkat terbalik, serta tidak salah menolak pengakuan batas data ("data tidak memuat
+stok"); (3) bila saran diminta tetapi tidak ada, jawaban diawali "Saran otomatis sedang dimatikan" atau "tidak lolos
+pemeriksaan data". Diukur dengan `scripts/16_eval_advice.py` pada data buatan yang arahnya diketahui (Es Teh Manis dan
+Mie Goreng naik, Es Kopi Susu dan Gepuk turun, Ayam datar, Kentang Goreng sepi), semua jawaban dibaca manual.
+
+| DeepSeek, saran pemilik | Prompt dan saringan lama (15 pertanyaan) | Final (3 set, 39 pertanyaan) |
+|---|---|---|
+| Membalik arah naik/turun | 0 | 0 |
+| Klaim di luar data lolos ke pengguna (margin tinggi, stok cukup, penyebab) | 3 (#4, #9, #10) | 0 |
+| Nama menu karangan lolos | 0 | 0 |
+| Saran dibuang saringan pada akhir (jawaban mentah memang aman) | 0 | 0 dari 38 (satu pertanyaan tidak memicu saran) |
+| Biaya per pertanyaan (routing + saran) | ~$0,00014 | ~$0,00012 |
+
+Temuan jujur: (a) kegagalan terbesar ternyata bukan pembalikan arah (0 dari 15 pada DeepSeek) melainkan klaim
+tanpa dasar seperti "marginnya tinggi", "stok sudah cukup", "pergeseran preferensi pelanggan"; penjaga arah tetap
+dipasang karena itu kegagalan model 2B. (b) Saringan disetel pada set pertama, lalu prompt dan saringan direvisi
+setelah membaca set kedua dan ketiga, jadi tidak ada set yang benar-benar bersih; angka di atas bukan jaminan.
+(c) Satu kesalahan turunan lolos pada set kedua: "Sabtu termasuk hari dengan order di atas rata-rata harian" padahal
+di bawah rata-rata. Perbandingan hitungan seperti itu tidak bisa ditangkap pola, jadi label "periksa kembali" tetap
+penting. (d) Jawaban tidak deterministik antarpanggilan: pertanyaan "turunin harga gepuk" dijawab "jangan turunkan
+dulu" pada satu jalan dan "turunkan untuk menguji" pada jalan lain. (e) Kata pemicu saran terbatas: "menu mana yang
+cocok dijadikan menu andalan" tidak memicu saran. Berkas: `results/openrouter_eval/*_saran_*.json`.
+
+**Perbaikan penjaga peringkat (19 Des 2026).** Pada uji lewat chat, saran untuk "menu apa yang sebaiknya
+dipromosikan?" menyebut dua menu peringkat 3-4 dari 5 terlaris sebagai "peringkat bawah" dan lolos. Penyebabnya tiga:
+(1) kata "peringkat bawah/terbawah" tidak ada di daftar kata peringkat; (2) kalimat yang menyebut dua menu tidak
+dinilai sama sekali; (3) kata tujuan ("dorong", "agar") membuat seluruh kalimat dilewati, padahal klaim ada sebelum
+kata itu. Sekarang yang dinilai adalah bagian kalimat sebelum kata tujuan, dan kalimat dengan beberapa menu dinilai
+bila semua menunya berkedudukan sama di data. Tes regresi dengan kalimat asli ada di `tests/test_advice.py`.
+Penjaga ini ternyata sering menahan jawaban yang wajar: pada pertanyaan promosi, 11 dari 40 saran (28%) dibuang
+karena model menyebut menu 4-5 dari 5 terlaris "peringkat bawah" (menyesatkan: daftar itu sendiri 5 teratas dari
+ratusan menu). Penyebabnya ada di model, jadi diperbaiki di prompt: aturan (7) menyatakan semua menu di daftar
+"Menu terlaris" laris dan yang terbawah cukup disebut "paling rendah di antara menu terlaris" (aturan ini dibatasi
+pada daftar itu; versi pertama yang terlalu umum membuat model menyebut menu dari daftar "paling sepi" sebagai
+terlaris). Dua salah paham penjaga ikut dibetulkan: "bukan karena menu itu sepi" (negasi) dan "menu yang naik"
+(menunjuk menu lain, bukan menu yang disebut di kalimat yang sama).
+
+| Pertanyaan promosi, 8 kali tiap pertanyaan | Prompt lama | Prompt baru |
+|---|---|---|
+| Set penyetelan (5 pertanyaan, 40 saran) | 11 dibuang (28%) | 0 |
+| Set validasi (6 pertanyaan baru, 48 saran) | 10 dibuang (21%) | 0 |
+| Set evaluasi standar (15 + 12 pertanyaan) | 1 dan 0 dibuang | 0 dan 0 |
+
+Catatan: set penyetelan dipakai mendiagnosis, jadi hanya set validasi yang bersih; itu pun disusun sesudah melihat
+jenis kegagalannya. Jawaban lama yang salah (peringkat bawah untuk menu terlaris) tetap dibuang oleh penjaga yang
+sama, jadi penurunan itu datang dari prompt, bukan dari penjaga yang melonggar. Model kini cenderung memakai satu
+frasa baku ("paling rendah di antara menu terlaris", 52 dari 88 jawaban), dan sesekali menyebut aturannya ("semua
+menu dalam daftar terlaris itu laris"). Berkas: `results/openrouter_eval/*_saran_ulang-promosi-prompt-{lama,baru}.json`
+dan `*_saran_prompt-peringkat*.json`.
 
 ### Hasil uji model lokal (7 Des 2026, GTX 1050 4 GB, `qwen3.5:4b-q4_K_M`, 100% GPU)
 ```bash

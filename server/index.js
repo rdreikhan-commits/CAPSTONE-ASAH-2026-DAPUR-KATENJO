@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createInitialState } from './defaultState.js';
 import { createStore } from './store.js';
 import { createRateLimiter } from './rateLimit.js';
@@ -30,7 +30,6 @@ import {
   classifyExpense,
   computeDataSciencePredictions,
   generateFinancialNarrative,
-  generateGenAiInsight,
   getMenuRecommendations,
 } from './aiService.js';
 import {
@@ -44,7 +43,6 @@ import {
   restoreHiddenFields,
 } from './publicGuard.js';
 import {
-  aiPromptSchema,
   customerChatSchema,
   customerLoginSchema,
   customerPinResetSchema,
@@ -86,14 +84,12 @@ const API_PORT = isDev ? 3001 : Number(process.env.PORT || 3500);
 async function createSeed() {
   if (IS_VERCEL) {
     try {
-      const seed = JSON.parse(await fs.readFile(SEED_DB_FILE, 'utf-8'));
-      if (!Array.isArray(seed.aiHistory)) seed.aiHistory = [];
-      return seed;
+      return JSON.parse(await fs.readFile(SEED_DB_FILE, 'utf-8'));
     } catch {
       // fallback ke createInitialState()
     }
   }
-  return { ...createInitialState(), aiHistory: [] };
+  return createInitialState();
 }
 
 const { load: loadRawDb, save: saveDb } = createStore(DB_FILE, createSeed);
@@ -671,32 +667,6 @@ const menuRecLimit = createRateLimiter({
   message: 'Terlalu banyak permintaan rekomendasi. Coba lagi sebentar.',
 });
 
-// Layanan Gen AI (Hanya diakses lewat Backend, hasil tersimpan di DB)
-v1.post('/ai/recommendations', requireStaff, validateBody(aiPromptSchema), async (req, res, next) => {
-  try {
-    const state = await ensureDb();
-    const { prompt, focus, simulateError } = req.body;
-    const result = await generateGenAiInsight({ prompt, focus, state, simulateError });
-    const entry = {
-      id: `ai_${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      focus,
-      prompt,
-      provider: result.provider,
-      answer: result.answer,
-    };
-    const nextHistory = await withStateLock(async () => {
-      const latest = await ensureDb();
-      const history = [entry, ...(latest.aiHistory || [])].slice(0, 30);
-      await saveDb({ ...latest, aiHistory: history });
-      return history;
-    });
-    res.json({ ok: true, item: entry, history: nextHistory });
-  } catch (err) {
-    next(err);
-  }
-});
-
 // Rekomendasi menu "sering dipesan bersama" + upgrade varian (model tim AI Engineering, layanan Python terpisah)
 v1.post('/ai/menu-recommendations', menuRecLimit, validateBody(menuRecommendationSchema), async (req, res, next) => {
   try {
@@ -732,9 +702,9 @@ v1.post('/ai/finance-narrative', requireStaff, validateBody(financeNarrativeSche
   }
 });
 
-// Chatbot. Pembeli hanya mendapat data katalog; pemilik wajib menyertakan OWNER_CHAT_KEY.
+// Chatbot. Pembeli hanya mendapat data katalog; pemilik wajib login sebagai PEMILIK.
 // Tiap pesan bisa memanggil model berbayar, jadi dibatasi per IP (CHAT_RATE_PER_MIN, bawaan 12/menit).
-// Pembatas dipasang sebelum cek kunci pemilik, sekaligus menghambat tebak-tebakan kunci.
+// Pembatas dipasang sebelum cek login, sehingga permintaan tanpa token pun ikut dihitung.
 // Batas tulis tanpa login (pesanan & pendaftaran dari halaman pelanggan) per alamat IP. Staf dan
 // pipeline DS tidak dibatasi. Catatan: di Vercel hitungan ini per instance server.
 const anonWriteLimit = createRateLimiter({
@@ -766,31 +736,10 @@ v1.post('/chat/customer', chatLimit(), validateBody(customerChatSchema), async (
   }
 });
 
-function requireOwnerKey(req, res, next) {
-  const expected = process.env.OWNER_CHAT_KEY;
-  if (!expected) {
-    return res.status(503).json({ ok: false, error: 'Asisten pemilik belum diaktifkan (OWNER_CHAT_KEY).' });
-  }
-  const digest = (value) => createHash('sha256').update(String(value)).digest();
-  if (!timingSafeEqual(digest(req.get('x-owner-key') || ''), digest(expected))) {
-    return res.status(401).json({ ok: false, error: 'Kunci pemilik salah.' });
-  }
-  next();
-}
-
-v1.post('/chat/owner', chatLimit(), requireOwner, requireOwnerKey, validateBody(ownerChatSchema), async (req, res, next) => {
+v1.post('/chat/owner', chatLimit(), requireOwner, validateBody(ownerChatSchema), async (req, res, next) => {
   try {
     const state = await ensureDb();
     res.json({ ok: true, ...(await askChatbot('owner', req.body, state)) });
-  } catch (err) {
-    next(err);
-  }
-});
-
-v1.get('/ai/history', requireStaff, async (_req, res, next) => {
-  try {
-    const state = await ensureDb();
-    res.json({ ok: true, data: state.aiHistory || [] });
   } catch (err) {
     next(err);
   }
@@ -835,7 +784,7 @@ v1.post('/analytics/predictions', requireOwnerOrDsKey, validateBody(dsPrediction
 
 v1.post('/reset', requireOwner, async (_req, res, next) => {
   try {
-    await withStateLock(() => saveDb({ ...createInitialState(), aiHistory: [] }));
+    await withStateLock(() => saveDb(createInitialState()));
     // Dibaca ulang lewat ensureDb: PIN dari data awal dimigrasi ke hash dan tidak ikut terkirim.
     const fresh = await ensureDb();
     res.set('ETag', `"${stateRev(fresh)}"`);
@@ -868,7 +817,7 @@ app.post('/api/upload-image', requireStaff, validateBody(uploadImageSchema), asy
 });
 app.post('/api/reset', requireOwner, async (_req, res, next) => {
   try {
-    await withStateLock(() => saveDb({ ...createInitialState(), aiHistory: [] }));
+    await withStateLock(() => saveDb(createInitialState()));
     res.json(await ensureDb());
   } catch (err) {
     next(err);

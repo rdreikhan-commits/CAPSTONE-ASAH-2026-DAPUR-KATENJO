@@ -282,15 +282,6 @@ export interface OutletSettings {
   };
 }
 
-export interface AiInsightRecord {
-  id: string;
-  createdAt: string;
-  focus: 'sales' | 'stock' | 'promo' | 'finance';
-  prompt: string;
-  provider: string;
-  answer: string;
-}
-
 export interface DataSciencePredictions {
   modelVersion: string;
   generatedAt: string;
@@ -357,7 +348,6 @@ export interface AppState {
   otherTaxExpense: number;
   baseInitialCash: number;
   baseOwnerCapitalOffset: number;
-  aiHistory?: AiInsightRecord[];
   dsInsights?: DataSciencePredictions;
   tables?: DiningTable[];
   reservations?: ReservationBooking[];

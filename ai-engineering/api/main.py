@@ -4,6 +4,7 @@ Jalankan:  uvicorn api.main:app --reload   (dari root folder ai/)
 Swagger :  http://localhost:8000/docs
 """
 import json
+import logging
 import os
 import sys
 from datetime import datetime, timezone
@@ -13,8 +14,12 @@ from typing import Literal
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
+log = logging.getLogger("katendjo.api")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from envfile import load_env  # noqa: E402
+
+load_env(ROOT / ".env")  # harus sebelum pembacaan os.getenv di bawah; variabel yang sudah di-export tidak ditimpa
 from chatbot import Chatbot  # noqa: E402
 from expense_classifier import load_softmax  # noqa: E402
 from financial_narrative import (  # noqa: E402
@@ -106,6 +111,7 @@ def health():
     return {"status": "ok" if MODEL else "model_unavailable", "model_version": META.get("model_version"),
             "upgrade_rules": len(UPGRADES.by_from), "error": LOAD_ERROR,
             "expense_model_version": EXPENSE_META.get("model_version"), "expense_error": EXPENSE_LOAD_ERROR,
+            "sales_db": Path(SALES_DB).exists(),  # False = chatbot pemilik menjawab 503
             "llm": LLM.describe()}  # tanpa kunci; berisi penyedia, model, dan pemakaian hari ini
 
 
@@ -258,8 +264,14 @@ def chat_customer(req: CustomerChatRequest):
     return bot.customer(req.message, req.turns(), req.catalog, req.cart)
 
 
+SALES_DB_MISSING = ("Data penjualan Olsera tidak tersedia di server ini, jadi asisten pemilik belum bisa menjawab. "
+                    "Fitur ini hanya bisa dipakai di server lokal tempat data penjualan disimpan.")
+
+
 @app.post("/api/v1/chat/owner", dependencies=[Depends(require_key)])
 def chat_owner(req: OwnerChatRequest):
     if not Path(SALES_DB).exists():
-        raise HTTPException(status_code=503, detail="Data penjualan belum dibuat (scripts/10_build_sales_db.py)")
+        # Pesan ini ditampilkan ke pemilik di layar chat; petunjuk teknis cukup di log server.
+        log.warning("chat pemilik ditolak: %s tidak ada (bangun dengan scripts/10_build_sales_db.py)", SALES_DB)
+        raise HTTPException(status_code=503, detail=SALES_DB_MISSING)
     return Chatbot(LLM, sales=SalesData(SALES_DB)).owner(req.message, req.turns(), req.promos)

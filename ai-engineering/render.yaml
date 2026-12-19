@@ -10,4 +10,8 @@ services:
       - key: PYTHON_VERSION
         value: 3.11.9
       - key: AI_API_KEY
-        sync: false   # isi manual di dashboard Render, jangan ditulis di repo
+        sync: false   # isi manual di dashboard Render; nilainya sama dengan AI_API_KEY di aplikasi web (Vercel)
+      - key: OPENROUTER_API_KEY
+        sync: false   # isi manual di dashboard Render; kosong = chatbot memakai aturan kata kunci
+      - key: OPENROUTER_MODEL
+        value: deepseek/deepseek-v4.1-flash-1214

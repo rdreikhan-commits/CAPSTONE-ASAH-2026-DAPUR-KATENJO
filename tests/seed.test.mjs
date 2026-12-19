@@ -18,7 +18,7 @@ async function loadAccounting() {
 }
 
 const seeds = {
-  'server/defaultState.js': () => ({ ...createInitialState(), aiHistory: [] }),
+  'server/defaultState.js': () => createInitialState(),
 };
 
 for (const [name, load] of Object.entries(seeds)) {

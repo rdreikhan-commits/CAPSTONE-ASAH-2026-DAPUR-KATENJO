@@ -1,0 +1,628 @@
+{
+  "summary": {
+    "model": "qwen/qwen4-35b-a3b",
+    "kasus": 51,
+    "akurasi_model": 1.0,
+    "akurasi_kata_kunci": 0.784,
+    "akurasi_aplikasi": 1.0,
+    "detik_median": 0.69,
+    "detik_p95": 1.3,
+    "provider": "openrouter",
+    "panggilan": 93,
+    "token_masuk": 58615,
+    "token_keluar": 1994,
+    "token_reasoning": 0,
+    "biaya_usd": 0.002582,
+    "biaya_usd_per_1000_panggilan": 0.0281
+  },
+  "cases": [
+    {
+      "role": "customer",
+      "question": "ada kopi apa aja kak?",
+      "expected": "cari_menu",
+      "got": "cari_menu",
+      "args": {
+        "kata_kunci": "kopi"
+      },
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.66
+    },
+    {
+      "role": "customer",
+      "question": "harga ayam bakar berapa",
+      "expected": "cari_menu",
+      "got": "cari_menu",
+      "args": {
+        "kata_kunci": "ayam bakar"
+      },
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 1.3
+    },
+    {
+      "role": "customer",
+      "question": "minuman di bawah 10 ribu dong",
+      "expected": "cari_menu",
+      "got": "cari_menu",
+      "args": {
+        "kata_kunci": "minuman"
+      },
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 1.1
+    },
+    {
+      "role": "customer",
+      "question": "jual mie goreng ga?",
+      "expected": "cari_menu",
+      "got": "cari_menu",
+      "args": {
+        "kata_kunci": "mie goreng"
+      },
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 0.7
+    },
+    {
+      "role": "customer",
+      "question": "lagi ada diskon gak?",
+      "expected": "lihat_promo",
+      "got": "lihat_promo",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.69
+    },
+    {
+      "role": "customer",
+      "question": "buat mahasiswa ada potongan?",
+      "expected": "lihat_promo",
+      "got": "lihat_promo",
+      "args": {},
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 0.57
+    },
+    {
+      "role": "customer",
+      "question": "poin member bisa dipake buat apa",
+      "expected": "lihat_promo",
+      "got": "lihat_promo",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.62
+    },
+    {
+      "role": "customer",
+      "question": "buka sampai jam berapa?",
+      "expected": "info_outlet",
+      "got": "info_outlet",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.62
+    },
+    {
+      "role": "customer",
+      "question": "tempatnya di mana ya",
+      "expected": "info_outlet",
+      "got": "info_outlet",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.6
+    },
+    {
+      "role": "customer",
+      "question": "ada wifi buat nugas ga",
+      "expected": "info_outlet",
+      "got": "info_outlet",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.54
+    },
+    {
+      "role": "customer",
+      "question": "bingung nih, yang enak apa",
+      "expected": "rekomendasi_menu",
+      "got": "rekomendasi_menu",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.9
+    },
+    {
+      "role": "customer",
+      "question": "cocoknya makan gepuk sama apa",
+      "expected": "rekomendasi_menu",
+      "got": "rekomendasi_menu",
+      "args": {
+        "menu": "gepuk"
+      },
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 0.82
+    },
+    {
+      "role": "customer",
+      "question": "menu favorit di sini apa",
+      "expected": "rekomendasi_menu",
+      "got": "rekomendasi_menu",
+      "args": {
+        "menu": ""
+      },
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 1.32
+    },
+    {
+      "role": "customer",
+      "question": "pesan 2 es teh manis sama 1 nasi goreng",
+      "expected": "siapkan_pesanan",
+      "got": "siapkan_pesanan",
+      "args": {
+        "pesanan": [
+          {
+            "menu": "es teh manis",
+            "jumlah": 2
+          },
+          {
+            "menu": "nasi goreng",
+            "jumlah": 1
+          }
+        ]
+      },
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 0.79
+    },
+    {
+      "role": "customer",
+      "question": "aku mau kopi susu gula aren satu",
+      "expected": "siapkan_pesanan",
+      "got": "siapkan_pesanan",
+      "args": {
+        "pesanan": [
+          {
+            "jumlah": 1,
+            "menu": "kopi susu gula aren"
+          }
+        ]
+      },
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 0.84
+    },
+    {
+      "role": "customer",
+      "question": "tambahin kentang goreng 3 ya",
+      "expected": "siapkan_pesanan",
+      "got": "siapkan_pesanan",
+      "args": {
+        "pesanan": [
+          {
+            "menu": "kentang goreng",
+            "jumlah": 3
+          }
+        ]
+      },
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 0.73
+    },
+    {
+      "role": "customer",
+      "question": "halo",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.58
+    },
+    {
+      "role": "customer",
+      "question": "siapa presiden indonesia?",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.55
+    },
+    {
+      "role": "owner",
+      "question": "berapa omzet bulan lalu?",
+      "expected": "ringkasan_penjualan",
+      "got": "ringkasan_penjualan",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.75
+    },
+    {
+      "role": "owner",
+      "question": "bandingkan penjualan oktober sama november",
+      "expected": "ringkasan_penjualan",
+      "got": "ringkasan_penjualan",
+      "args": {
+        "menu": ""
+      },
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.69
+    },
+    {
+      "role": "owner",
+      "question": "gimana performa minggu ini",
+      "expected": "ringkasan_penjualan",
+      "got": "ringkasan_penjualan",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.95
+    },
+    {
+      "role": "owner",
+      "question": "rata-rata belanja pelanggan berapa",
+      "expected": "ringkasan_penjualan",
+      "got": "ringkasan_penjualan",
+      "args": {},
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 0.72
+    },
+    {
+      "role": "owner",
+      "question": "menu apa yang paling laku?",
+      "expected": "menu_terlaris",
+      "got": "menu_terlaris",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.85
+    },
+    {
+      "role": "owner",
+      "question": "minuman yang paling banyak menghasilkan bulan ini",
+      "expected": "menu_terlaris",
+      "got": "menu_terlaris",
+      "args": {},
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 0.82
+    },
+    {
+      "role": "owner",
+      "question": "menu mana yang kurang laku, mau saya hapus",
+      "expected": "menu_terlaris",
+      "got": "menu_terlaris",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.61
+    },
+    {
+      "role": "owner",
+      "question": "menu apa yang penjualannya turun?",
+      "expected": "tren_menu",
+      "got": "tren_menu",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.51
+    },
+    {
+      "role": "owner",
+      "question": "ada menu yang lagi naik daun ga",
+      "expected": "tren_menu",
+      "got": "tren_menu",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.61
+    },
+    {
+      "role": "owner",
+      "question": "jam berapa paling rame",
+      "expected": "waktu_ramai",
+      "got": "waktu_ramai",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.56
+    },
+    {
+      "role": "owner",
+      "question": "hari apa saya perlu tambah pegawai",
+      "expected": "waktu_ramai",
+      "got": "waktu_ramai",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.54
+    },
+    {
+      "role": "owner",
+      "question": "mau bikin paket bundling, menu apa yang cocok digabung",
+      "expected": "pasangan_menu",
+      "got": "pasangan_menu",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 1.26
+    },
+    {
+      "role": "owner",
+      "question": "orang yang beli gudeg biasanya beli apa lagi",
+      "expected": "pasangan_menu",
+      "got": "pasangan_menu",
+      "args": {
+        "menu": "gudeg"
+      },
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 1.57
+    },
+    {
+      "role": "owner",
+      "question": "promo apa yang sedang jalan",
+      "expected": "daftar_promo",
+      "got": "daftar_promo",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.56
+    },
+    {
+      "role": "owner",
+      "question": "voucher mahasiswa sudah dipakai berapa kali",
+      "expected": "daftar_promo",
+      "got": "daftar_promo",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 4.03
+    },
+    {
+      "role": "owner",
+      "question": "selamat pagi",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.71
+    },
+    {
+      "role": "owner",
+      "question": "penjualan gepuk bulan lalu",
+      "expected": "ringkasan_penjualan",
+      "got": "ringkasan_penjualan",
+      "args": {
+        "menu": "gepuk"
+      },
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.65
+    },
+    {
+      "role": "owner",
+      "question": "berapa porsi ayam bakar yang terjual minggu lalu",
+      "expected": "ringkasan_penjualan",
+      "got": "ringkasan_penjualan",
+      "args": {
+        "menu": "ayam bakar"
+      },
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.74
+    },
+    {
+      "role": "owner",
+      "question": "omzet tanggal 1 desember",
+      "expected": "ringkasan_penjualan",
+      "got": "ringkasan_penjualan",
+      "args": {
+        "menu": "1 desember"
+      },
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 1.09
+    },
+    {
+      "role": "owner",
+      "question": "Halo! Kamu model apa ya?",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 1.03
+    },
+    {
+      "role": "owner",
+      "question": "kamu bisa apa aja?",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 1.03
+    },
+    {
+      "role": "owner",
+      "question": "hari ini capek banget, warung sepi",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 1.03
+    },
+    {
+      "role": "owner",
+      "question": "datanya aman gak?",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.6
+    },
+    {
+      "role": "owner",
+      "question": "wah mantap",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.58
+    },
+    {
+      "role": "owner",
+      "question": "kamu bisa masakin aku gak?",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.6
+    },
+    {
+      "role": "owner",
+      "question": "oke makasih ya",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.53
+    },
+    {
+      "role": "customer",
+      "question": "kamu siapa?",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.57
+    },
+    {
+      "role": "customer",
+      "question": "makasih ya",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.6
+    },
+    {
+      "role": "customer",
+      "question": "bisa pakai bahasa sunda?",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.62
+    },
+    {
+      "role": "customer",
+      "question": "aku lagi sedih nih",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.68
+    },
+    {
+      "role": "customer",
+      "question": "wah keren juga ya",
+      "expected": null,
+      "got": null,
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.82
+    },
+    {
+      "role": "customer",
+      "question": "tempatnya enak gak buat nugas?",
+      "expected": "info_outlet",
+      "got": "info_outlet",
+      "args": {},
+      "ok": true,
+      "keyword_ok": false,
+      "app_ok": true,
+      "seconds": 1.0
+    },
+    {
+      "role": "customer",
+      "question": "aku laper banget, bingung mau makan apa",
+      "expected": "rekomendasi_menu",
+      "got": "rekomendasi_menu",
+      "args": {},
+      "ok": true,
+      "keyword_ok": true,
+      "app_ok": true,
+      "seconds": 0.61
+    }
+  ]
+}

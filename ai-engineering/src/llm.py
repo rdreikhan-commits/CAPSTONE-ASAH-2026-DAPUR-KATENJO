@@ -20,7 +20,7 @@ from datetime import date
 
 log = logging.getLogger("llm")
 
-DEFAULT_OPENROUTER_MODEL = "qwen/qwen4-35b-a3b"
+DEFAULT_OPENROUTER_MODEL = "deepseek/deepseek-v4.1-flash-1214"
 # Parameter sampling yang diteruskan ke OpenRouter bila ada di `options` (nama sama dengan Ollama)
 SAMPLING_KEYS = ("temperature", "top_p", "top_k", "presence_penalty")
 

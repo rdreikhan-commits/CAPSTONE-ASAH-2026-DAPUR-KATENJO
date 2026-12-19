@@ -1,82 +1,13 @@
 import axios from 'axios';
 import { createRequire } from 'node:module';
 
-function buildOperationalContext(state) {
-  const topMenus = [...(state.menus || [])]
-    .sort((a, b) => (b.soldCount || 0) - (a.soldCount || 0))
-    .slice(0, 5)
-    .map((m) => `${m.name} (${m.soldCount} terjual, Rp ${m.price})`);
-
-  const lowStock = (state.ingredients || [])
-    .filter((i) => i.initialGram + i.restockGram - i.usedGram <= i.minGram)
-    .slice(0, 5)
-    .map((i) => `${i.name} (sisa ${Math.round(i.initialGram + i.restockGram - i.usedGram)}${i.unit})`);
-
-  const totalRevenue = (state.orders || []).reduce((s, o) => s + (o.total || 0), 0);
-
-  return {
-    outlet: state.settings?.name || 'Dapoer Katendjo',
-    totalOrders: (state.orders || []).length,
-    totalRevenue,
-    topMenus,
-    lowStock,
-  };
-}
-
-export async function generateGenAiInsight({ prompt, focus, state, simulateError }) {
-  if (simulateError) {
-    const err = new Error('Layanan Gen AI eksternal sedang sibuk atau tidak merespons (simulasi kegagalan).');
-    err.statusCode = 503;
-    throw err;
-  }
-
-  const ctx = buildOperationalContext(state);
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (apiKey) {
-    try {
-      const systemContext = `Anda adalah asisten bisnis UMKM untuk ${ctx.outlet}. Data saat ini: total order ${ctx.totalOrders}, omzet Rp ${ctx.totalRevenue}, menu terlaris: ${ctx.topMenus.join('; ')}, bahan menipis: ${ctx.lowStock.length ? ctx.lowStock.join('; ') : 'aman'}. Fokus: ${focus}. Jawab singkat, praktis, dan berbasis angka dalam bahasa Indonesia.`;
-      const response = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          contents: [{ parts: [{ text: `${systemContext}\n\nPertanyaan pengguna: ${prompt}` }] }],
-        },
-        { timeout: 12000 }
-      );
-      const text =
-        response.data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-        'Tidak ada respons teks dari layanan Gen AI.';
-      return {
-        provider: 'Gemini 2.0 Flash (Backend API)',
-        answer: text.trim(),
-      };
-    } catch (apiErr) {
-      const err = new Error(
-        `Gagal menghubungi layanan Gen AI: ${apiErr.response?.data?.error?.message || apiErr.message}`
-      );
-      err.statusCode = 502;
-      throw err;
-    }
-  }
-
-  // Fallback cerdas berbasis data real outlet ketika GEMINI_API_KEY belum dikonfigurasi
-  const topMenuText = ctx.topMenus[0] || 'Kopi Susu Gula Aren';
-  const lowStockText =
-    ctx.lowStock.length > 0
-      ? `Segera restock: ${ctx.lowStock.join(', ')}.`
-      : 'Seluruh bahan baku saat ini berada di atas batas minimum.';
-
-  const focusResponses = {
-    sales: `Berdasarkan ${ctx.totalOrders} transaksi (omzet Rp ${ctx.totalRevenue.toLocaleString('id-ID')}), menu terlaris adalah ${topMenuText}. Rekomendasi: buat paket bundling menu utama dengan minuman favorit untuk menaikkan rata-rata nilai order 12-18%.`,
-    stock: `Status inventori ${ctx.outlet}: ${lowStockText} Pastikan batch etalase Resto dimasak sesuai proyeksi jam sibuk agar waste tetap di bawah 3%.`,
-    promo: `Strategi promo untuk "${prompt}": kombinasikan diskon member baru 20% dengan penukaran poin loyalitas pada menu margin tinggi (${topMenuText}) agar pelanggan kembali memesan.`,
-    finance: `Ringkasan keuangan ${ctx.outlet}: total omzet tercatat Rp ${ctx.totalRevenue.toLocaleString('id-ID')} dari ${ctx.totalOrders} transaksi. Pertahankan rasio HPP terhadap omzet di kisaran 30-35% dan pantau beban operasional di Laporan Keuangan.`,
-  };
-
-  return {
-    provider: 'Dapoer Katendjo Backend AI Service',
-    answer: focusResponses[focus] || focusResponses.sales,
-  };
+/**
+ * Header kunci untuk layanan AI (FastAPI). Nama kunci: AI_API_KEY, sama di kedua sisi.
+ * AI_RECOMMENDER_KEY adalah nama lama; masih dibaca supaya env yang sudah terpasang tetap jalan.
+ */
+export function aiHeaders() {
+  const key = process.env.AI_API_KEY || process.env.AI_RECOMMENDER_KEY;
+  return key ? { 'X-API-Key': key } : {};
 }
 
 export function computeDataSciencePredictions(state) {
@@ -169,7 +100,7 @@ export async function getMenuRecommendations({ menuIds, limit = 3, menus }) {
   const usable = (id) => id && !cartIds.includes(id) && menuById.get(id)?.available;
 
   try {
-    const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
+    const headers = aiHeaders();
     const { data } = await axios.post(
       `${baseUrl}/api/v1/recommendations`,
       { cart_items: cartOlsera, limit: Math.min(10, limit + 5) },
@@ -223,7 +154,7 @@ export async function classifyExpense(desc) {
     throw err;
   }
   try {
-    const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
+    const headers = aiHeaders();
     const { data } = await axios.post(
       `${baseUrl}/api/v1/expense/classify`,
       { desc },
@@ -258,7 +189,7 @@ export async function generateFinancialNarrative(metrics) {
     throw err;
   }
   try {
-    const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
+    const headers = aiHeaders();
     const { data } = await axios.post(
       `${baseUrl}/api/v1/finance/narrative`,
       {
@@ -329,7 +260,7 @@ export async function askChatbot(role, { message, history, cart }, state) {
       ? { message, history, promos: state.promos || [] }
       : { message, history, cart, catalog: publicCatalog(state) };
   try {
-    const headers = process.env.AI_RECOMMENDER_KEY ? { 'X-API-Key': process.env.AI_RECOMMENDER_KEY } : {};
+    const headers = aiHeaders();
     const { data } = await axios.post(`${baseUrl}/api/v1/chat/${role}`, body, {
       headers,
       timeout: Number(process.env.AI_CHAT_TIMEOUT_MS || 45000),

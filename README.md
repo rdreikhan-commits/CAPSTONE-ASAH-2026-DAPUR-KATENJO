@@ -25,9 +25,8 @@ Aplikasi web **Full-Stack** untuk operasional **Dapoer Katendjo (Resto & Cafe)**
 - **Manajemen Meja & QR**: Pengelolaan 14+ titik meja (Lantai 1, Lantai 2 Area Nugas, Semi-Outdoor, Takeaway, Delivery) dengan fitur tambah meja dan salin link QR unik.
 - **Pembukuan & Laporan Keuangan**: Laba Rugi, Arus Kas, Neraca seimbang, Buku Kas, serta Penyusutan Aset Tetap (Garis Lurus & Saldo Menurun Ganda) dengan ekspor ke **PDF**, **Excel Multi-Sheet (`.xls`)**, **Word (`.doc`)**, **JPG**, dan **CSV**.
 
-### 3. Integrasi Gen AI & Data Science
-- **Asisten Bisnis Gen AI (via Backend)**: Diakses melalui `POST /api/v1/ai/recommendations` (mendukung `GEMINI_API_KEY` maupun layanan AI lokal berbasis data outlet), dengan riwayat tersimpan persisten di database (`GET /api/v1/ai/history`).
-- **Chatbot (OpenRouter, `qwen/qwen4-35b-a3b`)**: asisten pembeli (menu, promo, pemesanan, pertanyaan umum) dan asisten pemilik (analisis penjualan Olsera). Data dihitung kode, model hanya memilih fungsi dan mengobrol; tanpa kunci API chatbot memakai aturan kata kunci. Cara memasang sebagai server ada di [`deploy/README.md`](deploy/README.md).
+### 3. Integrasi AI & Data Science
+- **Chatbot (OpenRouter, `deepseek/deepseek-v4.1-flash-1214`)**: asisten pembeli (menu, promo, pemesanan, pertanyaan umum) dan asisten pemilik (analisis penjualan Olsera; dibuka dari dasbor setelah login sebagai PEMILIK, dengan pertanyaan cepat dan pintasan ke halaman Stok, Laporan Keuangan, dan Promo). Data dihitung kode, model hanya memilih fungsi dan mengobrol; tanpa kunci API chatbot memakai aturan kata kunci. Cara memasang sebagai server ada di [`deploy/README.md`](deploy/README.md).
 - **Pipeline & Dasbor Data Science**:
   - `data-science/train_and_predict.py` melakukan *data wrangling*, *feature engineering*, split kronologis 80/20 (anti *data leakage*), perbandingan 2 model (*Moving Average 3D* vs *Multiple Linear Regression OLS*) dengan evaluasi **MAE & RMSE**, lalu mengirim prediksi 7 hari & peringatan restock ke `POST /api/v1/analytics/predictions`.
   - `data-science/streamlit_app.py` menyediakan dasbor analitik interaktif **Streamlit** yang terhubung ke `/api/v1/state` dan mendukung unggah CSV.
@@ -62,7 +61,7 @@ Aplikasi web **Full-Stack** untuk operasional **Dapoer Katendjo (Resto & Cafe)**
 ├── server/
 │   ├── index.js                    # Express API v1 server & static hosting
 │   ├── validators.js               # Skema validasi Joi
-│   ├── aiService.js                # Layanan Gen AI & Data Science backend
+│   ├── aiService.js                # Layanan AI (rekomendasi menu, klasifikasi, narasi) & Data Science backend
 │   └── defaultState.js             # Data seed awal outlet
 ├── data-science/
 │   ├── train_and_predict.py        # Pipeline ML training, evaluasi & push prediksi
@@ -123,10 +122,52 @@ node --test tests/accounting.test.mjs
 ---
 
 ## Variabel Lingkungan (`.env`)
-Lihat contoh konfigurasi pada [`.env.example`](.env.example):
-- `PORT`: Port server Express (default `3500`)
-- `CORS_ORIGIN`: Daftar origin yang diizinkan saat FE & BE di-deploy terpisah
-- `GEMINI_API_KEY`: API key Gemini untuk layanan Gen AI backend *(opsional; tersedia fallback lokal berbasis data outlet)*
-- `VITE_API_BASE_URL`: URL base API backend untuk build frontend *decoupled*
-- `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`: kunci dan model chatbot (layanan Python `ai-engineering`, lihat [`ai-engineering/.env.example`](ai-engineering/.env.example)); kosong = chatbot memakai aturan kata kunci
-- `CHAT_RATE_PER_MIN`: batas pesan chatbot per IP per menit (default `12`)
+Salin [`.env.example`](.env.example) menjadi `.env`. Layanan AI memakai berkas sendiri:
+[`ai-engineering/.env.example`](ai-engineering/.env.example). Variabel yang sudah di-export di shell atau dashboard
+hosting selalu menang atas isi `.env`.
+
+| Variabel | Guna |
+|---|---|
+| `PORT` | Port server Express (bawaan `3500`) |
+| `CORS_ORIGIN` | Origin yang diizinkan bila frontend dan backend di-deploy terpisah |
+| `VITE_API_BASE_URL` | URL backend untuk build frontend terpisah; kosong bila satu origin |
+| `AUTH_SECRET` | Kunci penanda tangan token login staf (acak, minimal 32 karakter). Tanpa ini sesi login hilang setiap server dimulai ulang |
+| `REQUIRE_PIN_CHANGE` | `1` = staf wajib mengganti PIN bawaan saat masuk pertama; kosong untuk demo agar akun demo di bawah tetap bisa dipakai |
+| `AI_RECOMMENDER_URL` | Alamat layanan AI; kosong = rekomendasi menu, chatbot, dan klasifikasi nonaktif |
+| `AI_API_KEY` | Kunci Express ke layanan AI. **Nilainya harus sama** dengan `AI_API_KEY` di `ai-engineering/.env` |
+| `DS_INGEST_KEY` | Kunci skrip Data Science (header `x-ds-key`) membaca data lengkap dan mengirim prediksi |
+| `KATENJO_API_URL` | Alamat backend untuk dasbor Streamlit |
+
+`AUTH_SECRET`, `DS_INGEST_KEY`, dan `AI_API_KEY` sengaja berbeda: masing-masing dipegang pihak yang berbeda dan
+membuka hak yang berbeda, jadi jangan disamakan. (`AI_RECOMMENDER_KEY` adalah nama lama `AI_API_KEY`; masih dibaca
+agar pemasangan lama tetap jalan.)
+
+### Pengaturan lanjutan (bawaan sudah cukup)
+| Variabel | Bawaan | Guna |
+|---|---|---|
+| `HOST` | semua antarmuka | Alamat dengar server |
+| `DATA_DIR` | `./data` | Folder data (di Vercel selalu `/tmp`) |
+| `TRUST_PROXY` | `1` di Vercel | Jumlah proxy di depan server, dipakai batas per-IP |
+| `AI_RECOMMENDER_TIMEOUT_MS` | `4000` | Batas waktu rekomendasi, klasifikasi, dan narasi |
+| `AI_CHAT_TIMEOUT_MS` | `45000` | Batas waktu chatbot |
+| `CHAT_RATE_PER_MIN` | `12` | Pesan chatbot per IP per menit |
+| `MENU_REC_PER_MIN` | `30` | Permintaan rekomendasi menu per IP per menit |
+| `ANON_WRITE_PER_MIN` | `30` | Tulis tanpa login (pesanan, pendaftaran) per IP per menit |
+| `REGISTER_PER_HOUR` | `20` | Pendaftaran pelanggan per IP per jam |
+
+Variabel layanan AI (kunci OpenRouter, batas biaya, model lokal) ada di
+[`ai-engineering/README.md`](ai-engineering/README.md), bagian "Pengaturan lanjutan".
+
+### Deploy ke Vercel
+`vercel.json` mengarahkan `/api/*` ke fungsi `api/index.js` dan sisanya ke frontend pada domain yang sama, jadi
+`VITE_API_BASE_URL` dan `CORS_ORIGIN` tidak perlu diisi. Isi di dashboard Vercel (Settings, Environment Variables):
+
+| Variabel | Nilai |
+|---|---|
+| `AUTH_SECRET` | acak, minimal 32 karakter |
+| `REQUIRE_PIN_CHANGE` | `1` |
+| `DS_INGEST_KEY` | acak |
+| `AI_RECOMMENDER_URL` | alamat layanan AI (mis. `https://<nama-service>.onrender.com`) |
+| `AI_API_KEY` | sama persis dengan `AI_API_KEY` di layanan AI |
+
+Data aplikasi di Vercel disimpan di `/tmp` sehingga tidak permanen antar instance.

@@ -11,37 +11,11 @@ Seluruh request `POST` dan `PUT` divalidasi menggunakan **Joi** (`server/validat
 - `GET /api/v1/orders` → Daftar pesanan POS & Mobile Self-Order.
 - `POST /api/v1/uploads/menu-image` → Unggah foto menu base64 PNG/JPG/WebP (divalidasi `uploadImageSchema`).
 
-## 2. Integrasi Gen AI (Akses Eksklusif melalui Backend)
-- `POST /api/v1/ai/recommendations`
-  - **Request (Joi `aiPromptSchema`)**:
-    ```json
-    {
-      "prompt": "Menu apa yang paling potensial untuk promo minggu ini?",
-      "focus": "sales | stock | promo | finance",
-      "simulateError": false
-    }
-    ```
-  - **Response (`200 OK`)**:
-    ```json
-    {
-      "ok": true,
-      "item": {
-        "id": "ai_1796...",
-        "createdAt": "2026-12-06T...",
-        "focus": "sales",
-        "prompt": "...",
-        "provider": "Gemini 2.0 Flash / Backend AI Service",
-        "answer": "..."
-      },
-      "history": []
-    }
-    ```
-  - **Error Handling**: `400` jika validasi Joi gagal; `502` / `503` dengan pesan error jelas jika layanan Gen AI gagal/timeout.
-- `GET /api/v1/ai/history` → Mengambil riwayat hasil Gen AI yang tersimpan persisten di database (`db.aiHistory`).
+## 2. Integrasi AI
 
 ### Chatbot (model bahasa lewat OpenRouter; tanpa kunci atau saat anggaran habis memakai kata kunci)
 - `POST /api/v1/chat/customer` → `{ "message": "pesan 2 es teh", "history": [], "cart": ["des_7"] }`
-- `POST /api/v1/chat/owner` (header `X-Owner-Key`) → `{ "message": "omzet bulan lalu", "history": [] }`
+- `POST /api/v1/chat/owner` (token login PEMILIK) → `{ "message": "omzet bulan lalu", "history": [] }`
 - **Response (`200 OK`)**:
   ```json
   {
@@ -54,7 +28,7 @@ Seluruh request `POST` dan `PUT` divalidasi menggunakan **Joi** (`server/validat
   }
   ```
 - `source`: `model` = model memilih fungsi; `keyword` = aturan kata kunci (model tidak tersedia); `chat` = jawaban obrolan/pertanyaan umum dari model; `offer` = lanjutan dari tawaran sebelumnya ("boleh"); `none` = jawaban bawaan.
-- `message` maksimal 300 karakter, `history` maksimal 10 giliran. `401` kunci pemilik salah; `429` terlalu banyak pesan (batas per IP, header `Retry-After`); `503` layanan belum aktif.
+- `message` maksimal 300 karakter, `history` maksimal 10 giliran. `401` belum login, `403` bukan PEMILIK; `429` terlalu banyak pesan (batas per IP, header `Retry-After`); `503` layanan belum aktif.
 
 ## 3. Integrasi Tim Data Science
 - `GET /api/v1/analytics/predictions` → Mengambil hasil prediksi permintaan menu 7 hari (`demandForecast`) dan estimasi stok habis (`restockAlerts`).

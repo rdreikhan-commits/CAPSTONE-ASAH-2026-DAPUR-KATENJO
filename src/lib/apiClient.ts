@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import axios from 'axios';
-import type { AiInsightRecord, AppState, DataSciencePredictions, Employee } from '../types';
+import type { AppState, DataSciencePredictions, Employee } from '../types';
 
 const baseURL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
@@ -275,24 +275,6 @@ export async function uploadMenuImageApi(menuId: string, dataUrl: string): Promi
   return res.data.url;
 }
 
-export async function requestGenAiRecommendation(params: {
-  prompt: string;
-  focus: 'sales' | 'stock' | 'promo' | 'finance';
-  simulateError?: boolean;
-}): Promise<{ item: AiInsightRecord; history: AiInsightRecord[] }> {
-  const res = await apiClient.post<{
-    ok: boolean;
-    item: AiInsightRecord;
-    history: AiInsightRecord[];
-  }>('/api/v1/ai/recommendations', params);
-  return { item: res.data.item, history: res.data.history };
-}
-
-export async function fetchGenAiHistory(): Promise<AiInsightRecord[]> {
-  const res = await apiClient.get<{ ok: boolean; data: AiInsightRecord[] }>('/api/v1/ai/history');
-  return res.data.data || [];
-}
-
 export interface MenuRecommendationResult {
   items: Array<{ menuId: string; name: string; reason: string; type: 'cross_sell' | 'popular' }>;
   upgrades: Array<{ fromMenuId: string; toMenuId: string; reason: string }>;
@@ -402,12 +384,9 @@ export async function askCustomerChat(message: string, history: ChatTurn[], cart
   return res.data;
 }
 
-export async function askOwnerChat(message: string, history: ChatTurn[], ownerKey: string): Promise<ChatResult> {
-  const res = await apiClient.post<ChatResult>(
-    '/api/v1/chat/owner',
-    { message, history },
-    { timeout: CHAT_TIMEOUT, headers: { 'X-Owner-Key': ownerKey } }
-  );
+export async function askOwnerChat(message: string, history: ChatTurn[]): Promise<ChatResult> {
+  // Token login PEMILIK dilampirkan otomatis oleh interceptor.
+  const res = await apiClient.post<ChatResult>('/api/v1/chat/owner', { message, history }, { timeout: CHAT_TIMEOUT });
   return res.data;
 }
 
