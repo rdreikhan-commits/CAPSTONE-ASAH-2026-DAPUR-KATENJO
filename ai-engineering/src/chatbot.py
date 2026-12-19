@@ -518,9 +518,14 @@ ADVICE_DISCLAIM = (r"\b(data|saya)\b[^.!?]{0,30}\b(tidak|belum)\b|\bbukan (penye
                    r"\btidak (diketahui|bisa disimpulkan|dapat disimpulkan|memuat|menunjukkan)\b")
 # Sebutan "paling laris/sepi" atau "naik/turun" yang berlawanan dengan data, kecuali kalimat itu tujuan/larangan
 ADVICE_UP, ADVICE_DOWN = r"\b(naik|meningkat|melonjak|tumbuh)\b", r"\b(turun|menurun|anjlok|merosot|menyusut)\b"
-ADVICE_TOP = r"\b(laris|terlaris|populer|favorit|andalan|paling laku)\b"
-ADVICE_BOTTOM = r"\b(sepi|kurang laku|tidak laku)\b"
-ADVICE_GOAL = r"\b(agar|supaya|biar|kembali|dorong|tingkatkan|naikkan|pulihkan|mengembalikan|bangkit|jangan|tidak|belum)\b"
+ADVICE_TOP = r"\b(laris|terlaris|populer|favorit|andalan|paling laku|teratas|peringkat (atas|tinggi|teratas))\b"
+# "jam/hari sepi" menerangkan waktu, bukan menu yang sepi
+ADVICE_BOTTOM = (r"\b(?<!jam )(?<!hari )(?<!saat )(?<!waktu )(?<!malam )sepi\b|"
+                 r"\b(kurang laku|tidak laku|terbawah|buncit|peringkat (bawah|rendah|terbawah))\b")
+ADVICE_GOAL = r"\b(agar|supaya|biar|kembali|dorong|tingkatkan|naikkan|pulihkan|mengembalikan|bangkit|jangan|tidak|belum|bukan)\b"
+# "menu yang naik" menunjuk menu lain secara umum, bukan klaim tentang menu yang disebut di kalimat yang sama
+ADVICE_GENERIC = (r"\bmenu(?: lain(?:nya)?)? yang (?:sedang |lagi |terus |mulai |masih )?"
+                  r"(?:naik|meningkat|melonjak|tumbuh|turun|menurun|anjlok|merosot|menyusut)\b")
 
 
 def fact_standing(facts: str) -> tuple[dict, dict]:
@@ -544,17 +549,24 @@ def fact_standing(facts: str) -> tuple[dict, dict]:
 
 def advice_contradicts(advice: str, facts: str) -> bool:
     trend, rank = fact_standing(facts)
+    def shared(names: list[str], table: dict) -> str | None:
+        """Kedudukan yang sama untuk semua menu yang disebut; campur atau tidak ada di data -> None (tidak dinilai)."""
+        found = {table.get(n) for n in names}
+        return found.pop() if len(found) == 1 else None
+
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", advice.lower()):
-        if re.search(ADVICE_GOAL, sentence):
+        # Kata tujuan/larangan ("agar", "dorong", "jangan") mengubah kalimat jadi ajakan: yang dinilai hanya
+        # bagian sebelum kata itu, jadi "X berada di peringkat bawah, jadi dorong ..." tetap diperiksa.
+        goal = re.search(ADVICE_GOAL, sentence)
+        claim = re.sub(ADVICE_GENERIC, "menu lain", sentence[: goal.start()] if goal else sentence)
+        named = [n for n in {*trend, *rank} if n in claim]
+        if not named:
             continue
-        named = [n for n in {*trend, *rank} if n in sentence]
-        if len(named) != 1:  # kalimat yang membandingkan beberapa menu tidak bisa dinilai per menu
-            continue
-        name = named[0]
-        if (trend.get(name) == "turun" and re.search(ADVICE_UP, sentence)) \
-                or (trend.get(name) == "naik" and re.search(ADVICE_DOWN, sentence)) \
-                or (rank.get(name) == "bawah" and re.search(ADVICE_TOP, sentence)) \
-                or (rank.get(name) == "atas" and re.search(ADVICE_BOTTOM, sentence)):
+        moved, standing = shared(named, trend), shared(named, rank)
+        if (moved == "turun" and re.search(ADVICE_UP, claim)) \
+                or (moved == "naik" and re.search(ADVICE_DOWN, claim)) \
+                or (standing == "bawah" and re.search(ADVICE_TOP, claim)) \
+                or (standing == "atas" and re.search(ADVICE_BOTTOM, claim)):
             return True
     return False
 
@@ -603,7 +615,11 @@ ADVICE_PROMPT = (
     "saran yang tetap berdasar DATA; "
     "(6) bila pertanyaan berisi anggapan yang bertentangan dengan DATA (misalnya hari yang disebut sepi padahal "
     "DATA menunjukkan ramai), koreksi dulu dengan satu kalimat; "
-    "(7) jangan mengulang ringkasan DATA (pengguna sudah melihatnya) dan jangan menyebut kata \"DATA\" atau "
+    "(7) bila DATA berjudul \"Menu terlaris\": daftar itu hanya memuat menu teratas dari seluruh menu, jadi semua "
+    "menu di dalamnya laris; jangan menyebut satu pun dari mereka \"peringkat bawah\", \"rendah\", atau "
+    "\"sepi\", dan yang paling bawah cukup disebut \"paling rendah di antara menu terlaris\". Bila DATA "
+    "berjudul \"Menu paling sepi\": menu di dalamnya memang penjualannya paling rendah dan bukan menu terlaris; "
+    "(8) jangan mengulang ringkasan DATA (pengguna sudah melihatnya) dan jangan menyebut kata \"DATA\" atau "
     "aturan ini; langsung tulis sarannya.")
 
 

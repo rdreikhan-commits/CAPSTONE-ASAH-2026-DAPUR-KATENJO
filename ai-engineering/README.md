@@ -316,6 +316,33 @@ penting. (d) Jawaban tidak deterministik antarpanggilan: pertanyaan "turunin har
 dulu" pada satu jalan dan "turunkan untuk menguji" pada jalan lain. (e) Kata pemicu saran terbatas: "menu mana yang
 cocok dijadikan menu andalan" tidak memicu saran. Berkas: `results/openrouter_eval/*_saran_*.json`.
 
+**Perbaikan penjaga peringkat (19 Des 2026).** Pada uji lewat chat, saran untuk "menu apa yang sebaiknya
+dipromosikan?" menyebut dua menu peringkat 3-4 dari 5 terlaris sebagai "peringkat bawah" dan lolos. Penyebabnya tiga:
+(1) kata "peringkat bawah/terbawah" tidak ada di daftar kata peringkat; (2) kalimat yang menyebut dua menu tidak
+dinilai sama sekali; (3) kata tujuan ("dorong", "agar") membuat seluruh kalimat dilewati, padahal klaim ada sebelum
+kata itu. Sekarang yang dinilai adalah bagian kalimat sebelum kata tujuan, dan kalimat dengan beberapa menu dinilai
+bila semua menunya berkedudukan sama di data. Tes regresi dengan kalimat asli ada di `tests/test_advice.py`.
+Penjaga ini ternyata sering menahan jawaban yang wajar: pada pertanyaan promosi, 11 dari 40 saran (28%) dibuang
+karena model menyebut menu 4-5 dari 5 terlaris "peringkat bawah" (menyesatkan: daftar itu sendiri 5 teratas dari
+ratusan menu). Penyebabnya ada di model, jadi diperbaiki di prompt: aturan (7) menyatakan semua menu di daftar
+"Menu terlaris" laris dan yang terbawah cukup disebut "paling rendah di antara menu terlaris" (aturan ini dibatasi
+pada daftar itu; versi pertama yang terlalu umum membuat model menyebut menu dari daftar "paling sepi" sebagai
+terlaris). Dua salah paham penjaga ikut dibetulkan: "bukan karena menu itu sepi" (negasi) dan "menu yang naik"
+(menunjuk menu lain, bukan menu yang disebut di kalimat yang sama).
+
+| Pertanyaan promosi, 8 kali tiap pertanyaan | Prompt lama | Prompt baru |
+|---|---|---|
+| Set penyetelan (5 pertanyaan, 40 saran) | 11 dibuang (28%) | 0 |
+| Set validasi (6 pertanyaan baru, 48 saran) | 10 dibuang (21%) | 0 |
+| Set evaluasi standar (15 + 12 pertanyaan) | 1 dan 0 dibuang | 0 dan 0 |
+
+Catatan: set penyetelan dipakai mendiagnosis, jadi hanya set validasi yang bersih; itu pun disusun sesudah melihat
+jenis kegagalannya. Jawaban lama yang salah (peringkat bawah untuk menu terlaris) tetap dibuang oleh penjaga yang
+sama, jadi penurunan itu datang dari prompt, bukan dari penjaga yang melonggar. Model kini cenderung memakai satu
+frasa baku ("paling rendah di antara menu terlaris", 52 dari 88 jawaban), dan sesekali menyebut aturannya ("semua
+menu dalam daftar terlaris itu laris"). Berkas: `results/openrouter_eval/*_saran_ulang-promosi-prompt-{lama,baru}.json`
+dan `*_saran_prompt-peringkat*.json`.
+
 ### Hasil uji model lokal (7 Des 2026, GTX 1050 4 GB, `qwen3.5:4b-q4_K_M`, 100% GPU)
 ```bash
 python scripts/11_eval_chatbot.py --out results/chatbot_eval.json

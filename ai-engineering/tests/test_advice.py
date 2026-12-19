@@ -14,6 +14,9 @@ TREND = ("Perubahan 30 hari terakhir (tanpa order katering):\nNaik:\n- Es Teh Ma
          "- Mie Goreng: 302 -> 475 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi")
 RANK = ("Menu terlaris 30 hari terakhir (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n"
         "2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Es Jeruk - 165 terjual, Rp1.320.000")
+TOP5 = ("Menu terlaris 30 hari terakhir (data s.d. 5 Des 2026) (urut jumlah terjual):\n1. Nasi Putih - 672 terjual, Rp3.359.500\n"
+        "2. Paket Komplit Ayam Boiler - 367 terjual, Rp8.074.000\n3. Sate Maranggi Ayam - 256 terjual, Rp765.000\n"
+        "4. Paket Komplit Sate Ayam Maranggi - 212 terjual, Rp5.295.000\n5. Aqua - 195 terjual, Rp185.000")
 SUMMARY = "Omzet bersih: Rp31.483.000 (turun 3,0%)\nLaba tidak dihitung: HPP di Olsera baru terisi untuk 0% omzet."
 
 
@@ -27,6 +30,13 @@ SUMMARY = "Omzet bersih: Rp31.483.000 (turun 3,0%)\nLaba tidak dihitung: HPP di 
     (SUMMARY, "Saran: (1) tawarkan paket di kasir; (2) catat hasilnya per hari."),
     (TREND, "Fokuskan promosi pada Mie Goreng dan Es Teh Manis."),  # nama menu ada di data
     (SUMMARY, "Usaha Anda perlu dilihat dari nilai per order."),
+    (TOP5, "Sate Maranggi Ayam berada di peringkat atas, jadi pertahankan stoknya di etalase."),
+    (TOP5, "Nasi Putih paling laris, tetapi Aqua juga layak dipasangkan sebagai paket hemat."),
+    (TREND, "Gepuk turun, jadi dorong dengan promo agar kembali naik."),  # klaim turun benar, tujuan naik
+    (TOP5, "Aqua paling rendah di antara menu terlaris; coba potongan harga di jam sepi untuk Aqua."),  # "jam sepi" = waktu
+    (TOP5, "Aqua paling rendah di antara menu terlaris, jadi tawarkan sebagai paket bersama Nasi Putih."),
+    (TREND, "Fokuskan promosi pada Gepuk dan Es Kopi Susu. Untuk Gepuk, tawarkan sebagai pendamping menu yang naik agar ikut terangkat."),
+    (TOP5, "Aqua paling rendah di antara menu terlaris, jadi diskon Aqua bukan karena menu itu sepi."),
 ])
 def test_grounded_advice_passes(facts, advice):
     assert safe_advice(advice, facts) == advice
@@ -41,6 +51,12 @@ def test_grounded_advice_passes(facts, advice):
     (TREND, "Es Kopi Susu sedang naik, pertahankan promonya."),  # arah terbalik (data: turun)
     (TREND, "Mie Goreng mulai turun, perlu diwaspadai."),  # arah terbalik (data: naik)
     (RANK, "Es Teh Manis termasuk menu sepi, pertimbangkan dihentikan."),  # peringkat terbalik
+    # Kasus nyata yang pernah lolos: dua menu peringkat 3 dan 4 disebut "peringkat bawah", lalu kalimat tujuan
+    (TOP5, "Promosikan Paket Komplit Sate Ayam Maranggi dan Sate Maranggi Ayam — keduanya berada di peringkat bawah "
+           "dibanding menu lain, jadi dorong dengan bundling agar lebih terlihat pembeli."),
+    (TOP5, "Aqua termasuk menu terbawah, jadi dorong lewat paket."),
+    (TREND, "Gepuk yang sedang naik perlu dipertahankan promonya."),  # "yang naik" menempel pada menu yang disebut
+    (TREND, "Es Kopi Susu dan Gepuk sedang naik, jadi pertahankan promonya."),  # dua menu, keduanya turun di data
     ("", ""),
 ])
 def test_ungrounded_advice_is_dropped(facts, advice):

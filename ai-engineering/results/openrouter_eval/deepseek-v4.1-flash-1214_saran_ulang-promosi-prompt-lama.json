@@ -1,0 +1,901 @@
+[
+ {
+  "q": "menu apa yang sebaiknya aku promosikan",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Es Kopi Susu** dan **Es Jeruk**: keduanya berada di peringkat bawah penjualan, jadi masih ada ruang untuk menaikkan penjualannya.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Promosikan Es Kopi Susu dan Es Jeruk: keduanya berada di peringkat bawah penjualan, jadi masih ada ruang untuk menaikkan penjualannya."
+  ]
+ },
+ {
+  "q": "menu apa yang sebaiknya aku promosikan",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Es Kopi Susu** dan **Es Jeruk**: keduanya berperingkat lebih rendah dari Es Teh Manis, Ayam Goreng Boiler, dan Mie Goreng, jadi masih ada ruang untuk menaikkan penjualannya. Untuk Es Kopi Susu, coba tawarkan paket dengan Mie Goreng atau Ayam Goreng Boiler; untuk Es Jeruk, jadikan pilihan pendamping menu gorengan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "menu apa yang sebaiknya aku promosikan",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Ayam Goreng Boiler** dan **Mie Goreng** — keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu makanan, jadi layak didorong lebih gencar.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Promosikan Ayam Goreng Boiler dan Mie Goreng — keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu makanan, jadi layak didorong lebih gencar."
+  ]
+ },
+ {
+  "q": "menu apa yang sebaiknya aku promosikan",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Ayam Goreng Boiler** dan **Mie Goreng** — keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu makanan, jadi layak didorong lebih gencar.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Promosikan Ayam Goreng Boiler dan Mie Goreng — keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu makanan, jadi layak didorong lebih gencar."
+  ]
+ },
+ {
+  "q": "menu apa yang sebaiknya aku promosikan",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Es Kopi Susu** dan **Es Jeruk**: keduanya berperingkat di bawah Es Teh Manis dan Ayam Goreng Boiler, jadi masih ada ruang untuk menaikkan penjualannya. Untuk Es Kopi Susu, coba tawarkan paket hemat bersama Mie Goreng atau Ayam Goreng Boiler; untuk Es Jeruk, coba jadikan minuman pendamping paket makan siang.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "menu apa yang sebaiknya aku promosikan",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Mie Goreng** dan **Es Kopi Susu**: keduanya berada di peringkat bawah jumlah terjual dibanding menu lain, padahal nilai penjualannya relatif tinggi — artinya ada ruang menaikkan jumlah pembeli tanpa mengorbankan nilai transaksi.\n\n- Buat paket \"Mie Goreng + Es Kopi Susu\" dengan harga khusus, dan tampilkan keduanya sebagai menu rekomendasi di papan menu atau daftar menu utama.\n- Jalankan promo terbatas (misalnya potongan harga di jam tertentu) khusus untuk kedua menu itu, lalu catat perubahan jumlah terjualnya untuk melihat apakah promosi perlu dilanjutkan.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Promosikan Mie Goreng dan Es Kopi Susu: keduanya berada di peringkat bawah jumlah terjual dibanding menu lain, padahal nilai penjualannya relatif tinggi — artinya ada ruang menaikkan jumlah pembeli tanpa mengorbankan nilai transaksi."
+  ]
+ },
+ {
+  "q": "menu apa yang sebaiknya aku promosikan",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Es Kopi Susu** dan **Es Jeruk** — keduanya peringkat di bawah Es Teh Manis dan Ayam Goreng Boiler, jadi masih ada ruang untuk menaikkan penjualannya lewat promo.\n\nDua saran konkret:\n1. Buat paket hemat Es Kopi Susu + Mie Goreng (dua menu yang sama-sama berada di papan tengah) untuk mendorong pembelian berpasangan.\n2. Tawarkan Es Jeruk sebagai tambahan berharga khusus bagi pembeli Ayam Goreng Boiler, karena penjualannya paling kecil di antara menu yang tercatat.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "menu apa yang sebaiknya aku promosikan",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Es Kopi Susu** dan **Es Jeruk**: keduanya peringkat bawah dalam jumlah terjual, jadi punya ruang tumbuh paling besar. Buat paket bundling dengan Ayam Goreng Boiler atau Mie Goreng (menu yang penjualannya sudah tinggi) agar menu minuman tersebut ikut terangkat, lalu catat penjualannya tiap pekan untuk melihat apakah promosi berdampak.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Promosikan Es Kopi Susu dan Es Jeruk: keduanya peringkat bawah dalam jumlah terjual, jadi punya ruang tumbuh paling besar."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya dipromosikan minggu ini",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris minggu ini (data 14 Des 2026 - 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 135 terjual, Rp810.000\n2. Ayam Goreng Boiler - 106 terjual, Rp1.272.000\n3. Mie Goreng - 68 terjual, Rp1.020.000\n4. Es Kopi Susu - 39 terjual, Rp702.000\n5. Es Jeruk - 26 terjual, Rp208.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Es Kopi Susu** dan **Es Jeruk** — keduanya berada di peringkat bawah penjualan, jadi beri sorotan khusus (misalnya paket hemat dengan menu terlaris atau papan promosi di kasir) untuk mengangkat penjualannya.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Promosikan Es Kopi Susu dan Es Jeruk — keduanya berada di peringkat bawah penjualan, jadi beri sorotan khusus (misalnya paket hemat dengan menu terlaris atau papan promosi di kasir) untuk mengangkat penjualannya."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya dipromosikan minggu ini",
+  "tool": "tren_menu",
+  "facts": "Ini yang saya temukan, Kak.\nPerubahan minggu ini (data 14 Des 2026 - 17 Des 2026) dibanding 7 Des 2026 - 10 Des 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 124 -> 135 porsi\n- Es Kopi Susu: 30 -> 39 porsi\n- Es Jeruk: 20 -> 26 porsi\n- Ayam Goreng Boiler: 100 -> 106 porsi\n- Gepuk: 18 -> 21 porsi\nTurun:\n- Mie Goreng: 73 -> 68 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Promosikan Es Kopi Susu dan Es Jeruk: keduanya naik paling tajam, jadi dorong dengan paket minuman atau tampilkan menonjol di papan menu.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "menu mana yang sebaiknya dipromosikan minggu ini",
+  "tool": "tren_menu",
+  "facts": "Siap, Kak. Sudah saya cek.\nPerubahan minggu ini (data 14 Des 2026 - 17 Des 2026) dibanding 7 Des 2026 - 10 Des 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 124 -> 135 porsi\n- Es Kopi Susu: 30 -> 39 porsi\n- Es Jeruk: 20 -> 26 porsi\n- Ayam Goreng Boiler: 100 -> 106 porsi\n- Gepuk: 18 -> 21 porsi\nTurun:\n- Mie Goreng: 73 -> 68 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Promosikan **Es Kopi Susu** dan **Es Jeruk** — keduanya naik paling tajam secara persentase, jadi dorong dengan paket minuman atau promo jam tertentu untuk memanfaatkan momentum.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "menu mana yang sebaiknya dipromosikan minggu ini",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris minggu ini (data 14 Des 2026 - 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 135 terjual, Rp810.000\n2. Ayam Goreng Boiler - 106 terjual, Rp1.272.000\n3. Mie Goreng - 68 terjual, Rp1.020.000\n4. Es Kopi Susu - 39 terjual, Rp702.000\n5. Es Jeruk - 26 terjual, Rp208.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Es Kopi Susu** dan **Es Jeruk**: keduanya berada di peringkat bawah penjualan, jadi beri sorotan khusus (misalnya paket hemat dengan menu terlaris atau papan promosi di kasir) untuk mendorong penjualannya.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Promosikan Es Kopi Susu dan Es Jeruk: keduanya berada di peringkat bawah penjualan, jadi beri sorotan khusus (misalnya paket hemat dengan menu terlaris atau papan promosi di kasir) untuk mendorong penjualannya."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya dipromosikan minggu ini",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris minggu ini (data 14 Des 2026 - 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 135 terjual, Rp810.000\n2. Ayam Goreng Boiler - 106 terjual, Rp1.272.000\n3. Mie Goreng - 68 terjual, Rp1.020.000\n4. Es Kopi Susu - 39 terjual, Rp702.000\n5. Es Jeruk - 26 terjual, Rp208.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Es Kopi Susu** dan **Es Jeruk**: keduanya berada di peringkat bawah penjualan, jadi jadikan paket hemat bersama menu terlaris (Es Teh Manis atau Ayam Goreng Boiler) untuk menaikkan jumlah terjualnya.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Promosikan Es Kopi Susu dan Es Jeruk: keduanya berada di peringkat bawah penjualan, jadi jadikan paket hemat bersama menu terlaris (Es Teh Manis atau Ayam Goreng Boiler) untuk menaikkan jumlah terjualnya."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya dipromosikan minggu ini",
+  "tool": "tren_menu",
+  "facts": "Ini yang saya temukan, Kak.\nPerubahan minggu ini (data 14 Des 2026 - 17 Des 2026) dibanding 7 Des 2026 - 10 Des 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 124 -> 135 porsi\n- Es Kopi Susu: 30 -> 39 porsi\n- Es Jeruk: 20 -> 26 porsi\n- Ayam Goreng Boiler: 100 -> 106 porsi\n- Gepuk: 18 -> 21 porsi\nTurun:\n- Mie Goreng: 73 -> 68 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Promosikan Es Kopi Susu dan Es Jeruk: keduanya naik paling tajam, jadi dorong lebih jauh dengan paket minuman dingin atau tawaran tambah minuman saat makan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "menu mana yang sebaiknya dipromosikan minggu ini",
+  "tool": "tren_menu",
+  "facts": "Siap, Kak. Sudah saya cek.\nPerubahan minggu ini (data 14 Des 2026 - 17 Des 2026) dibanding 7 Des 2026 - 10 Des 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 124 -> 135 porsi\n- Es Kopi Susu: 30 -> 39 porsi\n- Es Jeruk: 20 -> 26 porsi\n- Ayam Goreng Boiler: 100 -> 106 porsi\n- Gepuk: 18 -> 21 porsi\nTurun:\n- Mie Goreng: 73 -> 68 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Promosikan Es Kopi Susu dan Es Jeruk: keduanya naik paling tajam dibanding menu lain, jadi dorong lebih jauh lewat paket minuman atau penawaran khusus di jam ramai.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "menu mana yang sebaiknya dipromosikan minggu ini",
+  "tool": "tren_menu",
+  "facts": "Siap, Kak. Sudah saya cek.\nPerubahan minggu ini (data 14 Des 2026 - 17 Des 2026) dibanding 7 Des 2026 - 10 Des 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 124 -> 135 porsi\n- Es Kopi Susu: 30 -> 39 porsi\n- Es Jeruk: 20 -> 26 porsi\n- Ayam Goreng Boiler: 100 -> 106 porsi\n- Gepuk: 18 -> 21 porsi\nTurun:\n- Mie Goreng: 73 -> 68 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Promosikan Es Kopi Susu dan Es Jeruk — keduanya naik paling tajam dibanding menu lain, jadi dorong lebih jauh dengan paket minuman dingin atau promo jam tertentu.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya aku dorong menu apa buat akhir pekan",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Dorong **Ayam Goreng Boiler** dan **Mie Goreng** sebagai paket akhir pekan: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi, jadi paling kuat untuk dijadikan tawaran utama.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Dorong Ayam Goreng Boiler dan Mie Goreng sebagai paket akhir pekan: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi, jadi paling kuat untuk dijadikan tawaran utama."
+  ]
+ },
+ {
+  "q": "sebaiknya aku dorong menu apa buat akhir pekan",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Dorong **Ayam Goreng Boiler** sebagai menu unggulan akhir pekan: tampilkan sebagai paket dengan Es Teh Manis, dan pasang penanda \"paling laku\" di daftar menu. Keduanya adalah menu terlaris, jadi promosi silang di antara keduanya memanfaatkan posisi yang sudah kuat.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Dorong Ayam Goreng Boiler sebagai menu unggulan akhir pekan: tampilkan sebagai paket dengan Es Teh Manis, dan pasang penanda \"paling laku\" di daftar menu.",
+   "Keduanya adalah menu terlaris, jadi promosi silang di antara keduanya memanfaatkan posisi yang sudah kuat."
+  ]
+ },
+ {
+  "q": "sebaiknya aku dorong menu apa buat akhir pekan",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Dorong **Ayam Goreng Boiler** sebagai paket akhir pekan bersama **Es Teh Manis** — keduanya peringkat teratas dan saling melengkapi sebagai menu makan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Dorong Ayam Goreng Boiler sebagai paket akhir pekan bersama Es Teh Manis — keduanya peringkat teratas dan saling melengkapi sebagai menu makan."
+  ]
+ },
+ {
+  "q": "sebaiknya aku dorong menu apa buat akhir pekan",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Dorong **Ayam Goreng Boiler** dan **Mie Goreng** sebagai paket akhir pekan: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di daftar, jadi paling layak dijadikan bintang promosi. Buat paket keduanya plus Es Teh Manis (peringkat satu) sebagai minuman pendamping, dan tampilkan di papan menu atau spanduk depan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Dorong Ayam Goreng Boiler dan Mie Goreng sebagai paket akhir pekan: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di daftar, jadi paling layak dijadikan bintang promosi."
+  ]
+ },
+ {
+  "q": "sebaiknya aku dorong menu apa buat akhir pekan",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Dorong **Ayam Goreng Boiler** sebagai menu unggulan akhir pekan: tampilkan paling menonjol di daftar menu dan minta staf menawarkannya saat pelanggan memesan. Es Teh Manis tetap jadi pelengkap yang paling sering ikut terjual, jadi paketkan keduanya sebagai satu tawaran.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya aku dorong menu apa buat akhir pekan",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Dorong **Ayam Goreng Boiler** sebagai menu unggulan akhir pekan: tampilkan sebagai paket dengan **Es Teh Manis** (dua menu teratas) di papan menu dan tawarkan sebagai rekomendasi saat pelanggan memesan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Dorong Ayam Goreng Boiler sebagai menu unggulan akhir pekan: tampilkan sebagai paket dengan Es Teh Manis (dua menu teratas) di papan menu dan tawarkan sebagai rekomendasi saat pelanggan memesan."
+  ]
+ },
+ {
+  "q": "sebaiknya aku dorong menu apa buat akhir pekan",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Dorong **Ayam Goreng Boiler** sebagai menu unggulan akhir pekan: tampilkan paling menonjol di daftar menu dan papan promosi, dan posisikan sebagai paket makan bersama. Es Teh Manis tetap jadi pelengkap karena penjualannya paling banyak.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya aku dorong menu apa buat akhir pekan",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Dorong **Ayam Goreng Boiler** sebagai menu unggulan akhir pekan: tampilkan sebagai paket dengan **Es Teh Manis** (dua menu terlaris), dan pasang penanda \"paling laku\" di daftar menu.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Dorong Ayam Goreng Boiler sebagai menu unggulan akhir pekan: tampilkan sebagai paket dengan Es Teh Manis (dua menu terlaris), dan pasang penanda \"paling laku\" di daftar menu."
+  ]
+ },
+ {
+  "q": "ada saran menu mana yang perlu digenjot penjualannya",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Fokuskan promosi pada Es Kopi Susu dan Es Jeruk, karena keduanya berada di peringkat bawah jumlah terjual dibanding menu lain.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Fokuskan promosi pada Es Kopi Susu dan Es Jeruk, karena keduanya berada di peringkat bawah jumlah terjual dibanding menu lain."
+  ]
+ },
+ {
+  "q": "ada saran menu mana yang perlu digenjot penjualannya",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Fokuskan promosi pada Es Kopi Susu dan Es Jeruk: keduanya berada di peringkat bawah jumlah terjual, jadi dorong dengan paket minuman atau penawaran khusus jam tertentu. Untuk Ayam Goreng Boiler, pertahankan sebagai menu unggulan karena nilainya tertinggi meski peringkatnya di bawah Es Teh Manis.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Fokuskan promosi pada Es Kopi Susu dan Es Jeruk: keduanya berada di peringkat bawah jumlah terjual, jadi dorong dengan paket minuman atau penawaran khusus jam tertentu."
+  ]
+ },
+ {
+  "q": "ada saran menu mana yang perlu digenjot penjualannya",
+  "tool": "tren_menu",
+  "facts": "Siap, Kak. Sudah saya cek.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Fokuskan promosi pada Gepuk dan Es Kopi Susu, karena keduanya turun paling tajam — misalnya tampilkan sebagai paket makan siang atau tawarkan sebagai menu unggulan di papan promosi.  \nDorong juga Mie Goreng dan Es Teh Manis sebagai paket hemat, karena keduanya naik paling tinggi, agar kenaikan itu terjaga.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "ada saran menu mana yang perlu digenjot penjualannya",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Fokus genjot **Es Kopi Susu** dan **Es Jeruk**: keduanya peringkat di bawah Es Teh Manis dan Ayam Goreng Boiler, jadi dorong dengan menempatkannya sebagai paket minuman pendamping saat pelanggan memesan Ayam Goreng Boiler atau Mie Goreng, serta tampilkan keduanya di posisi menonjol pada daftar menu.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "ada saran menu mana yang perlu digenjot penjualannya",
+  "tool": "tren_menu",
+  "facts": "Oke, ini hasilnya, Kak.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Fokuskan promosi pada Gepuk dan Es Kopi Susu, karena keduanya turun paling tajam; misalnya tampilkan keduanya sebagai paket atau tawaran khusus di papan menu.  \nDorong juga Mie Goreng dan Es Teh Manis sebagai menu unggulan yang sedang naik, misalnya dengan penempatan lebih menonjol di daftar menu.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "ada saran menu mana yang perlu digenjot penjualannya",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Fokuskan promosi pada Es Kopi Susu dan Es Jeruk: keduanya berada di peringkat bawah penjualan, jadi dorong dengan paket bundling bersama Ayam Goreng Boiler atau Mie Goreng, dan tampilkan keduanya lebih menonjol di daftar menu.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Fokuskan promosi pada Es Kopi Susu dan Es Jeruk: keduanya berada di peringkat bawah penjualan, jadi dorong dengan paket bundling bersama Ayam Goreng Boiler atau Mie Goreng, dan tampilkan keduanya lebih menonjol di daftar menu."
+  ]
+ },
+ {
+  "q": "ada saran menu mana yang perlu digenjot penjualannya",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Fokus genjot **Es Kopi Susu** dan **Es Jeruk**: keduanya peringkat bawah di daftar terlaris, jadi dorong dengan promosi bundling bersama menu yang sudah laku (misalnya paket minum + Ayam Goreng Boiler atau Mie Goreng) dan tampilkan keduanya lebih menonjol di daftar menu. Untuk memastikan penyebab posisinya rendah, cek catatan penjualan per jam dan per hari serta tanyakan langsung ke pelanggan.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Fokus genjot Es Kopi Susu dan Es Jeruk: keduanya peringkat bawah di daftar terlaris, jadi dorong dengan promosi bundling bersama menu yang sudah laku (misalnya paket minum + Ayam Goreng Boiler atau Mie Goreng) dan tampilkan keduanya lebih menonjol di daftar menu."
+  ]
+ },
+ {
+  "q": "ada saran menu mana yang perlu digenjot penjualannya",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Fokuskan promosi pada Es Kopi Susu dan Es Jeruk, karena keduanya berada di peringkat bawah jumlah terjual dibanding menu lain.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Fokuskan promosi pada Es Kopi Susu dan Es Jeruk, karena keduanya berada di peringkat bawah jumlah terjual dibanding menu lain."
+  ]
+ },
+ {
+  "q": "sebaiknya promosi menu apa supaya omzet naik",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut omzet):\n1. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n2. Mie Goreng - 475 terjual, Rp7.125.000\n3. Es Kopi Susu - 333 terjual, Rp5.994.000\n4. Es Teh Manis - 824 terjual, Rp4.944.000\n5. Gepuk - 152 terjual, Rp3.040.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Gepuk** dan **Es Kopi Susu** — keduanya berperingkat lebih rendah dari Ayam Goreng Boiler dan Mie Goreng, jadi masih ada ruang untuk menaikkan omzetnya. Untuk Gepuk, coba bundling dengan Es Teh Manis (terjual paling banyak) agar volumenya ikut naik; untuk Es Kopi Susu, buat promo jam tertentu.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya promosi menu apa supaya omzet naik",
+  "tool": "tren_menu",
+  "facts": "Siap, Kak. Sudah saya cek.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Promosikan **Mie Goreng** dan **Es Teh Manis** — keduanya menu yang penjualannya naik, jadi layak didorong lebih jauh, misalnya lewat paket hemat mie goreng + es teh manis atau promo jam tertentu.\n\nUntuk **Es Kopi Susu** dan **Gepuk** yang penjualannya turun, jangan dijadikan fokus promosi dulu; cek dulu penyebabnya (misalnya tanya pelanggan atau lihat catatan penjualan harian) sebelum memutuskan apakah perlu promo khusus atau tidak.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya promosi menu apa supaya omzet naik",
+  "tool": "tren_menu",
+  "facts": "Oke, ini hasilnya, Kak.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Promosikan Es Teh Manis dan Mie Goreng — keduanya menu yang penjualannya naik paling tajam, jadi paling siap didorong lewat paket atau promo bundling.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya promosi menu apa supaya omzet naik",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut omzet):\n1. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n2. Mie Goreng - 475 terjual, Rp7.125.000\n3. Es Kopi Susu - 333 terjual, Rp5.994.000\n4. Es Teh Manis - 824 terjual, Rp4.944.000\n5. Gepuk - 152 terjual, Rp3.040.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Gepuk** dan **Es Kopi Susu** — keduanya berperingkat lebih rendah dari Ayam Goreng Boiler dan Mie Goreng, jadi masih ada ruang untuk menaikkan omzetnya. Untuk Gepuk, coba bundling dengan Es Teh Manis (terjual paling banyak) agar menu bernilai lebih tinggi ikut terangkat; untuk Es Kopi Susu, buat paket dengan Mie Goreng. Setelah periode promosi, bandingkan omzet kelima menu untuk melihat menu mana yang peringkatnya bergerak.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya promosi menu apa supaya omzet naik",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut omzet):\n1. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n2. Mie Goreng - 475 terjual, Rp7.125.000\n3. Es Kopi Susu - 333 terjual, Rp5.994.000\n4. Es Teh Manis - 824 terjual, Rp4.944.000\n5. Gepuk - 152 terjual, Rp3.040.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Gepuk** dan **Es Kopi Susu** — keduanya berperingkat lebih rendah dari Ayam Goreng Boiler dan Mie Goreng, jadi masih ada ruang untuk menaikkan omzetnya. Untuk Gepuk, coba bundling dengan Es Teh Manis (terjual paling banyak) agar menu bernilai lebih tinggi ikut terangkat; untuk Es Kopi Susu, buat paket dengan Mie Goreng. Setelah promosi berjalan, bandingkan omzet dan jumlah terjual kedua menu itu dengan periode sebelumnya untuk melihat dampaknya.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya promosi menu apa supaya omzet naik",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut omzet):\n1. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n2. Mie Goreng - 475 terjual, Rp7.125.000\n3. Es Kopi Susu - 333 terjual, Rp5.994.000\n4. Es Teh Manis - 824 terjual, Rp4.944.000\n5. Gepuk - 152 terjual, Rp3.040.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan Ayam Goreng Boiler sebagai menu unggulan (omzet tertinggi) dan dorong pembelian berpasangan dengan Es Kopi Susu atau Es Teh Manis, karena keduanya termasuk menu terlaris berdasarkan omzet.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Promosikan Ayam Goreng Boiler sebagai menu unggulan (omzet tertinggi) dan dorong pembelian berpasangan dengan Es Kopi Susu atau Es Teh Manis, karena keduanya termasuk menu terlaris berdasarkan omzet."
+  ]
+ },
+ {
+  "q": "sebaiknya promosi menu apa supaya omzet naik",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut omzet):\n1. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n2. Mie Goreng - 475 terjual, Rp7.125.000\n3. Es Kopi Susu - 333 terjual, Rp5.994.000\n4. Es Teh Manis - 824 terjual, Rp4.944.000\n5. Gepuk - 152 terjual, Rp3.040.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Gepuk** dan **Es Kopi Susu** — keduanya beromzet tinggi dengan volume terjual paling sedikit di antara menu teratas, jadi masih ada ruang untuk menaikkan jumlah pembelinya. Untuk Gepuk, coba tawarkan sebagai paket makan siang; untuk Es Kopi Susu, buat promo jam tertentu.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Promosikan Gepuk dan Es Kopi Susu — keduanya beromzet tinggi dengan volume terjual paling sedikit di antara menu teratas, jadi masih ada ruang untuk menaikkan jumlah pembelinya."
+  ]
+ },
+ {
+  "q": "sebaiknya promosi menu apa supaya omzet naik",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut omzet):\n1. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n2. Mie Goreng - 475 terjual, Rp7.125.000\n3. Es Kopi Susu - 333 terjual, Rp5.994.000\n4. Es Teh Manis - 824 terjual, Rp4.944.000\n5. Gepuk - 152 terjual, Rp3.040.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Promosikan **Gepuk** dan **Es Kopi Susu** — keduanya beromzet tinggi dengan volume terjual paling sedikit di antara menu teratas, jadi masih ada ruang untuk menaikkan jumlah pembelinya. Untuk Gepuk, coba tawarkan sebagai paket bersama menu lain; untuk Es Kopi Susu, buat promo jam tertentu. Setelah itu, cek apakah kenaikan jumlah terjual benar-benar menaikkan omzet.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Promosikan Gepuk dan Es Kopi Susu — keduanya beromzet tinggi dengan volume terjual paling sedikit di antara menu teratas, jadi masih ada ruang untuk menaikkan jumlah pembelinya."
+  ]
+ },
+ {
+  "q": "sebaiknya menu apa yang aku genjot promonya",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Genjot promosi **Ayam Goreng Boiler** dan **Mie Goreng**: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu makanan, jadi paling layak didorong lebih jauh.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Genjot promosi Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu makanan, jadi paling layak didorong lebih jauh."
+  ]
+ },
+ {
+  "q": "sebaiknya menu apa yang aku genjot promonya",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Genjot promosi **Ayam Goreng Boiler** dan **Mie Goreng**: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, jadi kenaikan jumlah terjual di situ paling berdampak.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Genjot promosi Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, jadi kenaikan jumlah terjual di situ paling berdampak."
+  ]
+ },
+ {
+  "q": "sebaiknya menu apa yang aku genjot promonya",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Genjot promosi **Es Kopi Susu** dan **Es Jeruk**: keduanya peringkat bawah di daftar terjual, jadi masih ada ruang untuk menaikkan penjualannya. Untuk Es Kopi Susu, coba tawarkan paket dengan Ayam Goreng Boiler atau Mie Goreng; untuk Es Jeruk, coba jadikan minuman pendamping menu yang sama.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Genjot promosi Es Kopi Susu dan Es Jeruk: keduanya peringkat bawah di daftar terjual, jadi masih ada ruang untuk menaikkan penjualannya."
+  ]
+ },
+ {
+  "q": "sebaiknya menu apa yang aku genjot promonya",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Genjot promosi **Ayam Goreng Boiler** dan **Mie Goreng**: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, jadi promosi di situ paling berpeluang mengangkat omzet.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Genjot promosi Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, jadi promosi di situ paling berpeluang mengangkat omzet."
+  ]
+ },
+ {
+  "q": "sebaiknya menu apa yang aku genjot promonya",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Genjot promosi **Es Kopi Susu** dan **Es Jeruk**: keduanya peringkat bawah di daftar terjual, jadi masih ada ruang untuk menaikkan penjualannya. Untuk Es Kopi Susu, coba tawarkan paket dengan Ayam Goreng Boiler atau Mie Goreng; untuk Es Jeruk, buat promo pendamping menu utama.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Genjot promosi Es Kopi Susu dan Es Jeruk: keduanya peringkat bawah di daftar terjual, jadi masih ada ruang untuk menaikkan penjualannya."
+  ]
+ },
+ {
+  "q": "sebaiknya menu apa yang aku genjot promonya",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Genjot promo **Ayam Goreng Boiler** dan **Mie Goreng**: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, jadi promo di situ berpeluang paling besar menambah omzet.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Genjot promo Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, jadi promo di situ berpeluang paling besar menambah omzet."
+  ]
+ },
+ {
+  "q": "sebaiknya menu apa yang aku genjot promonya",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Genjot promosi **Es Kopi Susu** dan **Es Jeruk**: keduanya peringkat bawah di daftar terjual, jadi masih ada ruang untuk menaikkan penjualannya. Untuk Es Kopi Susu, coba tawarkan paket dengan Ayam Goreng Boiler atau Mie Goreng; untuk Es Jeruk, buat promo pendamping Es Teh Manis.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Genjot promosi Es Kopi Susu dan Es Jeruk: keduanya peringkat bawah di daftar terjual, jadi masih ada ruang untuk menaikkan penjualannya."
+  ]
+ },
+ {
+  "q": "sebaiknya menu apa yang aku genjot promonya",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Genjot promosi Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, jadi promosi di situ paling berpeluang mengangkat omzet.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Genjot promosi Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, jadi promosi di situ paling berpeluang mengangkat omzet."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya dikasih diskon",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Berdasarkan data penjualan, **Es Teh Manis** (terjual terbanyak) dan **Ayam Goreng Boiler** (nilai penjualan tertinggi) adalah kandidat terkuat untuk diskon—keduanya sudah terbukti laku, sehingga diskon berisiko rendah dan bisa menarik lebih banyak pembeli.\n\nSaran konkret:\n1. **Bundling Es Teh Manis + Ayam Goreng Boiler** dengan harga paket hemat—menggabungkan menu terlaris dan menu bernilai tertinggi untuk mendorong pembelian keduanya sekaligus.\n2. **Diskon terbatas waktu untuk Es Jeruk** (terjual paling sedikit di antara menu) untuk menguji apakah harga menjadi penghambat—pantau perubahan penjualannya setelah periode diskon.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Bundling Es Teh Manis + Ayam Goreng Boiler dengan harga paket hemat—menggabungkan menu terlaris dan menu bernilai tertinggi untuk mendorong pembelian keduanya sekaligus."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya dikasih diskon",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Berdasarkan data penjualan, **Es Teh Manis** (terjual terbanyak) dan **Ayam Goreng Boiler** (omzet tertinggi) adalah kandidat terkuat untuk diskon.\n\nSaran konkret:\n1. **Buat paket bundling Es Teh Manis + Ayam Goreng Boiler dengan harga khusus** — keduanya adalah menu nomor satu dan dua terlaris, sehingga diskon pada keduanya berpotensi menarik pembelian berulang tanpa mengorbankan menu lain.\n2. **Terapkan diskon terbatas (misal jam tertentu) khusus Es Teh Manis** — karena volume terjualnya paling tinggi, diskon pada menu ini paling mudah menarik kunjungan, dan pembatasan waktu menjaga agar tidak menggerus nilai transaksi sepanjang hari.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Buat paket bundling Es Teh Manis + Ayam Goreng Boiler dengan harga khusus — keduanya adalah menu nomor satu dan dua terlaris, sehingga diskon pada keduanya berpotensi menarik pembelian berulang tanpa mengorbankan menu lain."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya dikasih diskon",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Berdasarkan data penjualan, **Es Teh Manis** dan **Ayam Goreng Boiler** adalah dua menu terlaris, sehingga keduanya paling aman dijadikan target diskon karena sudah terbukti banyak dibeli.\n\nSaran konkret:\n1. **Beri diskon bundling Es Teh Manis + Ayam Goreng Boiler** — kombinasikan dua menu terlaris agar nilai transaksi per pembeli meningkat.\n2. **Beri diskon terbatas pada Mie Goreng** (peringkat ketiga) untuk mendorong menu ini naik mendekati dua menu teratas, sambil memantau apakah penjualannya benar-benar meningkat setelah diskon.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Berdasarkan data penjualan, Es Teh Manis dan Ayam Goreng Boiler adalah dua menu terlaris, sehingga keduanya paling aman dijadikan target diskon karena sudah terbukti banyak dibeli.",
+   "Beri diskon bundling Es Teh Manis + Ayam Goreng Boiler — kombinasikan dua menu terlaris agar nilai transaksi per pembeli meningkat.",
+   "Beri diskon terbatas pada Mie Goreng (peringkat ketiga) untuk mendorong menu ini naik mendekati dua menu teratas, sambil memantau apakah penjualannya benar-benar meningkat setelah diskon."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya dikasih diskon",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Berdasarkan data penjualan, **Es Teh Manis** (peringkat pertama) dan **Ayam Goreng Boiler** (peringkat kedua) adalah kandidat terkuat untuk diskon—keduanya paling laku sehingga diskon berpotensi menarik lebih banyak pembeli. Namun, data tidak memuat margin atau harga bahan, jadi pastikan dulu keduanya punya ruang margin sebelum memberi diskon.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Berdasarkan data penjualan, Es Teh Manis (peringkat pertama) dan Ayam Goreng Boiler (peringkat kedua) adalah kandidat terkuat untuk diskon—keduanya paling laku sehingga diskon berpotensi menarik lebih banyak pembeli."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya dikasih diskon",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Berdasarkan data penjualan, **Ayam Goreng Boiler** dan **Mie Goreng** adalah kandidat terbaik untuk diskon karena keduanya memiliki nilai penjualan tertinggi (kontribusi omzet terbesar) meski jumlah terjualnya di bawah Es Teh Manis. Diskon pada keduanya berpotensi mendorong volume tanpa menggerus menu dengan volume tertinggi.\n\nSaran konkret:\n1. **Buat paket diskon Ayam Goreng Boiler + Es Teh Manis** — kombinasikan menu bernilai tertinggi dengan menu terlaris untuk meningkatkan nilai transaksi per pelanggan.\n2. **Terapkan diskon terbatas waktu pada Mie Goreng di jam tertentu** — uji dampak terhadap volume penjualan sebelum memperluas ke menu lain.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Buat paket diskon Ayam Goreng Boiler + Es Teh Manis — kombinasikan menu bernilai tertinggi dengan menu terlaris untuk meningkatkan nilai transaksi per pelanggan."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya dikasih diskon",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Berdasarkan data penjualan, **Es Kopi Susu** (peringkat 4) dan **Es Jeruk** (peringkat 5) adalah kandidat paling masuk akal untuk diskon—keduanya berada di bawah menu lain dalam jumlah terjual, sehingga diskon bisa membantu mendorong penjualannya.\n\nSaran konkret:\n1. **Beri diskon pada Es Kopi Susu** (misalnya bundling dengan Mie Goreng atau Ayam Goreng Boiler) untuk menaikkan jumlah terjualnya yang masih di peringkat 4.\n2. **Beri diskon pada Es Jeruk** (peringkat 5, terjual paling sedikit) untuk menguji apakah harga menjadi penghambat, sambil memantau perubahan jumlah terjual setelahnya.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": []
+ },
+ {
+  "q": "menu mana yang sebaiknya dikasih diskon",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Beri diskon pada Es Kopi Susu dan Es Jeruk, karena keduanya berada di peringkat bawah jumlah terjual dibanding menu lain, sehingga diskon bisa membantu menarik pembeli untuk mencobanya.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Beri diskon pada Es Kopi Susu dan Es Jeruk, karena keduanya berada di peringkat bawah jumlah terjual dibanding menu lain, sehingga diskon bisa membantu menarik pembeli untuk mencobanya."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya dikasih diskon",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Berdasarkan data penjualan, **Ayam Goreng Boiler** dan **Mie Goreng** adalah kandidat terbaik untuk diskon karena keduanya memiliki nilai penjualan tertinggi (Rp8,8 juta dan Rp7,1 juta) meski jumlah terjualnya di bawah Es Teh Manis. Diskon pada dua menu ini berpotensi meningkatkan volume tanpa mengorbankan nilai transaksi secara signifikan.\n\nSaran konkret:\n1. **Buat paket bundling Ayam Goreng Boiler + Es Teh Manis dengan harga khusus** — kombinasi menu terlaris nomor satu dan dua ini bisa mendorong pembelian keduanya sekaligus.\n2. **Berikan diskon terbatas waktu pada Mie Goreng di jam-jam tertentu** — untuk menguji apakah diskon meningkatkan frekuensi pembelian menu bernilai tinggi ini.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Buat paket bundling Ayam Goreng Boiler + Es Teh Manis dengan harga khusus — kombinasi menu terlaris nomor satu dan dua ini bisa mendorong pembelian keduanya sekaligus."
+  ]
+ },
+ {
+  "q": "strategi promo apa buat menu yang penjualannya masih rendah",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Buat menu yang penjualannya masih rendah, coba dua langkah ini:\n\n1. **Bundling dengan menu terlaris.** Pasangkan Es Jeruk (peringkat terbawah) dengan Es Teh Manis atau Ayam Goreng Boiler dalam paket harga khusus, supaya menu rendah ikut terangkat lewat volume menu terlaris.\n\n2. **Buat promo waktu terbatas khusus menu rendah.** Misalnya diskon jam-jam tertentu atau \"beli menu terlaris, tambah menu rendah lebih murah\", lalu catat perubahan penjualannya tiap minggu untuk melihat apakah promo berpengaruh.\n\nKalau ingin tahu kenapa penjualannya rendah, data hanya menunjukkan angka penjualan, bukan penyebabnya — cek langsung lewat riset pelanggan atau pantau sisa porsi harian menu tersebut.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Bundling dengan menu terlaris.",
+   "Pasangkan Es Jeruk (peringkat terbawah) dengan Es Teh Manis atau Ayam Goreng Boiler dalam paket harga khusus, supaya menu rendah ikut terangkat lewat volume menu terlaris.",
+   "Misalnya diskon jam-jam tertentu atau \"beli menu terlaris, tambah menu rendah lebih murah\", lalu catat perubahan penjualannya tiap minggu untuk melihat apakah promo berpengaruh."
+  ]
+ },
+ {
+  "q": "strategi promo apa buat menu yang penjualannya masih rendah",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Buat menu yang penjualannya masih rendah, coba dua langkah ini:\n\n1. **Bundling dengan menu terlaris.** Pasangkan Es Jeruk (peringkat terbawah) dengan Es Teh Manis atau Ayam Goreng Boiler dalam paket harga khusus, supaya menu rendah ikut terangkat lewat volume menu juara.\n\n2. **Buat promo waktu terbatas khusus menu rendah.** Misalnya diskon atau bonus di jam-jam tertentu untuk Es Jeruk dan Es Kopi Susu, lalu catat penjualannya tiap hari untuk melihat apakah promo benar-benar menaikkan angka—sebab data hanya menunjukkan posisi penjualan, bukan penyebabnya.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Bundling dengan menu terlaris.",
+   "Pasangkan Es Jeruk (peringkat terbawah) dengan Es Teh Manis atau Ayam Goreng Boiler dalam paket harga khusus, supaya menu rendah ikut terangkat lewat volume menu juara."
+  ]
+ },
+ {
+  "q": "strategi promo apa buat menu yang penjualannya masih rendah",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Fokuskan promo pada Es Jeruk, menu dengan penjualan terendah: buat paket bundling Es Jeruk dengan Ayam Goreng Boiler atau Mie Goreng (dua menu dengan penjualan tertinggi) agar menu ini ikut terangkat. Selain itu, tawarkan Es Jeruk sebagai pilihan minuman dalam paket makan siang bersama menu lain, lalu pantau perubahan jumlah terjualnya setelah promo berjalan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "strategi promo apa buat menu yang penjualannya masih rendah",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Fokuskan promo pada Es Jeruk, menu dengan penjualan terendah: buat paket bundling Es Jeruk dengan Ayam Goreng Boiler atau Mie Goreng (dua menu dengan penjualan tertinggi) agar menu ini ikut terangkat, dan tawarkan Es Jeruk sebagai pilihan minuman dalam promo makan siang. Setelah promo berjalan, bandingkan jumlah terjual Es Jeruk sebelum dan sesudahnya untuk menilai apakah promo perlu dilanjutkan atau diganti.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "strategi promo apa buat menu yang penjualannya masih rendah",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Buat menu yang penjualannya masih rendah, coba dua langkah ini:\n\n1. **Bundling dengan menu terlaris.** Pasangkan Es Jeruk (peringkat terbawah) dengan Es Teh Manis atau Ayam Goreng Boiler dalam paket harga khusus, supaya menu rendah ikut terangkat lewat volume menu terlaris.\n\n2. **Beri porsi cicip gratis di jam ramai.** Tawarkan sampel kecil Es Jeruk atau Es Kopi Susu saat pembeli memesan menu terlaris, lalu catat berapa yang lanjut memesan setelah mencoba — ini cara mengecek apakah masalahnya di rasa atau di promosi.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Bundling dengan menu terlaris.",
+   "Pasangkan Es Jeruk (peringkat terbawah) dengan Es Teh Manis atau Ayam Goreng Boiler dalam paket harga khusus, supaya menu rendah ikut terangkat lewat volume menu terlaris.",
+   "Tawarkan sampel kecil Es Jeruk atau Es Kopi Susu saat pembeli memesan menu terlaris, lalu catat berapa yang lanjut memesan setelah mencoba — ini cara mengecek apakah masalahnya di rasa atau di promosi."
+  ]
+ },
+ {
+  "q": "strategi promo apa buat menu yang penjualannya masih rendah",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nSaran otomatis tidak lolos pemeriksaan data, jadi ini datanya saja:\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Buat menu yang penjualannya masih rendah, coba dua langkah ini:\n\n1. **Bundling dengan menu terlaris.** Pasangkan Es Jeruk (peringkat terbawah) dengan Es Teh Manis atau Ayam Goreng Boiler dalam paket harga khusus, supaya menu rendah ikut terbawa volume penjualan menu teratas.\n\n2. **Buat promo waktu terbatas khusus Es Jeruk dan Es Kopi Susu** (misalnya potongan harga di jam-jam tertentu), lalu catat penjualan harian keduanya sebelum dan sesudah promo untuk melihat apakah naik.",
+  "kept": false,
+  "dropped": true,
+  "rank_sents": [
+   "Bundling dengan menu terlaris.",
+   "Pasangkan Es Jeruk (peringkat terbawah) dengan Es Teh Manis atau Ayam Goreng Boiler dalam paket harga khusus, supaya menu rendah ikut terbawa volume penjualan menu teratas."
+  ]
+ },
+ {
+  "q": "strategi promo apa buat menu yang penjualannya masih rendah",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Fokuskan promo pada Es Jeruk, menu dengan penjualan terendah: buat paket bundling Es Jeruk dengan Ayam Goreng Boiler atau Mie Goreng (dua menu dengan penjualan tertinggi) agar menu ini ikut terangkat. Selain itu, tawarkan Es Jeruk sebagai pilihan minuman dalam paket makan siang bersama menu lain, lalu pantau perubahan jumlah terjualnya setelah promo berjalan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "strategi promo apa buat menu yang penjualannya masih rendah",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Fokuskan promo pada Es Jeruk dan Es Kopi Susu, dua menu dengan penjualan terendah: buat paket bundling dengan menu terlaris (misalnya Es Jeruk sebagai tambahan murah saat pesan Ayam Goreng Boiler atau Mie Goreng), dan tawarkan promo jam tertentu khusus minuman tersebut. Setelah promo berjalan, catat perubahan penjualan tiap menu untuk menilai apakah promo perlu dilanjutkan atau diganti.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Fokuskan promo pada Es Jeruk dan Es Kopi Susu, dua menu dengan penjualan terendah: buat paket bundling dengan menu terlaris (misalnya Es Jeruk sebagai tambahan murah saat pesan Ayam Goreng Boiler atau Mie Goreng), dan tawarkan promo jam tertentu khusus minuman tersebut."
+  ]
+ },
+ {
+  "q": "sebaiknya aku bikin paket dari menu apa",
+  "tool": "pasangan_menu",
+  "facts": "Tidak ditemukan pasangan menu pada 30 hari terakhir (data s.d. 17 Des 2026).",
+  "raw": "Karena tidak ada pasangan menu yang tercatat dalam periode itu, jangan bentuk paket berdasarkan tebakan kombinasi. Dua langkah singkat:\n\n1. Catat pasangan menu yang benar-benar dipesan bersamaan selama beberapa minggu ke depan, lalu bentuk paket hanya dari pasangan yang paling sering muncul.\n2. Sementara itu, tawarkan paket dari menu yang penjualannya paling tinggi menurut catatanmu, dan bandingkan hasilnya dengan penjualan menu itu saat dijual terpisah.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya aku bikin paket dari menu apa",
+  "tool": "pasangan_menu",
+  "facts": "Tidak ditemukan pasangan menu pada 30 hari terakhir (data s.d. 17 Des 2026).",
+  "raw": "Karena belum ada pasangan menu yang terbukti sering dibeli bersamaan, jangan tetapkan paket berdasarkan tebakan. Mulai dengan mencatat kombinasi menu yang benar-benar dipesan dalam satu transaksi selama beberapa pekan ke depan, lalu bentuk paket dari pasangan yang paling sering muncul.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya aku bikin paket dari menu apa",
+  "tool": "pasangan_menu",
+  "facts": "Tidak ditemukan pasangan menu pada 30 hari terakhir (data s.d. 17 Des 2026).",
+  "raw": "Karena tidak ada pasangan menu yang terbukti sering dibeli bersama, jangan memakai dasar itu untuk menyusun paket. Dua saran:\n\n1. Uji paket secara terbatas dengan menggabungkan menu yang penjualannya paling tinggi dengan menu pendamping yang paling jarang terjual, lalu catat penjualan paket itu selama beberapa minggu untuk melihat apakah ada pasangan yang benar-benar laku.\n2. Sebelum mengunci isi paket, kumpulkan data pasangan menu secara langsung—misalnya dengan mencatat pesanan pelanggan selama periode tertentu—agar komposisi paket berdasar kebiasaan beli nyata, bukan perkiraan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya aku bikin paket dari menu apa",
+  "tool": "pasangan_menu",
+  "facts": "Tidak ditemukan pasangan menu pada 30 hari terakhir (data s.d. 17 Des 2026).",
+  "raw": "Karena tidak ada pasangan menu yang tercatat dalam periode itu, belum ada dasar untuk memilih kombinasi paket. Dua langkah singkat:\n\n1. Catat pasangan menu yang paling sering dipesan bersamaan selama beberapa minggu ke depan, lalu jadikan pasangan dengan kemunculan terbanyak sebagai kandidat paket pertama.\n2. Sebelum menetapkan paket, tanyakan langsung ke pelanggan menu mana yang mereka ingin dibeli bersama, sebagai pembanding catatan pesanan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya aku bikin paket dari menu apa",
+  "tool": "pasangan_menu",
+  "facts": "Tidak ditemukan pasangan menu pada 30 hari terakhir (data s.d. 17 Des 2026).",
+  "raw": "Karena belum ada pasangan menu yang terbukti sering dibeli bersama, jangan langsung mengunci satu paket. Mulai dengan menawarkan beberapa kombinasi menu yang berbeda dalam periode pendek, lalu catat pasangan mana yang paling sering dipesan bersama sebelum menjadikannya paket tetap.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya aku bikin paket dari menu apa",
+  "tool": "pasangan_menu",
+  "facts": "Tidak ditemukan pasangan menu pada 30 hari terakhir (data s.d. 17 Des 2026).",
+  "raw": "Karena belum ada pasangan menu yang terbukti sering dipesan bersama, mulai dari paket berisi menu yang paling sering terjual — bukan dari dugaan kombinasi. Setelah paket berjalan, catat menu apa yang benar-benar dipesan bersamaan agar paket berikutnya berdasar pola nyata.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya aku bikin paket dari menu apa",
+  "tool": "pasangan_menu",
+  "facts": "Tidak ditemukan pasangan menu pada 30 hari terakhir (data s.d. 17 Des 2026).",
+  "raw": "Karena tidak ada pasangan menu yang terbukti sering dibeli bersama, jangan mengandalkan tebakan kombinasi. Dua langkah konkret:\n\n1. Catat pasangan menu yang benar-benar muncul di struk selama beberapa minggu ke depan, lalu jadikan pasangan yang paling sering muncul sebagai paket.\n2. Sambil menunggu, tawarkan paket dari menu yang paling sering terjual di jam sibuk, dan catat apakah paket itu ikut terjual — bukan dari menu yang belum terbukti.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "sebaiknya aku bikin paket dari menu apa",
+  "tool": "pasangan_menu",
+  "facts": "Tidak ditemukan pasangan menu pada 30 hari terakhir (data s.d. 17 Des 2026).",
+  "raw": "Karena belum ada pasangan menu yang terbukti sering dipesan bersama, jangan langsung mengunci satu paket. Mulai dengan mencatat kombinasi menu yang benar-benar dipesan dalam satu struk selama beberapa pekan ke depan, lalu jadikan kombinasi paling sering sebagai paket pertama.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "saran menu mana yang perlu ditingkatkan penjualannya",
+  "tool": "tren_menu",
+  "facts": "Ini yang saya temukan, Kak.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Fokuskan promosi pada Gepuk dan Es Kopi Susu, karena keduanya turun paling tajam: tampilkan sebagai paket hemat atau rekomendasi kasir, dan cek langsung ke pelanggan apakah penurunannya karena selera, porsi, atau hal lain sebelum mengubah resep.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "saran menu mana yang perlu ditingkatkan penjualannya",
+  "tool": "tren_menu",
+  "facts": "Oke, ini hasilnya, Kak.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Fokuskan promosi pada Gepuk dan Es Kopi Susu, dua menu yang penjualannya turun paling tajam: tawarkan sebagai paket makan siang atau bundling dengan menu yang naik seperti Mie Goreng, dan tampilkan keduanya lebih menonjol di papan menu. Untuk memastikan penyebab turunnya, cek catatan penjualan harian dan tanyakan langsung ke pelanggan tetap apakah ada perubahan rasa, porsi, atau ketersediaan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "saran menu mana yang perlu ditingkatkan penjualannya",
+  "tool": "tren_menu",
+  "facts": "Oke, ini hasilnya, Kak.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Fokuskan promosi pada Gepuk dan Es Kopi Susu, dua menu yang penjualannya turun paling tajam: tampilkan keduanya lebih menonjol di daftar menu dan tawarkan sebagai paket dengan Mie Goreng atau Es Teh Manis yang sedang naik. Untuk Gepuk, cek langsung ke pelanggan tetap apakah porsinya, penyajian, atau ketersediaannya berubah, karena data hanya menunjukkan penurunannya.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "saran menu mana yang perlu ditingkatkan penjualannya",
+  "tool": "tren_menu",
+  "facts": "Oke, ini hasilnya, Kak.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Fokuskan promosi pada Gepuk dan Es Kopi Susu, dua menu yang penjualannya turun paling tajam: tawarkan sebagai paket makan siang atau bundling dengan menu yang sedang naik seperti Mie Goreng, dan tampilkan keduanya lebih menonjol di papan menu atau daftar menu utama. Untuk mengecek penyebab penurunannya, bandingkan catatan penjualan harian dan jam ramai sebelum dan sesudah periode tersebut.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "saran menu mana yang perlu ditingkatkan penjualannya",
+  "tool": "tren_menu",
+  "facts": "Oke, ini hasilnya, Kak.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Fokuskan promosi pada Gepuk dan Es Kopi Susu karena keduanya turun paling tajam: tawarkan sebagai paket makan siang atau bundling dengan Mie Goreng yang sedang naik, dan tampilkan keduanya lebih menonjol di daftar menu. Untuk Ayam Goreng Boiler yang juga turun meski tetap terlaris, cek langsung ke pelanggan alasan penurunannya sebelum mengambil tindakan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Untuk Ayam Goreng Boiler yang juga turun meski tetap terlaris, cek langsung ke pelanggan alasan penurunannya sebelum mengambil tindakan."
+  ]
+ },
+ {
+  "q": "saran menu mana yang perlu ditingkatkan penjualannya",
+  "tool": "tren_menu",
+  "facts": "Ini yang saya temukan, Kak.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Fokuskan promosi pada Gepuk dan Es Kopi Susu, dua menu yang penjualannya turun paling tajam: tampilkan keduanya lebih menonjol di daftar menu dan tawarkan sebagai paket dengan Mie Goreng atau Es Teh Manis yang sedang naik, lalu cek langsung ke pelanggan alasan penurunannya.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "saran menu mana yang perlu ditingkatkan penjualannya",
+  "tool": "tren_menu",
+  "facts": "Ini yang saya temukan, Kak.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Fokuskan promosi pada Gepuk dan Es Kopi Susu, karena keduanya turun paling tajam: tawarkan paket makan siang Gepuk dengan Es Teh Manis, dan pasangkan Es Kopi Susu dengan Mie Goreng yang sedang naik.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "saran menu mana yang perlu ditingkatkan penjualannya",
+  "tool": "tren_menu",
+  "facts": "Oke, ini hasilnya, Kak.\nPerubahan 30 hari terakhir (data s.d. 17 Des 2026) dibanding 19 Okt 2026 - 17 Nov 2026 (tanpa order katering):\nNaik:\n- Es Teh Manis: 632 -> 824 porsi\n- Mie Goreng: 302 -> 475 porsi\n- Es Jeruk: 150 -> 165 porsi\nTurun:\n- Es Kopi Susu: 472 -> 333 porsi\n- Gepuk: 244 -> 152 porsi\n- Ayam Goreng Boiler: 763 -> 735 porsi\n- Kentang Goreng: 41 -> 24 porsi\nMau saya carikan pasangan menu yang bisa dijadikan paket?",
+  "raw": "Fokuskan promosi pada Gepuk dan Es Kopi Susu, dua menu yang penjualannya turun paling tajam: tampilkan keduanya sebagai paket atau rekomendasi utama di papan menu dan tawarkan ke pelanggan saat memesan. Untuk Gepuk, cek dulu apakah penurunannya terjadi di jam atau hari tertentu dengan membandingkan catatan penjualan harian sebelum dan sesudah periode tersebut.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "menu mana yang sebaiknya aku iklankan",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Iklankan **Ayam Goreng Boiler** dan **Mie Goreng**: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Iklankan Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya aku iklankan",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Iklankan **Ayam Goreng Boiler** sebagai menu utama: peringkatnya di bawah Es Teh Manis, tetapi nilai penjualannya paling tinggi di antara semua menu. Pasangkan dengan **Es Kopi Susu** sebagai pendamping, karena peringkatnya di bawah Mie Goreng namun nilainya lebih tinggi daripada Es Jeruk.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ },
+ {
+  "q": "menu mana yang sebaiknya aku iklankan",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Iklankan **Ayam Goreng Boiler** dan **Mie Goreng**: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Iklankan Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya aku iklankan",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Iklankan **Ayam Goreng Boiler** dan **Mie Goreng**: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan. Es Teh Manis memang paling banyak terjual, tetapi nilainya paling kecil, jadi kurang cocok jadi fokus iklan berbayar.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Iklankan Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya aku iklankan",
+  "tool": "menu_terlaris",
+  "facts": "Ini yang saya temukan, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Iklankan **Ayam Goreng Boiler** dan **Mie Goreng**: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Iklankan Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya aku iklankan",
+  "tool": "menu_terlaris",
+  "facts": "Oke, ini hasilnya, Kak.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Iklankan **Ayam Goreng Boiler** dan **Mie Goreng**: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Iklankan Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya aku iklankan",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Iklankan **Ayam Goreng Boiler** dan **Mie Goreng**: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": [
+   "Iklankan Ayam Goreng Boiler dan Mie Goreng: keduanya peringkat dua dan tiga terlaris dengan nilai penjualan tertinggi di antara menu yang ada, sehingga paling layak didorong lewat iklan."
+  ]
+ },
+ {
+  "q": "menu mana yang sebaiknya aku iklankan",
+  "tool": "menu_terlaris",
+  "facts": "Siap, Kak. Sudah saya cek.\nMenu terlaris 30 hari terakhir (data s.d. 17 Des 2026) (urut jumlah terjual):\n1. Es Teh Manis - 824 terjual, Rp4.944.000\n2. Ayam Goreng Boiler - 735 terjual, Rp8.820.000\n3. Mie Goreng - 475 terjual, Rp7.125.000\n4. Es Kopi Susu - 333 terjual, Rp5.994.000\n5. Es Jeruk - 165 terjual, Rp1.320.000\nMau saya cek juga menu yang penjualannya naik atau turun?",
+  "raw": "Iklankan **Ayam Goreng Boiler** dan **Mie Goreng**: keduanya peringkat dua dan tiga berdasarkan jumlah terjual, tetapi nilai penjualannya lebih tinggi daripada Es Teh Manis yang ada di peringkat pertama.",
+  "kept": true,
+  "dropped": false,
+  "rank_sents": []
+ }
+]
