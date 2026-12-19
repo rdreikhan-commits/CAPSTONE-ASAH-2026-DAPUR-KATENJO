@@ -1387,7 +1387,11 @@ export function MobileCustomerApp({
               </div>
               <button
                 type="button"
-                onClick={() => setSuccessOrder(null)}
+                onClick={() => {
+                  setSuccessOrder(null);
+                  setActiveTab('orders');
+                  window.scrollTo({ top: 0 });
+                }}
                 className="w-full py-3 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs sm:text-sm transition"
               >
                 Lihat Status Pesanan
