@@ -61,6 +61,34 @@ interface NavItem {
   subtitle: string;
 }
 
+const MODULE_PATHS: Record<AdminModuleKey, string> = {
+  dasbor: '/admin/dasbor',
+  produk_inventori: '/admin/produk',
+  marketing: '/admin/marketing',
+  pelanggan_supplier: '/admin/pelanggan-supplier',
+  transaksi: '/admin/pos',
+  laporan: '/admin/laporan',
+  penjualan_online: '/admin/penjualan-online',
+  pegawai: '/admin/pegawai',
+  kemitraan: '/admin/kemitraan',
+  pengaturan: '/admin/pengaturan',
+};
+
+function resolveTabFromPath(pathname: string): AdminModuleKey | null {
+  const p = pathname.toLowerCase().replace(/\/+$/, '');
+  if (p === '/pos' || p === '/admin/pos' || p === '/admin/transaksi') return 'transaksi';
+  if (p === '/admin/dasbor') return 'dasbor';
+  if (p === '/admin/produk') return 'produk_inventori';
+  if (p === '/admin/marketing') return 'marketing';
+  if (p === '/admin/pelanggan-supplier') return 'pelanggan_supplier';
+  if (p === '/admin/laporan') return 'laporan';
+  if (p === '/admin/penjualan-online') return 'penjualan_online';
+  if (p === '/admin/pegawai') return 'pegawai';
+  if (p === '/admin/kemitraan') return 'kemitraan';
+  if (p === '/admin/pengaturan') return 'pengaturan';
+  return null;
+}
+
 const ADMIN_MODULES: NavItem[] = [
   {
     key: 'dasbor',
@@ -223,9 +251,14 @@ export function App() {
     const onPop = () => {
       const path = window.location.pathname.toLowerCase();
       const qView = new URLSearchParams(window.location.search).get('view');
+      const matchedTab = resolveTabFromPath(path);
       if (path.startsWith('/login')) setForcedSurface('login');
-      else if (path.startsWith('/admin') || qView === 'admin') setForcedSurface('admin');
-      else setForcedSurface('order');
+      else if (path.startsWith('/admin') || path === '/pos' || qView === 'admin') {
+        setForcedSurface('admin');
+        if (matchedTab) setActiveTab(matchedTab);
+      } else {
+        setForcedSurface('order');
+      }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -244,8 +277,16 @@ export function App() {
     () => loadStaffSession()?.employeeId || 'emp_1'
   );
   const [activeTab, setActiveTab] = useState<AdminModuleKey>(
-    () => loadStaffSession()?.activeTab || 'dasbor'
+    () => resolveTabFromPath(typeof window !== 'undefined' ? window.location.pathname : '') || loadStaffSession()?.activeTab || 'dasbor'
   );
+
+  const navigateAdminTab = (nextTab: AdminModuleKey) => {
+    setActiveTab(nextTab);
+    const targetPath = MODULE_PATHS[nextTab] || '/admin';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+  };
   const [produkSubTab, setProdukSubTab] = useState<
     'stok_kafe' | 'stok_resto' | 'katalog' | 'resep' | 'mutasi'
   >('stok_kafe');
@@ -646,13 +687,13 @@ export function App() {
                     onClick={() => {
                       if (subMenus.length > 0) {
                         if (activeTab !== mod.key) {
-                          setActiveTab(mod.key);
+                          navigateAdminTab(mod.key);
                           setExpandedMenu(mod.key);
                         } else {
                           setExpandedMenu((prev) => (prev === mod.key ? null : mod.key));
                         }
                       } else {
-                        setActiveTab(mod.key);
+                        navigateAdminTab(mod.key);
                         setExpandedMenu(null);
                       }
                     }}
@@ -694,7 +735,10 @@ export function App() {
                           <button
                             key={sub.id}
                             type="button"
-                            onClick={sub.onSelect}
+                            onClick={() => {
+                              sub.onSelect();
+                              navigateAdminTab(mod.key);
+                            }}
                             className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[11px] transition ${
                               sub.active
                                 ? 'bg-white/20 text-white font-semibold'
@@ -778,13 +822,13 @@ export function App() {
                         onClick={() => {
                           if (subMenus.length > 0) {
                             if (activeTab !== mod.key) {
-                              setActiveTab(mod.key);
+                              navigateAdminTab(mod.key);
                               setExpandedMenu(mod.key);
                             } else {
                               setExpandedMenu((prev) => (prev === mod.key ? null : mod.key));
                             }
                           } else {
-                            setActiveTab(mod.key);
+                            navigateAdminTab(mod.key);
                             setExpandedMenu(null);
                             setMobileDrawerOpen(false);
                           }
@@ -915,7 +959,7 @@ export function App() {
             <ModuleDasbor
               state={state}
               role={activeRole}
-              onNavigate={setActiveTab}
+              onNavigate={navigateAdminTab}
               onUpdateOrderStatus={(id, st) =>
                 store.updateOrderStatus(id, st, activeActorName, activeRole)
               }
@@ -933,6 +977,9 @@ export function App() {
               onAddMenu={(d) => store.addMenu(d, activeActorName, activeRole)}
               onUpdatePrice={(id, p) =>
                 store.updateMenuPrice(id, p, activeActorName, activeRole)
+              }
+              onUpdateMenuRecipe={(id, recipe) =>
+                store.updateMenuRecipe(id, recipe, activeActorName, activeRole)
               }
               onUpdateMenuImage={(id, img) =>
                 store.updateMenuImage(id, img, activeActorName, activeRole)

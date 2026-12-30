@@ -1431,6 +1431,41 @@ export function useKatendjoStore() {
     [commit, showToast]
   );
 
+  const updateMenuRecipe = useCallback(
+    (
+      menuId: string,
+      recipe: Array<{ ingId: string; gram: number }>,
+      actorName: string,
+      actorRole: UserRole
+    ) => {
+      const cleaned = recipe.filter((r) => r.ingId && r.gram > 0);
+      let updatedName = menuId;
+      commit((prev) => ({
+        ...prev,
+        menus: prev.menus.map((m) => {
+          if (m.id === menuId) {
+            updatedName = m.name;
+            return { ...m, recipe: cleaned };
+          }
+          return m;
+        }),
+        activityLogs: [
+          {
+            id: `act_${Date.now()}`,
+            time: 'Hari ini, Baru saja',
+            actor: actorName,
+            role: actorRole,
+            module: 'Produk & Inventori',
+            action: `Memperbarui komposisi resep "${updatedName}" (${cleaned.length} bahan baku).`,
+          },
+          ...prev.activityLogs,
+        ],
+      }));
+      showToast(`Resep "${updatedName}" diperbarui. Penjualan otomatis memotong ${cleaned.length} bahan.`);
+    },
+    [commit, showToast]
+  );
+
   const updateMenuImage = useCallback(
     (menuId: string, imageUrl: string, actorName: string, actorRole: UserRole) => {
       let updatedName = menuId;
@@ -2377,6 +2412,7 @@ export function useKatendjoStore() {
     cookToEtalase,
     wasteEtalase,
     updateMenuPrice,
+    updateMenuRecipe,
     updateMenuImage,
     restockIngredient,
     recordOpnameWaste,

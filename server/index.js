@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import fs from 'node:fs/promises';
+import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -795,6 +797,144 @@ v1.post('/reset', requireOwner, async (_req, res, next) => {
 });
 
 app.use('/api/v1', v1);
+
+function getLocalIpv4Subnets() {
+  const ifaces = os.networkInterfaces();
+  const subnets = new Set();
+  for (const list of Object.values(ifaces)) {
+    for (const info of list || []) {
+      if (info.family === 'IPv4' && !info.internal && info.address) {
+        const parts = info.address.split('.');
+        if (parts.length === 4) subnets.add(`${parts[0]}.${parts[1]}.${parts[2]}`);
+      }
+    }
+  }
+  return Array.from(subnets);
+}
+
+function probeTcpPort(host, port = 9100, timeoutMs = 350) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const socket = new net.Socket();
+    let settled = false;
+    const done = (ok) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve(ok ? { ip: host, port, latencyMs: Date.now() - started } : null);
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once('connect', () => done(true));
+    socket.once('timeout', () => done(false));
+    socket.once('error', () => done(false));
+    socket.connect(port, host);
+  });
+}
+
+app.post('/api/v1/printers/scan-wifi', requireStaff, async (req, res) => {
+  try {
+    const customPrefix = typeof req.body?.subnet === 'string' ? req.body.subnet.trim() : '';
+    const prefixes = customPrefix
+      ? [customPrefix.replace(/\.+$/, '')]
+      : getLocalIpv4Subnets();
+    if (prefixes.length === 0) prefixes.push('192.168.110');
+    const prefix = prefixes[0];
+    const found = [];
+    const batchSize = 32;
+    for (let start = 1; start <= 254; start += batchSize) {
+      const batch = [];
+      for (let i = start; i < start + batchSize && i <= 254; i += 1) {
+        batch.push(probeTcpPort(`${prefix}.${i}`, 9100, 320));
+      }
+      const results = await Promise.all(batch);
+      for (const r of results) {
+        if (r) found.push(r);
+      }
+    }
+    res.json({ ok: true, subnet: prefix, printers: found });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err?.message || 'Gagal memindai jaringan Wi-Fi.' });
+  }
+});
+
+app.post('/api/v1/printers/print-escpos', requireStaff, async (req, res) => {
+  const rawAddress = String(req.body?.address || '').replace(/^TCP:/i, '').trim();
+  const [host, portStr] = rawAddress.split(':');
+  const port = Number(portStr) || 9100;
+  const text = String(req.body?.text || 'DAPOER KATENDJO\nTest Cetak Printer\n\n\n');
+  const openDrawer = Boolean(req.body?.openDrawer);
+  if (!host) {
+    return res.status(400).json({ ok: false, error: 'Alamat IP printer tidak valid.' });
+  }
+  try {
+    await new Promise((resolve, reject) => {
+      const socket = new net.Socket();
+      socket.setTimeout(2500);
+      socket.once('timeout', () => {
+        socket.destroy();
+        reject(new Error(`Koneksi ke ${host}:${port} timeout.`));
+      });
+      socket.once('error', (err) => {
+        socket.destroy();
+        reject(err);
+      });
+      socket.connect(port, host, () => {
+        // ESC @ (init) + text + GS V 66 0 (partial cut) + optional ESC p (kick cash drawer)
+        const init = Buffer.from([0x1b, 0x40]);
+        const body = Buffer.from(text + '\n\n\n', 'utf8');
+        const cut = Buffer.from([0x1d, 0x56, 0x42, 0x00]);
+        const drawerKick = openDrawer ? Buffer.from([0x1b, 0x70, 0x00, 0x19, 0xfa]) : Buffer.alloc(0);
+        socket.write(Buffer.concat([init, body, cut, drawerKick]), () => {
+          socket.end();
+          resolve();
+        });
+      });
+    });
+    res.json({ ok: true, message: `Berhasil mencetak ke ${host}:${port}` });
+  } catch (err) {
+    res.status(502).json({
+      ok: false,
+      error: `Printer ${host}:${port} tidak merespons (${err?.message || 'offline'}).`,
+    });
+  }
+});
+
+app.post('/api/v1/printers/open-drawer', requireStaff, async (req, res) => {
+  const rawAddress = String(req.body?.address || '').replace(/^TCP:/i, '').trim();
+  const [host, portStr] = rawAddress.split(':');
+  const port = Number(portStr) || 9100;
+  if (!host) {
+    return res.status(400).json({ ok: false, error: 'Alamat IP printer kasir belum diatur.' });
+  }
+  try {
+    await new Promise((resolve, reject) => {
+      const socket = new net.Socket();
+      socket.setTimeout(2500);
+      socket.once('timeout', () => {
+        socket.destroy();
+        reject(new Error(`Koneksi ke ${host}:${port} timeout.`));
+      });
+      socket.once('error', (err) => {
+        socket.destroy();
+        reject(err);
+      });
+      socket.connect(port, host, () => {
+        // ESC p 0 25 250 -> standar ESC/POS membuka laci kas RJ11 via printer kasir
+        const kick = Buffer.from([0x1b, 0x70, 0x00, 0x19, 0xfa]);
+        socket.write(kick, () => {
+          socket.end();
+          resolve();
+        });
+      });
+    });
+    res.json({ ok: true, message: `Perintah buka laci kas terkirim ke ${host}:${port}.` });
+  } catch (err) {
+    res.status(502).json({
+      ok: false,
+      error: `Gagal membuka laci via ${host}:${port} (${err?.message || 'printer offline'}).`,
+    });
+  }
+});
 
 // Legacy aliases untuk kompatibilitas mundur
 app.get('/api/health', (req, res) => res.redirect(307, '/api/v1/health'));

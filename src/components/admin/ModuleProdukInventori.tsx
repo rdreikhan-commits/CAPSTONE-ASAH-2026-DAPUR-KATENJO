@@ -48,6 +48,7 @@ interface ModuleProdukInventoriProps {
     recipe: Array<{ ingId: string; gram: number }>;
   }) => void;
   onUpdatePrice: (menuId: string, newPrice: number) => void;
+  onUpdateMenuRecipe?: (menuId: string, recipe: Array<{ ingId: string; gram: number }>) => void;
   onUpdateMenuImage: (menuId: string, imageUrl: string) => void;
   onRestock: (params: {
     ingId: string;
@@ -68,6 +69,7 @@ export function ModuleProdukInventori({
   onToggleMenu,
   onAddMenu,
   onUpdatePrice,
+  onUpdateMenuRecipe,
   onUpdateMenuImage,
   onRestock,
   onOpnameWaste,
@@ -85,7 +87,14 @@ export function ModuleProdukInventori({
     onChangeSubTab?.(tab);
   };
   const [modalMode, setModalMode] = useState<
-    'restock' | 'opname' | 'add_menu' | 'cook_etalase' | 'waste_etalase' | 'edit_photo' | null
+    | 'restock'
+    | 'opname'
+    | 'add_menu'
+    | 'cook_etalase'
+    | 'waste_etalase'
+    | 'edit_photo'
+    | 'edit_recipe'
+    | null
   >(null);
 
   useEffect(() => {
@@ -190,6 +199,48 @@ export function ModuleProdukInventori({
     } | null
   >(null);
 
+  const DEFAULT_RECIPE_BY_CAT: Record<MenuCategory, Array<{ ingId: string; gram: number }>> = {
+    Coffee: [
+      { ingId: 'ba004', gram: 15 },
+      { ingId: 'ba015', gram: 120 },
+      { ingId: 'dr010', gram: 100 },
+      { ingId: 'ba016', gram: 100 },
+    ],
+    'Milk Base': [
+      { ingId: 'dr010', gram: 100 },
+      { ingId: 'dr018', gram: 15 },
+      { ingId: 'ba015', gram: 60 },
+      { ingId: 'ba016', gram: 100 },
+    ],
+    Juice: [
+      { ingId: 'bh024', gram: 100 },
+      { ingId: 'ba001', gram: 25 },
+      { ingId: 'ba015', gram: 100 },
+      { ingId: 'ba016', gram: 80 },
+    ],
+    Mocktail: [
+      { ingId: 'sr001', gram: 20 },
+      { ingId: 'ba009', gram: 150 },
+      { ingId: 'ba015', gram: 50 },
+      { ingId: 'ba016', gram: 80 },
+    ],
+    Tea: [
+      { ingId: 'ba008', gram: 1 },
+      { ingId: 'ba001', gram: 25 },
+      { ingId: 'ba015', gram: 150 },
+    ],
+    Dessert: [
+      { ingId: 'ds_bundcake', gram: 1 },
+      { ingId: 'ds_whippy', gram: 50 },
+      { ingId: 'ds_icecream', gram: 50 },
+    ],
+    Makanan: [
+      { ingId: 'ing_beras', gram: 160 },
+      { ingId: 'ing_ayam', gram: 150 },
+      { ingId: 'ing_bumbu', gram: 25 },
+    ],
+  };
+
   // Add Menu Form
   const [menuName, setMenuName] = useState('');
   const [menuCat, setMenuCat] = useState<MenuItem['category']>('Coffee');
@@ -198,8 +249,15 @@ export function ModuleProdukInventori({
   const [menuDesc, setMenuDesc] = useState('');
   const [menuImage, setMenuImage] = useState('');
   const [menuImageUploading, setMenuImageUploading] = useState(false);
+  const [menuRecipeDraft, setMenuRecipeDraft] = useState<Array<{ ingId: string; gram: number }>>(
+    () => DEFAULT_RECIPE_BY_CAT.Coffee
+  );
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [editingPriceVal, setEditingPriceVal] = useState<number>(0);
+
+  // Edit Recipe Modal State
+  const [recipeMenuId, setRecipeMenuId] = useState<string | null>(null);
+  const [editRecipeDraft, setEditRecipeDraft] = useState<Array<{ ingId: string; gram: number }>>([]);
 
   // Edit Photo Modal State
   const [photoMenuId, setPhotoMenuId] = useState<string | null>(null);
@@ -212,46 +270,145 @@ export function ModuleProdukInventori({
   const [wasteQty, setWasteQty] = useState(1);
   const [wasteReason, setWasteReason] = useState('Sisa tidak terjual akhir shift');
 
+  const openRecipeEditor = (menu: MenuItem) => {
+    setRecipeMenuId(menu.id);
+    setEditRecipeDraft(
+      menu.recipe && menu.recipe.length > 0
+        ? menu.recipe.map((r) => ({ ingId: r.ingId, gram: r.gram }))
+        : [{ ingId: 'ba015', gram: 100 }]
+    );
+    setModalMode('edit_recipe');
+  };
+
+  const renderRecipeEditor = (
+    draft: Array<{ ingId: string; gram: number }>,
+    setDraft: React.Dispatch<React.SetStateAction<Array<{ ingId: string; gram: number }>>>,
+    sellingPrice: number
+  ) => {
+    const basicHpp = draft.reduce((sum, r) => {
+      const ing = state.ingredients.find((i) => i.id === r.ingId);
+      return sum + (ing ? ing.costPerGram * (Number(r.gram) || 0) : 0);
+    }, 0);
+    const totalGram = draft.reduce((sum, r) => sum + (Number(r.gram) || 0), 0);
+    const marginPct =
+      sellingPrice > 0 ? Math.round(((sellingPrice - basicHpp) / sellingPrice) * 100) : 0;
+
+    const addOrIncrementIng = (ingId: string, defaultGram: number) => {
+      setDraft((prev) => {
+        if (prev.some((r) => r.ingId === ingId)) return prev;
+        return [...prev, { ingId, gram: defaultGram }];
+      });
+    };
+
+    return (
+      <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold text-stone-800 text-[11px]">
+            Komposisi Bahan Baku (Resep BOM)
+          </span>
+          <div className="flex flex-wrap items-center gap-1">
+            {state.ingredients.some((i) => i.id === 'ba015') && (
+              <button
+                type="button"
+                onClick={() => addOrIncrementIng('ba015', 100)}
+                className="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-800 text-[10px] font-semibold hover:bg-sky-100"
+              >
+                + Air Mineral (ml)
+              </button>
+            )}
+            {state.ingredients.some((i) => i.id === 'ba016') && (
+              <button
+                type="button"
+                onClick={() => addOrIncrementIng('ba016', 100)}
+                className="px-2 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-800 text-[10px] font-semibold hover:bg-cyan-100"
+              >
+                + Es Crystal (g)
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const firstUnused =
+                  state.ingredients.find((i) => !draft.some((d) => d.ingId === i.id)) ||
+                  state.ingredients[0];
+                if (firstUnused) {
+                  setDraft((prev) => [...prev, { ingId: firstUnused.id, gram: 15 }]);
+                }
+              }}
+              className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold hover:bg-emerald-100"
+            >
+              + Bahan Lain
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+          {draft.map((row, idx) => {
+            const ing = state.ingredients.find((i) => i.id === row.ingId);
+            return (
+              <div key={`${row.ingId}-${idx}`} className="flex items-center gap-1.5">
+                <select
+                  value={row.ingId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setDraft((prev) =>
+                      prev.map((r, i) => (i === idx ? { ...r, ingId: nextId } : r))
+                    );
+                  }}
+                  className="flex-1 min-w-0 px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white text-[11px]"
+                >
+                  {state.ingredients.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.name} ({opt.unit || 'g'})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={row.gram}
+                  onChange={(e) => {
+                    const val = Math.max(0, Number(e.target.value));
+                    setDraft((prev) =>
+                      prev.map((r, i) => (i === idx ? { ...r, gram: val } : r))
+                    );
+                  }}
+                  className="w-20 px-2 py-1.5 border border-stone-300 rounded-lg text-right font-mono text-[11px] bg-white"
+                />
+                <span className="text-[10px] text-stone-500 w-6 shrink-0">
+                  {ing?.unit || 'g'}
+                </span>
+                <button
+                  type="button"
+                  disabled={draft.length <= 1}
+                  onClick={() => setDraft((prev) => prev.filter((_, i) => i !== idx))}
+                  className="p-1 text-rose-500 hover:text-rose-700 disabled:opacity-30"
+                  title="Hapus bahan"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="pt-1.5 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
+          <span className="text-stone-600">
+            Total Takaran: <strong>{totalGram} g/ml</strong>
+          </span>
+          <span className="font-bold text-emerald-800">
+            Basic HPP {formatRupiah(Math.round(basicHpp))} · Margin {marginPct}%
+          </span>
+        </div>
+      </div>
+    );
+  };
+
   const handleAddMenu = (e: React.FormEvent) => {
     e.preventDefault();
     if (!menuName.trim() || menuPrice <= 0) return;
-    const recipeMap: Record<MenuCategory, Array<{ ingId: string; gram: number }>> = {
-      Coffee: [
-        { ingId: 'ba004', gram: 15 },
-        { ingId: 'dr010', gram: 100 },
-        { ingId: 'ba016', gram: 100 },
-      ],
-      'Milk Base': [
-        { ingId: 'dr010', gram: 100 },
-        { ingId: 'dr018', gram: 15 },
-        { ingId: 'ba016', gram: 100 },
-      ],
-      Juice: [
-        { ingId: 'bh024', gram: 100 },
-        { ingId: 'ba001', gram: 25 },
-        { ingId: 'ba015', gram: 50 },
-      ],
-      Mocktail: [
-        { ingId: 'sr001', gram: 20 },
-        { ingId: 'ba009', gram: 150 },
-        { ingId: 'ba016', gram: 50 },
-      ],
-      Tea: [
-        { ingId: 'ba008', gram: 1 },
-        { ingId: 'ba001', gram: 25 },
-        { ingId: 'ba015', gram: 100 },
-      ],
-      Dessert: [
-        { ingId: 'ds_bundcake', gram: 1 },
-        { ingId: 'ds_whippy', gram: 50 },
-        { ingId: 'ds_icecream', gram: 50 },
-      ],
-      Makanan: [
-        { ingId: 'ing_beras', gram: 160 },
-        { ingId: 'ing_ayam', gram: 150 },
-        { ingId: 'ing_bumbu', gram: 25 },
-      ],
-    };
+    const validRecipe = menuRecipeDraft.filter((r) => r.ingId && r.gram > 0);
     onAddMenu({
       name: menuName.trim(),
       category: menuCat,
@@ -259,11 +416,12 @@ export function ModuleProdukInventori({
       price: menuPrice,
       desc: menuDesc.trim(),
       image: menuImage.trim() || undefined,
-      recipe: recipeMap[menuCat],
+      recipe: validRecipe.length > 0 ? validRecipe : DEFAULT_RECIPE_BY_CAT[menuCat],
     });
     setMenuName('');
     setMenuDesc('');
     setMenuImage('');
+    setMenuRecipeDraft(DEFAULT_RECIPE_BY_CAT[menuCat]);
     setModalMode(null);
   };
 
@@ -830,7 +988,7 @@ export function ModuleProdukInventori({
                       </button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
                         onClick={() => {
@@ -841,6 +999,15 @@ export function ModuleProdukInventori({
                       >
                         <Pencil className="w-3 h-3" /> Harga
                       </button>
+                      {onUpdateMenuRecipe && (
+                        <button
+                          type="button"
+                          onClick={() => openRecipeEditor(item)}
+                          className="text-xs font-medium text-sky-700 hover:text-sky-900 inline-flex items-center gap-1"
+                        >
+                          <BookOpen className="w-3 h-3" /> Resep ({item.recipe.length})
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -850,7 +1017,7 @@ export function ModuleProdukInventori({
                         }}
                         className="text-xs font-medium text-emerald-700 hover:text-emerald-900 inline-flex items-center gap-1"
                       >
-                        <Camera className="w-3 h-3" /> Ubah Foto
+                        <Camera className="w-3 h-3" /> Foto
                       </button>
                     </div>
                   )}
@@ -957,6 +1124,15 @@ export function ModuleProdukInventori({
                       <span className="bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full text-[11px]">
                         Jual {formatRupiah(menu.price)} ({marginPct}%)
                       </span>
+                      {onUpdateMenuRecipe && (
+                        <button
+                          type="button"
+                          onClick={() => openRecipeEditor(menu)}
+                          className="px-2 py-0.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-semibold text-[11px] inline-flex items-center gap-1"
+                        >
+                          <Pencil className="w-3 h-3" /> Edit Resep
+                        </button>
+                      )}
                     </div>
                   </div>
                   <div className="bg-stone-50 px-3 py-2 rounded-xl border border-stone-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
@@ -1298,7 +1474,11 @@ export function ModuleProdukInventori({
                     <label className="block font-semibold text-stone-700 mb-1">Kategori</label>
                     <select
                       value={menuCat}
-                      onChange={(e) => setMenuCat(e.target.value as MenuItem['category'])}
+                      onChange={(e) => {
+                        const nextCat = e.target.value as MenuItem['category'];
+                        setMenuCat(nextCat);
+                        setMenuRecipeDraft(DEFAULT_RECIPE_BY_CAT[nextCat]);
+                      }}
                       className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
                     >
                       <option value="Coffee">Coffee</option>
@@ -1344,6 +1524,7 @@ export function ModuleProdukInventori({
                     className="w-full px-3 py-2 border border-stone-300 rounded-xl"
                   />
                 </div>
+                {renderRecipeEditor(menuRecipeDraft, setMenuRecipeDraft, menuPrice)}
                 <div>
                   <label className="block font-semibold text-stone-700 mb-1">
                     Foto Produk (Opsional)
@@ -1694,6 +1875,57 @@ export function ModuleProdukInventori({
                       className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold"
                     >
                       Simpan Foto
+                    </button>
+                  </div>
+                </form>
+              );
+            })()}
+
+            {modalMode === 'edit_recipe' && recipeMenuId && (() => {
+              const targetMenu = state.menus.find((m) => m.id === recipeMenuId);
+              if (!targetMenu) return null;
+              return (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (onUpdateMenuRecipe) {
+                      onUpdateMenuRecipe(targetMenu.id, editRecipeDraft);
+                    }
+                    setModalMode(null);
+                  }}
+                  className="p-5 space-y-3 text-xs"
+                >
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                    <div>
+                      <div className="font-bold text-stone-900">{targetMenu.name}</div>
+                      <div className="text-[11px] text-emerald-800">
+                        {targetMenu.category} · Harga Jual {formatRupiah(targetMenu.price)}
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-semibold text-emerald-800 bg-white px-2 py-1 rounded-lg border border-emerald-200">
+                      Auto-Potong Stok
+                    </span>
+                  </div>
+
+                  {renderRecipeEditor(editRecipeDraft, setEditRecipeDraft, targetMenu.price)}
+
+                  <p className="text-[11px] text-stone-500">
+                    Semua bahan di atas (termasuk Air Mineral / Es Batu) otomatis berkurang dari stok setiap kali menu ini terjual di Kasir POS atau Self-Order.
+                  </p>
+
+                  <div className="pt-2 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalMode(null)}
+                      className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
+                    >
+                      Simpan &amp; Sinkronkan Resep
                     </button>
                   </div>
                 </form>

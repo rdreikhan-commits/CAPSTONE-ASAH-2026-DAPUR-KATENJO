@@ -16,6 +16,7 @@ import {
 import { computeFinancialStatements, formatRupiah } from '../../lib/accounting';
 import { DEFAULT_TABLES } from '../../lib/tables';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { PrinterSettingsPanel } from './PrinterSettingsPanel';
 import type {
   AppState,
   DiningTable,
@@ -497,7 +498,9 @@ export function ModulePengaturan({
   )}`;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div className="space-y-6">
+      <PrinterSettingsPanel />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -639,6 +642,7 @@ export function ModulePengaturan({
           setConfirmReset(false);
         }}
       />
+      </div>
     </div>
   );
 }
