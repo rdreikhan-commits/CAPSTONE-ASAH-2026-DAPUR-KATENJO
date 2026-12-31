@@ -48,6 +48,7 @@ export interface ExtraPosSettings {
   keepScreenAwake: boolean;
   openCashDrawer: boolean;
   onlineOrderSound: boolean;
+  useRawbtAndroid?: boolean;
 }
 
 const PRINTERS_KEY = 'katendjo_printers_v1';
@@ -126,6 +127,7 @@ export const DEFAULT_EXTRA_POS_SETTINGS: ExtraPosSettings = {
   keepScreenAwake: true,
   openCashDrawer: false,
   onlineOrderSound: true,
+  useRawbtAndroid: false,
 };
 
 export function loadPrinters(): PrinterConfig[] {
@@ -330,6 +332,29 @@ export function formatEscPosOrderText(
   return lines.join('\n');
 }
 
+export function sendToRawbt(text: string, openDrawer = false): { ok: boolean; message: string } {
+  try {
+    // ESC @ (init) + text + GS V 66 0 (partial cut) + optional ESC p (kick drawer)
+    const header = '\x1B\x40';
+    const cut = '\x1D\x56\x42\x00';
+    const drawer = openDrawer ? '\x1B\x70\x00\x19\xFA' : '';
+    const raw = `${header}${text}\n\n\n${cut}${drawer}`;
+    const bytes = new TextEncoder().encode(raw);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    const base64 = btoa(binary);
+    window.location.href = `rawbt:base64,${base64}`;
+    return { ok: true, message: 'Perintah cetak dikirim ke aplikasi RawBT (Android).' };
+  } catch (err) {
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : 'Gagal membuka RawBT.',
+    };
+  }
+}
+
 export async function printOrderViaWifi(params: {
   order: PrintableOrderPayload;
   outletName: string;
@@ -338,8 +363,29 @@ export async function printOrderViaWifi(params: {
   isKitchenTicket: boolean;
   stations?: PrinterStation[];
   menuCategoriesById?: Record<string, string>;
+  respectStationCategories?: boolean;
   authToken?: string | null;
 }): Promise<{ ok: boolean; sent: string[]; failed: string[]; skipped: string[] }> {
+  const extraSettings = loadExtraPosSettings();
+  if (extraSettings.useRawbtAndroid) {
+    const text = formatEscPosOrderText(
+      params.order,
+      params.outletName,
+      params.outletAddress,
+      params.receiptFooter,
+      params.isKitchenTicket,
+      42
+    );
+    const shouldKick =
+      !params.isKitchenTicket &&
+      extraSettings.openCashDrawer &&
+      params.order.payment.toLowerCase().includes('tunai');
+    const res = sendToRawbt(text, shouldKick);
+    return res.ok
+      ? { ok: true, sent: ['RawBT Android'], failed: [], skipped: [] }
+      : { ok: false, sent: [], failed: [`RawBT: ${res.message}`], skipped: [] };
+  }
+
   const printers = loadPrinters().filter((p) => p.enabled && p.connectionType === 'WIFI');
   const wantedStations: PrinterStation[] =
     params.stations && params.stations.length > 0
@@ -357,11 +403,17 @@ export async function printOrderViaWifi(params: {
   const sent: string[] = [];
   const failed: string[] = [];
   const skipped: string[] = [];
-  const extraSettings = loadExtraPosSettings();
+
+  const respectCategories = params.respectStationCategories !== false;
 
   for (const prt of targets) {
     let stationOrder = params.order;
-    if (params.isKitchenTicket && prt.categories && prt.categories.length > 0) {
+    if (
+      params.isKitchenTicket &&
+      respectCategories &&
+      prt.categories &&
+      prt.categories.length > 0
+    ) {
       const filteredItems = params.order.items.filter((it) => {
         const cat =
           (it.menuId && params.menuCategoriesById?.[it.menuId]) ||
@@ -417,6 +469,10 @@ export async function printOrderViaWifi(params: {
 export async function triggerCashDrawer(
   authToken?: string | null
 ): Promise<{ ok: boolean; message: string }> {
+  const extraSettings = loadExtraPosSettings();
+  if (extraSettings.useRawbtAndroid) {
+    return sendToRawbt('', true);
+  }
   const printers = loadPrinters();
   const cashierPrinter =
     printers.find((p) => p.enabled && p.isCashierPrinter) ||

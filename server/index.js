@@ -800,19 +800,35 @@ app.use('/api/v1', v1);
 
 function getLocalIpv4Subnets() {
   const ifaces = os.networkInterfaces();
-  const subnets = new Set();
-  for (const list of Object.values(ifaces)) {
+  const candidates = [];
+  const virtualPattern = /(vethernet|wsl|docker|vmware|virtualbox|vbox|hyper-v|tailscale|zerotier|loopback|hamachi)/i;
+  for (const [name, list] of Object.entries(ifaces)) {
     for (const info of list || []) {
       if (info.family === 'IPv4' && !info.internal && info.address) {
         const parts = info.address.split('.');
-        if (parts.length === 4) subnets.add(`${parts[0]}.${parts[1]}.${parts[2]}`);
+        if (parts.length !== 4) continue;
+        const subnet = `${parts[0]}.${parts[1]}.${parts[2]}`;
+        const isVirtual = virtualPattern.test(name) || info.address.startsWith('169.254.');
+        const isWifi = /(wi-?fi|wlan|wireless)/i.test(name);
+        const isPrivate192 = info.address.startsWith('192.168.');
+        const score = (isWifi ? 10 : 0) + (isPrivate192 ? 5 : 0) - (isVirtual ? 20 : 0);
+        candidates.push({ name, address: info.address, subnet, isVirtual, score });
       }
     }
   }
-  return Array.from(subnets);
+  candidates.sort((a, b) => b.score - a.score);
+  const uniqueSubnets = [];
+  const seen = new Set();
+  for (const c of candidates) {
+    if (!seen.has(c.subnet)) {
+      seen.add(c.subnet);
+      uniqueSubnets.push(c.subnet);
+    }
+  }
+  return { subnets: uniqueSubnets, interfaces: candidates };
 }
 
-function probeTcpPort(host, port = 9100, timeoutMs = 350) {
+function probeTcpPort(host, port = 9100, timeoutMs = 650) {
   return new Promise((resolve) => {
     const started = Date.now();
     const socket = new net.Socket();
@@ -834,24 +850,36 @@ function probeTcpPort(host, port = 9100, timeoutMs = 350) {
 app.post('/api/v1/printers/scan-wifi', requireStaff, async (req, res) => {
   try {
     const customPrefix = typeof req.body?.subnet === 'string' ? req.body.subnet.trim() : '';
+    const { subnets, interfaces } = getLocalIpv4Subnets();
     const prefixes = customPrefix
       ? [customPrefix.replace(/\.+$/, '')]
-      : getLocalIpv4Subnets();
-    if (prefixes.length === 0) prefixes.push('192.168.110');
-    const prefix = prefixes[0];
-    const found = [];
-    const batchSize = 32;
-    for (let start = 1; start <= 254; start += batchSize) {
-      const batch = [];
-      for (let i = start; i < start + batchSize && i <= 254; i += 1) {
-        batch.push(probeTcpPort(`${prefix}.${i}`, 9100, 320));
-      }
-      const results = await Promise.all(batch);
-      for (const r of results) {
-        if (r) found.push(r);
+      : subnets.filter((_, idx) => idx < 2);
+    if (prefixes.length === 0) prefixes.push('192.168.1', '192.168.110');
+
+    const foundMap = new Map();
+    const batchSize = 64;
+    for (const prefix of prefixes) {
+      for (let start = 1; start <= 254; start += batchSize) {
+        const batch = [];
+        for (let i = start; i < start + batchSize && i <= 254; i += 1) {
+          const ip = `${prefix}.${i}`;
+          batch.push(probeTcpPort(ip, 9100, 650));
+          batch.push(probeTcpPort(ip, 631, 500));
+        }
+        const results = await Promise.all(batch);
+        for (const r of results) {
+          if (r && !foundMap.has(`${r.ip}:${r.port}`)) {
+            foundMap.set(`${r.ip}:${r.port}`, r);
+          }
+        }
       }
     }
-    res.json({ ok: true, subnet: prefix, printers: found });
+    res.json({
+      ok: true,
+      subnet: prefixes.join(', '),
+      interfaces: interfaces.map((i) => ({ name: i.name, address: i.address, subnet: i.subnet })),
+      printers: Array.from(foundMap.values()),
+    });
   } catch (err) {
     res.status(500).json({ ok: false, error: err?.message || 'Gagal memindai jaringan Wi-Fi.' });
   }

@@ -266,11 +266,15 @@ export function ModuleTransaksi({
   const [posShowPromo, setPosShowPromo] = useState(false);
   const [posShowNote, setPosShowNote] = useState(false);
   const [posShowKitchenModal, setPosShowKitchenModal] = useState(false);
-  const [kitchenStations, setKitchenStations] = useState<Record<'BAR' | 'KITCHEN' | 'CHECKER', boolean>>({
+  const [kitchenStations, setKitchenStations] = useState<
+    Record<'KASIR' | 'BAR' | 'KITCHEN' | 'CHECKER', boolean>
+  >({
+    KASIR: false,
     BAR: true,
     KITCHEN: true,
     CHECKER: true,
   });
+  const [kitchenTargetHistoryOrder, setKitchenTargetHistoryOrder] = useState<Order | null>(null);
   const [showMergeModal, setShowMergeModal] = useState(false);
   const [mergeSelectedIds, setMergeSelectedIds] = useState<string[]>([]);
   const [refundTargetOrder, setRefundTargetOrder] = useState<Order | null>(null);
@@ -307,7 +311,8 @@ export function ModuleTransaksi({
   const handleDirectWifiPrint = async (
     order: Order,
     isKitchenTicket: boolean,
-    stations?: PrinterStation[]
+    stations?: PrinterStation[],
+    respectStationCategories = true
   ) => {
     setWifiPrintNotice({
       ok: true,
@@ -321,6 +326,7 @@ export function ModuleTransaksi({
       isKitchenTicket,
       stations,
       menuCategoriesById,
+      respectStationCategories,
       authToken: getAuthToken(),
     });
     if (res.ok) {
@@ -922,13 +928,10 @@ export function ModuleTransaksi({
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      void handleDirectWifiPrint(activeHistoryOrder, true, [
-                        'BAR',
-                        'KITCHEN',
-                        'CHECKER',
-                      ])
-                    }
+                    onClick={() => {
+                      setKitchenTargetHistoryOrder(activeHistoryOrder);
+                      setPosShowKitchenModal(true);
+                    }}
                     className="py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold inline-flex items-center justify-center gap-1.5"
                   >
                     <UtensilsCrossed className="w-3.5 h-3.5 text-emerald-700" /> Kirim Dapur
@@ -2050,33 +2053,78 @@ export function ModuleTransaksi({
             {/* Modal Cetak ke Dapur / Bar (gaya Olsera) */}
             {posShowKitchenModal && (() => {
               const configuredPrinters = loadPrinters();
-              const stationAddress = (st: 'BAR' | 'KITCHEN' | 'CHECKER') =>
+              const stationDefs: Array<{ key: PrinterStation; label: string }> = [
+                { key: 'BAR', label: 'BAR (Minuman / Coffee)' },
+                { key: 'KITCHEN', label: 'KITCHEN / Dapur (Makanan)' },
+                { key: 'CHECKER', label: 'CHECKER / Ceker' },
+                { key: 'KASIR', label: 'KASIR' },
+              ];
+              const stationAddress = (st: PrinterStation) =>
                 configuredPrinters.find((p) => p.station === st)?.address || 'TCP:192.168.110.67';
+              const allChecked = stationDefs.every((s) => kitchenStations[s.key]);
+              const selectedStations = stationDefs
+                .filter((s) => kitchenStations[s.key])
+                .map((s) => s.key);
+
+              const handleConfirmHistoryKitchenPrint = () => {
+                if (!kitchenTargetHistoryOrder) return;
+                const ord = kitchenTargetHistoryOrder;
+                setKitchenTargetHistoryOrder(null);
+                setPosShowKitchenModal(false);
+                if (selectedStations.length > 0) {
+                  void handleDirectWifiPrint(ord, true, selectedStations, false);
+                }
+              };
+
               return (
                 <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
                   <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 space-y-4 text-xs">
-                    <h3 className="font-bold text-base text-stone-900">Cetak ke Dapur / Bar</h3>
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-bold text-base text-stone-900">Cetak ke Dapur / Bar</h3>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={allChecked}
+                          onChange={(e) => {
+                            const val = e.target.checked;
+                            setKitchenStations({
+                              KASIR: val,
+                              BAR: val,
+                              KITCHEN: val,
+                              CHECKER: val,
+                            });
+                          }}
+                          className="w-4 h-4 accent-emerald-700"
+                        />
+                        <span>Centang Semua</span>
+                      </label>
+                    </div>
                     <p className="text-[11px] text-stone-500">
-                      {targetOpenBillOrder
-                        ? 'Tambahan item ditemukan. Pilih printer stasiun dan tentukan apakah ingin mencetak perubahan saja:'
-                        : 'Pilih stasiun printer dapur/bar untuk mencetak tiket pesanan:'}
+                      {kitchenTargetHistoryOrder
+                        ? `Pilih tujuan printer untuk pesanan #${kitchenTargetHistoryOrder.id} (jika dicentang semua, akan tercetak di semua stasiun):`
+                        : targetOpenBillOrder
+                        ? 'Tambahan item ditemukan. Pilih printer tujuan dan tentukan apakah ingin mencetak perubahan saja:'
+                        : 'Pilih stasiun printer tujuan untuk mencetak tiket pesanan:'}
                     </p>
                     <div className="space-y-2 bg-stone-50 p-3 rounded-xl border border-stone-200">
-                      {(['BAR', 'KITCHEN', 'CHECKER'] as const).map((st) => (
-                        <label key={st} className="flex items-center justify-between cursor-pointer">
+                      {stationDefs.map((st) => (
+                        <label key={st.key} className="flex items-center justify-between cursor-pointer">
                           <div className="flex items-center gap-2">
                             <input
                               type="checkbox"
-                              checked={kitchenStations[st]}
+                              checked={kitchenStations[st.key]}
                               onChange={(e) =>
-                                setKitchenStations({ ...kitchenStations, [st]: e.target.checked })
+                                setKitchenStations({
+                                  ...kitchenStations,
+                                  [st.key]: e.target.checked,
+                                })
                               }
                               className="w-4 h-4 accent-emerald-700"
                             />
                             <div>
-                              <div className="font-bold text-stone-800">{st}</div>
+                              <div className="font-bold text-stone-800">{st.label}</div>
                               <div className="text-[10px] font-mono text-stone-400">
-                                {stationAddress(st)}
+                                {stationAddress(st.key)}
                               </div>
                             </div>
                           </div>
@@ -2084,39 +2132,69 @@ export function ModuleTransaksi({
                       ))}
                     </div>
                     <div className="flex flex-col gap-1.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => submitKitchenOpenBill(true)}
-                        className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold uppercase text-[11px]"
-                      >
-                        {targetOpenBillOrder ? 'Cetak Perubahan Saja' : 'Cetak & Kirim ke Dapur'}
-                      </button>
-                      {targetOpenBillOrder && (
+                      {kitchenTargetHistoryOrder ? (
                         <button
                           type="button"
-                          onClick={() => {
-                            submitKitchenOpenBill(true);
-                          }}
-                          className="w-full py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold uppercase text-[11px]"
+                          disabled={selectedStations.length === 0}
+                          onClick={handleConfirmHistoryKitchenPrint}
+                          className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold uppercase text-[11px]"
                         >
-                          Cetak Ulang Pesanan
+                          Cetak ke {selectedStations.length} Printer Terpilih
                         </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              submitKitchenOpenBill(true);
+                              if (selectedStations.length > 0 && targetOpenBillOrder) {
+                                void handleDirectWifiPrint(
+                                  targetOpenBillOrder,
+                                  true,
+                                  selectedStations,
+                                  false
+                                );
+                              }
+                            }}
+                            className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold uppercase text-[11px]"
+                          >
+                            {targetOpenBillOrder
+                              ? 'Cetak Perubahan Saja'
+                              : `Cetak & Kirim (${selectedStations.length} Printer)`}
+                          </button>
+                          {targetOpenBillOrder && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                submitKitchenOpenBill(true);
+                              }}
+                              className="w-full py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold uppercase text-[11px]"
+                            >
+                              Cetak Ulang Pesanan
+                            </button>
+                          )}
+                        </>
                       )}
                       <div className="flex gap-2 pt-1">
                         <button
                           type="button"
-                          onClick={() => setPosShowKitchenModal(false)}
+                          onClick={() => {
+                            setKitchenTargetHistoryOrder(null);
+                            setPosShowKitchenModal(false);
+                          }}
                           className="flex-1 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
                         >
                           Batal
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => submitKitchenOpenBill(false)}
-                          className="flex-1 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold uppercase text-[11px]"
-                        >
-                          Tanpa Cetak
-                        </button>
+                        {!kitchenTargetHistoryOrder && (
+                          <button
+                            type="button"
+                            onClick={() => submitKitchenOpenBill(false)}
+                            className="flex-1 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold uppercase text-[11px]"
+                          >
+                            Tanpa Cetak
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
