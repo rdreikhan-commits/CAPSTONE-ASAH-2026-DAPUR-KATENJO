@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Dapoer Katendjo</string>
+    <string name="title_activity_main">Dapoer Katendjo</string>
+    <string name="package_name">com.dapurkatendjo.pos</string>
+    <string name="custom_url_scheme">com.dapurkatendjo.pos</string>
+</resources>

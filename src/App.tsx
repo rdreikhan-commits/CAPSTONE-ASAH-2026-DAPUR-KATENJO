@@ -975,8 +975,8 @@ export function App() {
                 store.toggleMenuAvailability(id, activeActorName, activeRole)
               }
               onAddMenu={(d) => store.addMenu(d, activeActorName, activeRole)}
-              onUpdatePrice={(id, p) =>
-                store.updateMenuPrice(id, p, activeActorName, activeRole)
+              onUpdatePrice={(id, p, vp) =>
+                store.updateMenuPrice(id, p, activeActorName, activeRole, vp)
               }
               onUpdateMenuRecipe={(id, recipe) =>
                 store.updateMenuRecipe(id, recipe, activeActorName, activeRole)

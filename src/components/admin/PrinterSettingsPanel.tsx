@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { getAuthToken } from '../../lib/apiClient';
 import {
+  getElectronPOS,
   loadExtraPosSettings,
   loadPrinters,
   playOnlineOrderChime,
@@ -58,6 +59,29 @@ export function PrinterSettingsPanel() {
   const [testingPrint, setTestingPrint] = useState(false);
   const [testPrintMsg, setTestPrintMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [drawerNotice, setDrawerNotice] = useState<string>('');
+  const electronPOS = getElectronPOS();
+
+  const handleWindowsPrintersScan = async () => {
+    if (!electronPOS) return;
+    setDiscoveryMsg('Memeriksa daftar printer yang terpasang di Windows...');
+    try {
+      const list = await electronPOS.getPrinters();
+      const mapped: DiscoveredDevice[] = list.map((p) => ({
+        kind: 'WIFI',
+        name: p.displayName || p.name,
+        address: `WIN:${p.name}`,
+        detail: p.isDefault ? 'Printer Default Windows' : 'Printer Terpasang di Windows',
+      }));
+      setDiscoveredDevices(mapped);
+      setDiscoveryMsg(
+        mapped.length > 0
+          ? `Ditemukan ${mapped.length} printer Windows. Klik salah satu untuk menghubungkan.`
+          : 'Tidak ada printer yang terpasang di Windows.'
+      );
+    } catch {
+      setDiscoveryMsg('Gagal membaca daftar printer Windows.');
+    }
+  };
 
   const persistPrinters = (next: PrinterConfig[]) => {
     setPrinters(next);
@@ -211,6 +235,25 @@ export function PrinterSettingsPanel() {
     if (!editingPrinter) return;
     setTestingPrint(true);
     setTestPrintMsg(null);
+    const testText = `DAPOER KATENDJO\nTest Cetak ${editingPrinter.station}\n${editingPrinter.brand} ${editingPrinter.series}\n${new Date().toLocaleString('id-ID')}`;
+    if (electronPOS) {
+      try {
+        const data = await electronPOS.printEscPos({
+          address: editingPrinter.address,
+          text: testText,
+        });
+        setTestPrintMsg({
+          ok: Boolean(data.ok),
+          text: data.ok
+            ? data.message || 'Test cetak berhasil dikirim dari Windows.'
+            : data.error || 'Gagal mencetak lewat aplikasi Windows.',
+        });
+      } catch {
+        setTestPrintMsg({ ok: false, text: 'Gagal menjalankan test cetak di Windows.' });
+      }
+      setTestingPrint(false);
+      return;
+    }
     if (editingPrinter.connectionType === 'WIFI') {
       try {
         const token = getAuthToken();
@@ -222,7 +265,7 @@ export function PrinterSettingsPanel() {
           },
           body: JSON.stringify({
             address: editingPrinter.address,
-            text: `DAPOER KATENDJO\nTest Cetak ${editingPrinter.station}\n${editingPrinter.brand} ${editingPrinter.series}\n${new Date().toLocaleString('id-ID')}`,
+            text: testText,
           }),
         });
         const data = await res.json();
@@ -835,6 +878,16 @@ export function PrinterSettingsPanel() {
                   )}
                   Cari Bluetooth
                 </button>
+                {electronPOS && (
+                  <button
+                    type="button"
+                    onClick={() => void handleWindowsPrintersScan()}
+                    className="col-span-2 py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <Monitor className="w-3.5 h-3.5" />
+                    Deteksi Printer Windows (USB / Bluetooth / LAN)
+                  </button>
+                )}
               </div>
 
               <div className="border border-stone-200 rounded-xl divide-y divide-stone-100 max-h-52 overflow-y-auto">

@@ -48,7 +48,11 @@ interface ModuleProdukInventoriProps {
     image?: string;
     recipe: Array<{ ingId: string; gram: number }>;
   }) => void;
-  onUpdatePrice: (menuId: string, newPrice: number) => void;
+  onUpdatePrice: (
+    menuId: string,
+    newPrice: number,
+    variantPrices?: { PANAS?: number; DINGIN?: number }
+  ) => void;
   onUpdateMenuRecipe?: (menuId: string, recipe: Array<{ ingId: string; gram: number }>) => void;
   onUpdateMenuImage: (menuId: string, imageUrl: string) => void;
   onRestock: (params: {
@@ -95,6 +99,7 @@ export function ModuleProdukInventori({
     | 'waste_etalase'
     | 'edit_photo'
     | 'edit_recipe'
+    | 'edit_price'
     | null
   >(null);
 
@@ -258,6 +263,9 @@ export function ModuleProdukInventori({
   );
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [editingPriceVal, setEditingPriceVal] = useState<number>(0);
+  const [editingHasVariantPrice, setEditingHasVariantPrice] = useState<boolean>(false);
+  const [editingPriceHot, setEditingPriceHot] = useState<number>(0);
+  const [editingPriceIce, setEditingPriceIce] = useState<number>(0);
 
   // Edit Recipe Modal State
   const [recipeMenuId, setRecipeMenuId] = useState<string | null>(null);
@@ -964,6 +972,12 @@ export function ModuleProdukInventori({
                     <div className="text-xs text-emerald-800 font-bold mt-0.5 tabular-nums">
                       {formatRupiah(item.price)}
                     </div>
+                    {item.variantPrices && (
+                      <div className="text-[10px] text-sky-700 font-semibold mt-0.5 tabular-nums">
+                        Panas {formatRupiah(item.variantPrices.PANAS ?? item.price)} · Dingin{' '}
+                        {formatRupiah(item.variantPrices.DINGIN ?? item.price)}
+                      </div>
+                    )}
                     <div className="text-[11px] text-stone-500 mt-0.5">
                       HPP {formatRupiah(hpp)} · {totalGram}g · Margin {marginPct}%
                     </div>
@@ -1002,6 +1016,10 @@ export function ModuleProdukInventori({
                         onClick={() => {
                           setEditingPriceId(item.id);
                           setEditingPriceVal(item.price);
+                          setEditingHasVariantPrice(Boolean(item.variantPrices));
+                          setEditingPriceHot(item.variantPrices?.PANAS ?? item.price);
+                          setEditingPriceIce(item.variantPrices?.DINGIN ?? item.price + 2000);
+                          setModalMode('edit_price');
                         }}
                         className="text-xs font-medium text-stone-600 hover:text-emerald-800 inline-flex items-center gap-1"
                       >
@@ -2001,6 +2019,121 @@ export function ModuleProdukInventori({
                       className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
                     >
                       Simpan &amp; Sinkronkan Resep
+                    </button>
+                  </div>
+                </form>
+              );
+            })()}
+
+            {modalMode === 'edit_price' && editingPriceId && (() => {
+              const targetMenu = state.menus.find((m) => m.id === editingPriceId);
+              if (!targetMenu) return null;
+              const isDrink = ['Coffee', 'Milk Base', 'Juice', 'Tea', 'Mocktail'].includes(
+                targetMenu.category
+              );
+              return (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (editingPriceVal < 100) return;
+                    onUpdatePrice(
+                      targetMenu.id,
+                      editingPriceVal,
+                      editingHasVariantPrice
+                        ? { PANAS: editingPriceHot, DINGIN: editingPriceIce }
+                        : undefined
+                    );
+                    setEditingPriceId(null);
+                    setModalMode(null);
+                  }}
+                  className="p-5 space-y-4 text-xs"
+                >
+                  <div>
+                    <div className="font-bold text-sm text-stone-900">{targetMenu.name}</div>
+                    <div className="text-[11px] text-stone-500">{targetMenu.category}</div>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-stone-700 mb-1">
+                      Harga Dasar Menu (Rp)
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={100}
+                      step={500}
+                      value={editingPriceVal}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setEditingPriceVal(val);
+                        if (!editingHasVariantPrice) {
+                          setEditingPriceHot(val);
+                          setEditingPriceIce(val + 2000);
+                        }
+                      }}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-xl font-bold"
+                    />
+                  </div>
+                  {isDrink && (
+                    <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+                      <label className="flex items-center justify-between cursor-pointer">
+                        <span className="font-bold text-emerald-900 text-[11px]">
+                          Beda Harga Panas / Dingin?
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={editingHasVariantPrice}
+                          onChange={(e) => setEditingHasVariantPrice(e.target.checked)}
+                          className="w-4 h-4 accent-emerald-700"
+                        />
+                      </label>
+                      {editingHasVariantPrice && (
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[10px] font-semibold text-stone-600 mb-0.5">
+                              Harga PANAS (Rp)
+                            </label>
+                            <input
+                              type="number"
+                              min={100}
+                              step={500}
+                              value={editingPriceHot}
+                              onChange={(e) => setEditingPriceHot(Number(e.target.value))}
+                              className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-semibold"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-semibold text-stone-600 mb-0.5">
+                              Harga DINGIN (Rp)
+                            </label>
+                            <input
+                              type="number"
+                              min={100}
+                              step={500}
+                              value={editingPriceIce}
+                              onChange={(e) => setEditingPriceIce(Number(e.target.value))}
+                              className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-semibold"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <div className="pt-2 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPriceId(null);
+                        setModalMode(null);
+                      }}
+                      className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
+                    >
+                      Simpan Harga
                     </button>
                   </div>
                 </form>

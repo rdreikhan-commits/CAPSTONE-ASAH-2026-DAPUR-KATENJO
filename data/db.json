@@ -102,7 +102,7 @@
       "costPerGram": 20,
       "supplierId": "sup_1",
       "unitType": "CAFE",
-      "usedGram": 8937.5,
+      "usedGram": 8982.5,
       "wasteGram": 0
     },
     {
@@ -117,7 +117,7 @@
       "costPerGram": 20,
       "supplierId": "sup_1",
       "unitType": "CAFE",
-      "usedGram": 220,
+      "usedGram": 260,
       "wasteGram": 0
     },
     {
@@ -132,7 +132,7 @@
       "costPerGram": 245,
       "supplierId": "sup_3",
       "unitType": "CAFE",
-      "usedGram": 1542.5,
+      "usedGram": 1722.5,
       "wasteGram": 0
     },
     {
@@ -147,7 +147,7 @@
       "costPerGram": 450,
       "supplierId": "sup_3",
       "unitType": "CAFE",
-      "usedGram": 187,
+      "usedGram": 312,
       "wasteGram": 0
     },
     {
@@ -312,7 +312,7 @@
       "costPerGram": 7.5,
       "supplierId": "sup_1",
       "unitType": "CAFE",
-      "usedGram": 27835,
+      "usedGram": 30065,
       "wasteGram": 0
     },
     {
@@ -327,7 +327,7 @@
       "costPerGram": 1,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 23650,
+      "usedGram": 24350,
       "wasteGram": 0
     },
     {
@@ -342,7 +342,7 @@
       "costPerGram": 1000,
       "supplierId": "sup_3",
       "unitType": "CAFE",
-      "usedGram": 9,
+      "usedGram": 13,
       "wasteGram": 0
     },
     {
@@ -822,7 +822,7 @@
       "costPerGram": 19,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 6980,
+      "usedGram": 7380,
       "wasteGram": 0
     },
     {
@@ -852,7 +852,7 @@
       "costPerGram": 54,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 835,
+      "usedGram": 882.5,
       "wasteGram": 0
     },
     {
@@ -867,7 +867,7 @@
       "costPerGram": 26.17,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 2105,
+      "usedGram": 2195,
       "wasteGram": 0
     },
     {
@@ -882,7 +882,7 @@
       "costPerGram": 73,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 545,
+      "usedGram": 600,
       "wasteGram": 0
     },
     {
@@ -897,7 +897,7 @@
       "costPerGram": 37.5,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 0,
+      "usedGram": 100,
       "wasteGram": 0
     },
     {
@@ -942,7 +942,7 @@
       "costPerGram": 88.462,
       "supplierId": "sup_4",
       "unitType": "CAFE",
-      "usedGram": 200,
+      "usedGram": 240,
       "wasteGram": 0
     },
     {
@@ -1077,7 +1077,7 @@
       "costPerGram": 88.462,
       "supplierId": "sup_4",
       "unitType": "CAFE",
-      "usedGram": 140,
+      "usedGram": 160,
       "wasteGram": 0
     },
     {
@@ -1390,9 +1390,9 @@
       "cupCost": 0,
       "badge": "Manual Brew",
       "desc": "Seduhan manual single origin lokal 15g dengan paper filter V60.",
-      "image": "/uploads/menu-cof_1-1796316340842.jpg",
+      "image": "/images/espresso.svg",
       "available": true,
-      "soldCount": 9,
+      "soldCount": 13,
       "recipe": [
         {
           "ingId": "ba005",
@@ -1419,7 +1419,7 @@
       "desc": "Kopi single origin 13g seduh tubruk autentik.",
       "image": "/images/espresso.svg",
       "available": true,
-      "soldCount": 4,
+      "soldCount": 9,
       "recipe": [
         {
           "ingId": "ba005",
@@ -1442,7 +1442,7 @@
       "desc": "Espresso houseblend 15g diseduh lambat di atas susu kental manis.",
       "image": "/images/espresso.svg",
       "available": true,
-      "soldCount": 8,
+      "soldCount": 11,
       "recipe": [
         {
           "ingId": "ba004",
@@ -1523,7 +1523,7 @@
       "desc": "Espresso houseblend 15g segar dengan air mineral dan sentuhan gula.",
       "image": "/images/espresso.svg",
       "available": true,
-      "soldCount": 31,
+      "soldCount": 33,
       "recipe": [
         {
           "ingId": "ba004",
@@ -1550,7 +1550,7 @@
       "desc": "Americano dingin penuh es kristal dengan body kopi seimbang.",
       "image": "/images/espresso.svg",
       "available": true,
-      "soldCount": 0,
+      "soldCount": 2,
       "recipe": [
         {
           "ingId": "ba004",
@@ -1581,7 +1581,7 @@
       "desc": "Espresso houseblend, UHT Diamond, creamer, Millac, dan gula merah aren.",
       "image": "/images/kopi-susu.svg",
       "available": true,
-      "soldCount": 11,
+      "soldCount": 12,
       "recipe": [
         {
           "ingId": "ba004",
@@ -1620,7 +1620,7 @@
       "desc": "Varian bebas laktosa menggunakan susu Free Lactose 100ml dan gula aren.",
       "image": "/images/kopi-susu.svg",
       "available": true,
-      "soldCount": 0,
+      "soldCount": 1,
       "recipe": [
         {
           "ingId": "ba004",
@@ -1659,7 +1659,7 @@
       "desc": "Kopi susu creamy dengan sirup caramel 20ml dan Millac Roselle.",
       "image": "/images/kopi-susu.svg",
       "available": true,
-      "soldCount": 10,
+      "soldCount": 12,
       "recipe": [
         {
           "ingId": "ba004",
@@ -1698,7 +1698,7 @@
       "desc": "Kopi susu houseblend lembut dengan sirup vanilla 20ml dan Millac.",
       "image": "/images/kopi-susu.svg",
       "available": true,
-      "soldCount": 7,
+      "soldCount": 8,
       "recipe": [
         {
           "ingId": "ba004",
@@ -3763,7 +3763,7 @@
       "desc": "Pisang tanduk goreng adonan butter crispy dengan SKM, keju & palm sugar.",
       "image": "/images/mix-platter.svg",
       "available": true,
-      "soldCount": 9,
+      "soldCount": 11,
       "recipe": [
         {
           "ingId": "bh035",
@@ -3798,7 +3798,7 @@
       "desc": "Tahu krispi tumis bawang putih, cabai rawit, dan daun bawang.",
       "image": "/images/mix-platter.svg",
       "available": true,
-      "soldCount": 8,
+      "soldCount": 9,
       "recipe": [
         {
           "ingId": "ds_tahu_mix",
@@ -6018,11 +6018,11 @@
       "menuName": "Pisang Goreng Katenjo",
       "category": "Dessert",
       "cookedQty": 40,
-      "soldQty": 9,
+      "soldQty": 11,
       "wasteQty": 0,
       "unitCostHPP": 5488,
       "totalCookedCost": 219514,
-      "totalSoldCost": 49390.65,
+      "totalSoldCost": 60366.35,
       "totalWasteCost": 0,
       "lastCookedAt": "Hari ini, Baru saja"
     },
@@ -6031,11 +6031,11 @@
       "menuName": "Tahu Lada Garam",
       "category": "Dessert",
       "cookedQty": 12,
-      "soldQty": 8,
+      "soldQty": 9,
       "wasteQty": 0,
       "unitCostHPP": 3285,
       "totalCookedCost": 39421.2,
-      "totalSoldCost": 26280.8,
+      "totalSoldCost": 29565.899999999998,
       "totalWasteCost": 0,
       "lastCookedAt": "Hari ini, 09:00"
     },
@@ -6100,8 +6100,8 @@
       "type": "PERCENT",
       "value": 20,
       "minSpend": 20000,
-      "usageCount": 28,
-      "totalDiscountGiven": 134800,
+      "usageCount": 30,
+      "totalDiscountGiven": 166400,
       "active": true,
       "targetSegment": "Pelajar & Mahasiswa",
       "bannerImage": "/images/promo-ayam-madu.jpg"
@@ -6113,14 +6113,266 @@
       "type": "FIXED",
       "value": 5000,
       "minSpend": 25000,
-      "usageCount": 16,
-      "totalDiscountGiven": 53000,
+      "usageCount": 17,
+      "totalDiscountGiven": 58000,
       "active": true,
       "targetSegment": "Komunitas & Umum",
       "bannerImage": "/images/promo-mix-platter.jpg"
     }
   ],
   "orders": [
+    {
+      "id": "ORD-117",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:50:30.429Z",
+      "period": "today",
+      "channel": "POS Walk-in",
+      "customer": "Pelanggan Walk-in",
+      "table": "Meja 01 (Lt. 1 Indoor)",
+      "items": [
+        {
+          "menuId": "cof_9",
+          "name": "Kopi Susu Gula Aren (Free Lactose)",
+          "qty": 1,
+          "price": 25000
+        },
+        {
+          "menuId": "cof_10",
+          "name": "Kopsus Karamel",
+          "qty": 2,
+          "price": 22000
+        },
+        {
+          "menuId": "cof_11",
+          "name": "Kopsus Vanilla",
+          "qty": 1,
+          "price": 22000
+        }
+      ],
+      "subtotal": 91000,
+      "discount": 18200,
+      "total": 72800,
+      "promoCode": "MAHASISWA20",
+      "payment": "Tunai / Cash",
+      "paymentStatus": "PAID",
+      "status": "Diproses",
+      "notes": ""
+    },
+    {
+      "id": "ORD-116",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:48:05.650Z",
+      "period": "today",
+      "channel": "Mobile Self-Order",
+      "customer": "arfiadjie",
+      "table": "Meja 02 (Lt. 1 Indoor)",
+      "items": [
+        {
+          "menuId": "cof_1",
+          "name": "V.60 Lokal",
+          "qty": 1,
+          "price": 23000
+        },
+        {
+          "menuId": "cof_2",
+          "name": "Kopi Tubruk",
+          "qty": 1,
+          "price": 21000
+        },
+        {
+          "menuId": "cof_6",
+          "name": "Americano",
+          "qty": 1,
+          "price": 14000
+        }
+      ],
+      "subtotal": 58000,
+      "discount": 10000,
+      "total": 48000,
+      "promoCode": "NUGASHEMAT",
+      "payment": "QRIS (Di Kasir)",
+      "paymentStatus": "PAID",
+      "status": "Baru",
+      "notes": "",
+      "clientRef": "04f3b183-5f3e-492f-ad48-51feaf23aa5b",
+      "customerId": "cust_1797687320245"
+    },
+    {
+      "id": "ORD-115",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:42:52.865Z",
+      "period": "today",
+      "channel": "Mobile Self-Order",
+      "customer": "arfiadjie",
+      "table": "Meja 02 (Lt. 1 Indoor)",
+      "items": [
+        {
+          "menuId": "cof_6",
+          "name": "Americano",
+          "qty": 1,
+          "price": 14000
+        },
+        {
+          "menuId": "cof_7",
+          "name": "Ice Americano",
+          "qty": 1,
+          "price": 15000
+        },
+        {
+          "menuId": "cof_8",
+          "name": "Kopi Susu Gula Aren",
+          "qty": 1,
+          "price": 21000
+        },
+        {
+          "menuId": "des_7",
+          "name": "Pisang Goreng Katenjo",
+          "qty": 1,
+          "price": 17000
+        }
+      ],
+      "subtotal": 67000,
+      "discount": 18400,
+      "total": 48600,
+      "promoCode": "MAHASISWA20",
+      "payment": "Tunai / Cash",
+      "paymentStatus": "PAID",
+      "status": "Baru",
+      "notes": "",
+      "clientRef": "feb4fcbe-c106-4fa4-a674-1cc24f708cf9",
+      "customerId": "cust_1797687320245"
+    },
+    {
+      "id": "ORD-114",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:39:39.430Z",
+      "period": "today",
+      "channel": "POS Walk-in",
+      "customer": "Pelanggan Walk-in",
+      "table": "Meja 01 (Lt. 1 Indoor)",
+      "items": [
+        {
+          "menuId": "cof_1",
+          "name": "V.60 Lokal",
+          "qty": 2,
+          "price": 23000
+        },
+        {
+          "menuId": "cof_2",
+          "name": "Kopi Tubruk",
+          "qty": 2,
+          "price": 21000
+        },
+        {
+          "menuId": "cof_3",
+          "name": "Vietnam Drip",
+          "qty": 1,
+          "price": 17000
+        },
+        {
+          "menuId": "cof_7",
+          "name": "Ice Americano",
+          "qty": 1,
+          "price": 15000
+        },
+        {
+          "menuId": "custom_1797687556159_esqr",
+          "name": "Nasi Putih Tambahan",
+          "qty": 1,
+          "price": 6000
+        }
+      ],
+      "subtotal": 126000,
+      "discount": 0,
+      "total": 126000,
+      "promoCode": "NONE",
+      "payment": "Tunai / Cash",
+      "paymentStatus": "PAID",
+      "status": "Baru",
+      "notes": ""
+    },
+    {
+      "id": "ORD-113",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:36:14.372Z",
+      "period": "today",
+      "channel": "Mobile Self-Order",
+      "customer": "arfiadjie",
+      "table": "Meja Lt. 2 (Area Nugas)",
+      "items": [
+        {
+          "menuId": "cof_1",
+          "name": "V.60 Lokal",
+          "qty": 1,
+          "price": 23000
+        },
+        {
+          "menuId": "cof_2",
+          "name": "Kopi Tubruk",
+          "qty": 1,
+          "price": 21000
+        },
+        {
+          "menuId": "cof_3",
+          "name": "Vietnam Drip",
+          "qty": 1,
+          "price": 17000
+        },
+        {
+          "menuId": "des_7",
+          "name": "Pisang Goreng Katenjo",
+          "qty": 1,
+          "price": 17000
+        },
+        {
+          "menuId": "des_8",
+          "name": "Tahu Lada Garam",
+          "qty": 1,
+          "price": 17000
+        }
+      ],
+      "subtotal": 95000,
+      "discount": 19000,
+      "total": 76000,
+      "promoCode": "NONE",
+      "payment": "Tunai / Cash",
+      "paymentStatus": "PAID",
+      "status": "Baru",
+      "notes": "sambal terpisah",
+      "clientRef": "c9bc3e81-49e5-4267-8351-c42bba7bf380",
+      "customerId": "cust_1797687320245"
+    },
+    {
+      "id": "ORD-112",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-11T12:43:04.795Z",
+      "period": "today",
+      "channel": "Mobile Self-Order",
+      "customer": "aaDSDD",
+      "table": "Meja Lt. 2 (Area Nugas)",
+      "items": [
+        {
+          "menuId": "cof_2",
+          "name": "Kopi Tubruk",
+          "qty": 1,
+          "price": 21000
+        },
+        {
+          "menuId": "cof_3",
+          "name": "Vietnam Drip",
+          "qty": 1,
+          "price": 17000
+        }
+      ],
+      "subtotal": 38000,
+      "discount": 0,
+      "total": 38000,
+      "promoCode": "NONE",
+      "payment": "QRIS (Di Kasir)",
+      "paymentStatus": "PAID",
+      "status": "Selesai",
+      "notes": ""
+    },
     {
       "id": "ORD-111",
       "time": "Hari ini, Baru saja",
@@ -6556,6 +6808,114 @@
   ],
   "ledger": [
     {
+      "id": "FIN-343",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-26T15:49:54.266Z",
+      "period": "today",
+      "type": "EXPENSE",
+      "category": "Refund & Pembatalan",
+      "flowGroup": "OPERASIONAL",
+      "desc": "Refund #ORD-117 (partial): 1x Kopi Susu Gula Aren (Free Lactose), 2x Kopsus Karamel, 1x Kopsus Vanilla",
+      "amount": 91000,
+      "method": "Kas Tunai"
+    },
+    {
+      "id": "FIN-342",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:50:56.709Z",
+      "period": "today",
+      "category": "Bahan Baku Habis Pakai (Kas Kecil)",
+      "flowGroup": "OPERASIONAL",
+      "desc": "[Kasir: Arfiadjie Rayina] es batu 60rb",
+      "method": "Tunai / Kas",
+      "type": "EXPENSE",
+      "amount": 60000
+    },
+    {
+      "id": "FIN-341",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:50:30.429Z",
+      "period": "today",
+      "category": "Penjualan Offline",
+      "flowGroup": "OPERASIONAL",
+      "desc": "Pesanan #ORD-117 — Pelanggan Walk-in (1022.5g bahan)",
+      "method": "Tunai / Cash",
+      "type": "INCOME",
+      "amount": 72800
+    },
+    {
+      "id": "FIN-340",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:48:05.650Z",
+      "period": "today",
+      "category": "Penjualan Aplikasi",
+      "flowGroup": "OPERASIONAL",
+      "desc": "Pesanan #ORD-116 — arfiadjie (554g bahan)",
+      "method": "QRIS (Di Kasir)",
+      "type": "INCOME",
+      "amount": 48000
+    },
+    {
+      "id": "FIN-339",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:42:52.865Z",
+      "period": "today",
+      "category": "Penjualan Aplikasi",
+      "flowGroup": "OPERASIONAL",
+      "desc": "Pesanan #ORD-115 — arfiadjie (597.5g bahan)",
+      "method": "Tunai / Cash",
+      "type": "INCOME",
+      "amount": 48600
+    },
+    {
+      "id": "FIN-338",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:40:22.205Z",
+      "period": "today",
+      "category": "Bahan Baku Habis Pakai (Kas Kecil)",
+      "flowGroup": "OPERASIONAL",
+      "desc": "[Kasir: Arfiadjie Rayina] es batu 50rb",
+      "method": "Tunai / Kas",
+      "type": "EXPENSE",
+      "amount": 50000
+    },
+    {
+      "id": "FIN-337",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:40:04.422Z",
+      "period": "today",
+      "type": "INCOME",
+      "category": "Penjualan Offline",
+      "flowGroup": "OPERASIONAL",
+      "desc": "Pelunasan Open Bill #ORD-114 — Pelanggan Walk-in (Meja 01 (Lt. 1 Indoor))",
+      "method": "Tunai / Cash",
+      "amount": 126000
+    },
+    {
+      "id": "FIN-336",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-19T13:36:14.372Z",
+      "period": "today",
+      "category": "Penjualan Aplikasi",
+      "flowGroup": "OPERASIONAL",
+      "desc": "Pesanan #ORD-113 — arfiadjie (524g bahan)",
+      "method": "Tunai / Cash",
+      "type": "INCOME",
+      "amount": 76000
+    },
+    {
+      "id": "FIN-318",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2026-12-11T12:43:04.795Z",
+      "period": "today",
+      "category": "Penjualan Aplikasi",
+      "flowGroup": "OPERASIONAL",
+      "desc": "Pesanan #ORD-112 — aaDSDD (308g bahan)",
+      "method": "QRIS (Di Kasir)",
+      "type": "INCOME",
+      "amount": 38000
+    },
+    {
       "id": "FIN-335",
       "time": "Hari ini, Baru saja",
       "createdAt": "2026-12-09T11:47:23.710Z",
@@ -6750,6 +7110,55 @@
   ],
   "stockLogs": [
     {
+      "id": "sl_1797688230430",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Pemotongan Otomatis #ORD-117 (Pelanggan Walk-in)",
+      "detail": "Kopi Houseblend Espresso 60g, Susu Free Lactose 100ml, Creamer Powder Bar 37.5g, Millac Roselle Whipping 45ml, Gula Merah / Aren (BJW) 20g, Es Crystal Bar 400g, Susu UHT Full Cream (Diamond) 300ml, Syrup Caramel 40ml, Syrup Vanilla 20ml (Bahan baru keluar 1023g)"
+    },
+    {
+      "id": "sl_1797688085650",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Pemotongan Otomatis #ORD-116 (arfiadjie)",
+      "detail": "Kopi Single Origin Lokal 28g, Air Galon / Mineral Bar 500ml, Paper Filter V60 1pcs, Kopi Houseblend Espresso 15g, Gula Pasir / Simple Syrup 10g (Bahan baru keluar 554g)"
+    },
+    {
+      "id": "sl_1797687772865",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Pemotongan Otomatis #ORD-115 (arfiadjie)",
+      "detail": "Pisang Goreng Katenjo 1 porsi (Etalase), Kopi Houseblend Espresso 45g, Air Galon / Mineral Bar 190ml, Gula Pasir / Simple Syrup 22.5g, Es Crystal Bar 200g, Susu UHT Full Cream (Diamond) 100ml, Creamer Powder Bar 10g, Millac Roselle Whipping 10ml, Gula Merah / Aren (BJW) 20g (Bahan baru keluar 598g)"
+    },
+    {
+      "id": "sl_1797687588159",
+      "time": "Hari ini, Baru saja",
+      "type": "IN",
+      "title": "Koreksi Open Bill #ORD-114 (Pelanggan Walk-in)",
+      "detail": "Pengurangan  (Stok kembali 0g)"
+    },
+    {
+      "id": "sl_1797687579430",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Pemotongan Otomatis #ORD-114 (Pelanggan Walk-in)",
+      "detail": "Kopi Single Origin Lokal 56g, Air Galon / Mineral Bar 840ml, Paper Filter V60 2pcs, Kopi Houseblend Espresso 30g, Susu Kental Manis (Bar) 30g, Es Crystal Bar 100g, Gula Pasir / Simple Syrup 12.5g (Bahan baru keluar 1071g)"
+    },
+    {
+      "id": "sl_1797687374373",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Pemotongan Otomatis #ORD-113 (arfiadjie)",
+      "detail": "Pisang Goreng Katenjo 1 porsi (Etalase), Tahu Lada Garam 1 porsi (Etalase), Kopi Single Origin Lokal 28g, Air Galon / Mineral Bar 450ml, Paper Filter V60 1pcs, Kopi Houseblend Espresso 15g, Susu Kental Manis (Bar) 30g (Bahan baru keluar 524g)"
+    },
+    {
+      "id": "sl_1796992984795",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Pemotongan Otomatis #ORD-112 (aaDSDD)",
+      "detail": "Kopi Single Origin Lokal 13g, Air Galon / Mineral Bar 250ml, Kopi Houseblend Espresso 15g, Susu Kental Manis (Bar) 30g (Bahan baru keluar 308g)"
+    },
+    {
       "id": "sl_1796922447571",
       "time": "Hari ini, Baru saja",
       "type": "OUT",
@@ -6903,6 +7312,32 @@
   ],
   "customers": [
     {
+      "id": "cust_1797687320245",
+      "name": "arfiadjie",
+      "username": "arfiadjie",
+      "segment": "Umum",
+      "phoneMasked": "0821-****-8147",
+      "phoneNormalized": "082116938147",
+      "visits": 3,
+      "totalSpent": 172600,
+      "loyaltyPoints": 122,
+      "privacyConsent": true,
+      "lastVisit": "Hari ini, Baru saja",
+      "isNewMember": true,
+      "welcomeDiscountUsed": true
+    },
+    {
+      "id": "cust_5",
+      "name": "aaDSDD",
+      "segment": "Umum",
+      "phoneMasked": "Privasi Terlindungi",
+      "visits": 1,
+      "totalSpent": 38000,
+      "loyaltyPoints": 38,
+      "privacyConsent": true,
+      "lastVisit": "Hari ini, Baru saja"
+    },
+    {
       "id": "cust_1",
       "name": "Anissya Putri",
       "segment": "Pelajar/Mahasiswa",
@@ -7040,7 +7475,6 @@
       "id": "emp_1",
       "name": "Arfiadjie Rayina",
       "username": "arfiadjie.owner",
-      "pin": "1111",
       "division": "Manajemen",
       "role": "PEMILIK",
       "roleLabel": "Pemilik & Manajer Operasional",
@@ -7063,7 +7497,6 @@
       "id": "emp_2",
       "name": "Dimas Pratama",
       "username": "dimas.kasir",
-      "pin": "2026",
       "division": "Kasir & Frontliner",
       "role": "KASIR",
       "roleLabel": "Kasir POS & Frontliner",
@@ -7089,7 +7522,6 @@
       "id": "emp_3",
       "name": "Nadia Kusuma",
       "username": "nadia.barista",
-      "pin": "3036",
       "division": "Barista & Kafe",
       "role": "KASIR",
       "roleLabel": "Kasir POS & Barista",
@@ -7110,7 +7542,6 @@
       "id": "emp_4",
       "name": "Rendi Hermawan",
       "username": "rendi.dapur",
-      "pin": "4046",
       "division": "Dapur & Resto",
       "role": "DAPUR",
       "roleLabel": "Kepala Bar & Dapur",
@@ -7131,7 +7562,6 @@
       "id": "emp_5",
       "name": "Siti Rahmawati",
       "username": "siti.waiters",
-      "pin": "5056",
       "division": "Waiters & Floor",
       "role": "WAITERS",
       "roleLabel": "Waiters & Layanan Meja (Shift Pagi)",
@@ -7152,7 +7582,6 @@
       "id": "emp_6",
       "name": "Bagas Saputra",
       "username": "bagas.waiters",
-      "pin": "6066",
       "division": "Waiters & Floor",
       "role": "WAITERS",
       "roleLabel": "Waiters & Area Semi-Outdoor (Shift Sore)",
@@ -7171,6 +7600,174 @@
     }
   ],
   "activityLogs": [
+    {
+      "id": "act_1798772224149",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memperbarui harga menu ID cof_1 menjadi Rp 23.000."
+    },
+    {
+      "id": "act_1798772212230",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memperbarui harga menu ID cof_1 menjadi Rp 23.000."
+    },
+    {
+      "id": "act_1798772195566",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memperbarui harga menu ID cof_1 menjadi Rp 23.000."
+    },
+    {
+      "id": "act_1798772142720",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memperbarui foto produk menu \"V.60 Lokal\"."
+    },
+    {
+      "id": "act_1798772140776",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memperbarui harga menu ID cof_1 menjadi Rp 23.000."
+    },
+    {
+      "id": "act_1798300194266",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Laporan & Pembukuan",
+      "action": "Mencatat jurnal kas keluar (Refund & Pembatalan): Rp 91.000."
+    },
+    {
+      "id": "act_1797688256709",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Laporan & Pembukuan",
+      "action": "Mencatat jurnal kas keluar (Bahan Baku Habis Pakai (Kas Kecil)): Rp 60.000."
+    },
+    {
+      "id": "act_1797688230430",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Transaksi #ORD-117 (Rp 72.800) memotong 1022.5g stok dapur."
+    },
+    {
+      "id": "act_1797688085650",
+      "time": "Hari ini, Baru saja",
+      "actor": "arfiadjie",
+      "role": "PELANGGAN",
+      "module": "Penjualan Online",
+      "action": "Transaksi #ORD-116 (Rp 48.000) memotong 554g stok dapur."
+    },
+    {
+      "id": "act_1797687772865",
+      "time": "Hari ini, Baru saja",
+      "actor": "arfiadjie",
+      "role": "PELANGGAN",
+      "module": "Penjualan Online",
+      "action": "Transaksi #ORD-115 (Rp 48.600) memotong 597.5g stok dapur."
+    },
+    {
+      "id": "act_1797687622205",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Laporan & Pembukuan",
+      "action": "Mencatat jurnal kas keluar (Bahan Baku Habis Pakai (Kas Kecil)): Rp 50.000."
+    },
+    {
+      "id": "act_1797687604422",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Pelunasan Open Bill #ORD-114 (Rp 126.000) via Tunai / Cash."
+    },
+    {
+      "id": "act_1797687588159",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Kurangi 1× Nasi Putih Tambahan dari Open Bill #ORD-114 (Total Rp 126.000)."
+    },
+    {
+      "id": "act_1797687579430",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Open Bill #ORD-114 (Rp 132.000) dibuka & memotong 1070.5g stok dapur."
+    },
+    {
+      "id": "act_1797687374373",
+      "time": "Hari ini, Baru saja",
+      "actor": "arfiadjie",
+      "role": "PELANGGAN",
+      "module": "Penjualan Online",
+      "action": "Transaksi #ORD-113 (Rp 76.000) memotong 524g stok dapur."
+    },
+    {
+      "id": "act_1797687320246",
+      "time": "Hari ini, Baru saja",
+      "actor": "arfiadjie",
+      "role": "PELANGGAN",
+      "module": "Pelanggan & Loyalitas",
+      "action": "Pendaftaran akun pelanggan baru \"arfiadjie\" (+50 poin & voucher Diskon 20%)."
+    },
+    {
+      "id": "act_1797684347779",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memperbarui foto produk menu \"V.60 Lokal\"."
+    },
+    {
+      "id": "act_1797684335155",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memperbarui harga menu ID cof_2 menjadi Rp 21.000."
+    },
+    {
+      "id": "act_1797684331627",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memperbarui foto produk menu \"V.60 Lokal\"."
+    },
+    {
+      "id": "act_1797395865131",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Mengubah status pesanan #ORD-112 menjadi \"Selesai\"."
+    },
+    {
+      "id": "act_1796992984795",
+      "time": "Hari ini, Baru saja",
+      "actor": "aaDSDD",
+      "role": "PEMILIK",
+      "module": "Penjualan Online",
+      "action": "Transaksi #ORD-112 (Rp 38.000) memotong 308g stok dapur."
+    },
     {
       "id": "act_1796922447571",
       "time": "Hari ini, Baru saja",
@@ -7326,6 +7923,32 @@
   ],
   "shiftReconciliations": [
     {
+      "id": "SHF-03",
+      "time": "Hari ini, Baru saja",
+      "cashier": "Arfiadjie Rayina",
+      "shiftName": "Shift Pagi-Siang (09:00 - 16:00)",
+      "systemCash": 431400,
+      "actualCash": 358600,
+      "systemQris": 216200,
+      "actualQris": 216200,
+      "note": "Laci kasir dan saldo QRIS sudah dihitung.",
+      "diffCash": -72800,
+      "diffQris": 0
+    },
+    {
+      "id": "SHF-02",
+      "time": "Hari ini, Baru saja",
+      "cashier": "Arfiadjie Rayina",
+      "shiftName": "Shift Pagi-Siang (09:00 - 16:00)",
+      "systemCash": 310000,
+      "actualCash": 184000,
+      "systemQris": 168200,
+      "actualQris": 168200,
+      "note": "Laci kasir dan saldo QRIS sudah dihitung.",
+      "diffCash": -126000,
+      "diffQris": 0
+    },
+    {
       "id": "SHF-01",
       "time": "Kemarin, 23:00",
       "cashier": "Dimas Pratama",
@@ -7413,7 +8036,7 @@
       "checkIn": "09:05",
       "status": "Hadir",
       "note": "Area lantai 1 & meja sudah disanitasi",
-      "tasksDone": 3,
+      "tasksDone": 2,
       "tasksTotal": 3
     }
   ],

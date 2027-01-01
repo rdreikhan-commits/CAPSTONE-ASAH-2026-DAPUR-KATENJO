@@ -1412,10 +1412,24 @@ export function useKatendjoStore() {
   );
 
   const updateMenuPrice = useCallback(
-    (menuId: string, newPrice: number, actorName: string, actorRole: UserRole) => {
+    (
+      menuId: string,
+      newPrice: number,
+      actorName: string,
+      actorRole: UserRole,
+      variantPrices?: { PANAS?: number; DINGIN?: number }
+    ) => {
       commit((prev) => ({
         ...prev,
-        menus: prev.menus.map((m) => (m.id === menuId ? { ...m, price: newPrice } : m)),
+        menus: prev.menus.map((m) =>
+          m.id === menuId
+            ? {
+                ...m,
+                price: newPrice,
+                variantPrices: variantPrices || undefined,
+              }
+            : m
+        ),
         activityLogs: [
           {
             id: `act_${Date.now()}`,
@@ -1423,7 +1437,11 @@ export function useKatendjoStore() {
             actor: actorName,
             role: actorRole,
             module: 'Produk & Inventori',
-            action: `Memperbarui harga menu ID ${menuId} menjadi ${formatRupiah(newPrice)}.`,
+            action: `Memperbarui harga menu ID ${menuId} menjadi ${formatRupiah(newPrice)}${
+              variantPrices
+                ? ` (Panas ${formatRupiah(variantPrices.PANAS || newPrice)}, Dingin ${formatRupiah(variantPrices.DINGIN || newPrice)})`
+                : ''
+            }.`,
           },
           ...prev.activityLogs,
         ],

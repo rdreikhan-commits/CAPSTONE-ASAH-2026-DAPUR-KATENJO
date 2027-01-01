@@ -1,3 +1,35 @@
+export interface ElectronPrinterInfo {
+  name: string;
+  displayName: string;
+  isDefault: boolean;
+  status?: number;
+}
+
+export interface ElectronPOSBridge {
+  isElectron: boolean;
+  platform: string;
+  getPrinters: () => Promise<ElectronPrinterInfo[]>;
+  printSilent: (payload: {
+    html: string;
+    deviceName?: string;
+    copies?: number;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  printEscPos: (payload: {
+    address: string;
+    text: string;
+    openDrawer?: boolean;
+  }) => Promise<{ ok: boolean; message?: string; error?: string }>;
+  openDrawer: (payload: {
+    address: string;
+  }) => Promise<{ ok: boolean; message?: string; error?: string }>;
+}
+
+export function getElectronPOS(): ElectronPOSBridge | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as { electronPOS?: ElectronPOSBridge };
+  return w.electronPOS?.isElectron ? w.electronPOS : null;
+}
+
 export type PrinterStation = 'KASIR' | 'BAR' | 'KITCHEN' | 'CHECKER';
 
 export type PrinterConnectionType = 'WIFI' | 'BLUETOOTH';
@@ -386,7 +418,13 @@ export async function printOrderViaWifi(params: {
       : { ok: false, sent: [], failed: [`RawBT: ${res.message}`], skipped: [] };
   }
 
-  const printers = loadPrinters().filter((p) => p.enabled && p.connectionType === 'WIFI');
+  const electronPOS = getElectronPOS();
+  const printers = loadPrinters().filter(
+    (p) =>
+      p.enabled &&
+      (p.connectionType === 'WIFI' ||
+        (Boolean(electronPOS) && p.address.toUpperCase().startsWith('WIN:')))
+  );
   const wantedStations: PrinterStation[] =
     params.stations && params.stations.length > 0
       ? params.stations
@@ -436,6 +474,29 @@ export async function printOrderViaWifi(params: {
       params.isKitchenTicket,
       prt.columns || 42
     );
+    const shouldOpenDrawer =
+      !params.isKitchenTicket &&
+      extraSettings.openCashDrawer &&
+      params.order.payment.toLowerCase().includes('tunai');
+
+    if (electronPOS) {
+      try {
+        const res = await electronPOS.printEscPos({
+          address: prt.address,
+          text,
+          openDrawer: shouldOpenDrawer,
+        });
+        if (res.ok) {
+          sent.push(`${prt.station} (${prt.address})`);
+        } else {
+          failed.push(`${prt.station} (${prt.address}): ${res.error || 'gagal mencetak'}`);
+        }
+      } catch {
+        failed.push(`${prt.station} (${prt.address}): gagal terhubung lewat Windows`);
+      }
+      continue;
+    }
+
     try {
       const res = await fetch('/api/v1/printers/print-escpos', {
         method: 'POST',
@@ -446,10 +507,7 @@ export async function printOrderViaWifi(params: {
         body: JSON.stringify({
           address: prt.address,
           text,
-          openDrawer:
-            !params.isKitchenTicket &&
-            extraSettings.openCashDrawer &&
-            params.order.payment.toLowerCase().includes('tunai'),
+          openDrawer: shouldOpenDrawer,
         }),
       });
       const data = await res.json();
@@ -481,6 +539,22 @@ export async function triggerCashDrawer(
 
   if (!cashierPrinter) {
     return { ok: false, message: 'Printer kasir belum dikonfigurasi.' };
+  }
+
+  const electronPOS = getElectronPOS();
+  if (electronPOS) {
+    try {
+      const res = await electronPOS.openDrawer({ address: cashierPrinter.address });
+      return {
+        ok: Boolean(res.ok),
+        message: res.message || res.error || 'Gagal membuka laci kas.',
+      };
+    } catch {
+      return {
+        ok: false,
+        message: `Gagal membuka laci kas via Windows (${cashierPrinter.address}).`,
+      };
+    }
   }
 
   try {
