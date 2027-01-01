@@ -132,7 +132,7 @@
       "costPerGram": 245,
       "supplierId": "sup_3",
       "unitType": "CAFE",
-      "usedGram": 1722.5,
+      "usedGram": 1735,
       "wasteGram": 0
     },
     {
@@ -327,7 +327,7 @@
       "costPerGram": 1,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 24350,
+      "usedGram": 24450,
       "wasteGram": 0
     },
     {
@@ -822,7 +822,7 @@
       "costPerGram": 19,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 7380,
+      "usedGram": 7480,
       "wasteGram": 0
     },
     {
@@ -852,7 +852,7 @@
       "costPerGram": 54,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 882.5,
+      "usedGram": 902.5,
       "wasteGram": 0
     },
     {
@@ -867,7 +867,7 @@
       "costPerGram": 26.17,
       "supplierId": "sup_5",
       "unitType": "CAFE",
-      "usedGram": 2195,
+      "usedGram": 2220,
       "wasteGram": 0
     },
     {
@@ -1488,7 +1488,7 @@
       "desc": "Houseblend 12.5g dengan susu UHT Diamond, SKM, dan krimer gurih.",
       "image": "/images/kopi-susu.svg",
       "available": true,
-      "soldCount": 19,
+      "soldCount": 20,
       "recipe": [
         {
           "ingId": "ba004",
@@ -6122,6 +6122,31 @@
   ],
   "orders": [
     {
+      "id": "ORD-118",
+      "time": "Hari ini, Baru saja",
+      "createdAt": "2027-01-01T07:37:47.809Z",
+      "period": "today",
+      "channel": "POS Walk-in",
+      "customer": "Pelanggan Walk-in",
+      "table": "Meja 01 (Lt. 1 Indoor)",
+      "items": [
+        {
+          "menuId": "cof_5",
+          "name": "Kopi Susu Classic",
+          "qty": 1,
+          "price": 19000
+        }
+      ],
+      "subtotal": 19000,
+      "discount": 0,
+      "total": 19000,
+      "promoCode": "NONE",
+      "payment": "Open Bill (Belum Lunas)",
+      "paymentStatus": "UNPAID",
+      "status": "Baru",
+      "notes": "Kopi Susu Classic (DINGIN)"
+    },
+    {
       "id": "ORD-117",
       "time": "Hari ini, Baru saja",
       "createdAt": "2026-12-19T13:50:30.429Z",
@@ -7110,6 +7135,13 @@
   ],
   "stockLogs": [
     {
+      "id": "sl_1798789067809",
+      "time": "Hari ini, Baru saja",
+      "type": "OUT",
+      "title": "Pemotongan Otomatis #ORD-118 (Pelanggan Walk-in)",
+      "detail": "Kopi Houseblend Espresso 12.5g, Susu UHT Full Cream (Diamond) 100ml, Susu Kental Manis (Bar) 25g, Es Crystal Bar 100g, Creamer Powder Bar 20g (Bahan baru keluar 258g)"
+    },
+    {
       "id": "sl_1797688230430",
       "time": "Hari ini, Baru saja",
       "type": "OUT",
@@ -7600,6 +7632,22 @@
     }
   ],
   "activityLogs": [
+    {
+      "id": "act_1798789067809",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Transaksi & Pembayaran",
+      "action": "Open Bill #ORD-118 (Rp 19.000) dibuka & memotong 257.5g stok dapur."
+    },
+    {
+      "id": "act_1798787936997",
+      "time": "Hari ini, Baru saja",
+      "actor": "Arfiadjie Rayina",
+      "role": "PEMILIK",
+      "module": "Produk & Inventori",
+      "action": "Memperbarui harga menu ID cof_1 menjadi Rp 23.000."
+    },
     {
       "id": "act_1798772224149",
       "time": "Hari ini, Baru saja",

@@ -32,7 +32,7 @@ export function getElectronPOS(): ElectronPOSBridge | null {
 
 export type PrinterStation = 'KASIR' | 'BAR' | 'KITCHEN' | 'CHECKER';
 
-export type PrinterConnectionType = 'WIFI' | 'BLUETOOTH';
+export type PrinterConnectionType = 'WIFI' | 'BLUETOOTH' | 'USB';
 
 export const PRINTER_BRANDS = [
   'Star Micronics',
@@ -200,6 +200,252 @@ export function saveExtraPosSettings(settings: ExtraPosSettings): void {
 }
 
 const btDeviceCache = new Map<string, unknown>();
+const usbDeviceCache = new Map<string, unknown>();
+const serialPortCache = new Map<string, unknown>();
+
+const BT_PRINTER_SERVICES = [
+  '000018f0-0000-1000-8000-00805f9b34fb',
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+  'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+  '0000ff00-0000-1000-8000-00805f9b34fb',
+  '0000ffe0-0000-1000-8000-00805f9b34fb',
+  '0000ae30-0000-1000-8000-00805f9b34fb',
+];
+
+export interface DetectedLocalDevice {
+  kind: PrinterConnectionType;
+  transport: 'WINDOWS' | 'USB' | 'BLUETOOTH' | 'SERIAL' | 'WIFI';
+  name: string;
+  address: string;
+  detail: string;
+  connected: boolean;
+}
+
+export function buildEscPosBytes(text: string, openDrawer = false): Uint8Array {
+  const encoder = new TextEncoder();
+  const parts: Uint8Array[] = [];
+  if (text && text.length > 0) {
+    parts.push(new Uint8Array([0x1b, 0x40])); // ESC @
+    parts.push(encoder.encode(text));
+    parts.push(new Uint8Array([0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x42, 0x00])); // feed + cut
+  }
+  if (openDrawer) {
+    parts.push(new Uint8Array([0x1b, 0x70, 0x00, 0x19, 0xfa])); // ESC p 0 25 250
+  }
+  const total = parts.reduce((sum, p) => sum + p.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const p of parts) {
+    out.set(p, offset);
+    offset += p.length;
+  }
+  return out;
+}
+
+export async function listConnectedDevicesOnHost(authToken?: string | null): Promise<DetectedLocalDevice[]> {
+  const results: DetectedLocalDevice[] = [];
+  const electronPOS = getElectronPOS();
+
+  if (electronPOS) {
+    try {
+      const winPrinters = await electronPOS.getPrinters();
+      for (const p of winPrinters) {
+        results.push({
+          kind: 'USB',
+          transport: 'WINDOWS',
+          name: p.displayName || p.name,
+          address: `WIN:${p.name}`,
+          detail: p.isDefault ? 'Printer Default Windows (Siap Cetak Langsung)' : 'Printer Terpasang di Windows',
+          connected: true,
+        });
+      }
+    } catch {
+      // ignore
+    }
+  } else if (authToken) {
+    try {
+      const res = await fetch('/api/v1/printers/windows', {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.printers)) {
+          for (const p of data.printers as Array<{ name: string; portName?: string; isDefault?: boolean }>) {
+            results.push({
+              kind: 'USB',
+              transport: 'WINDOWS',
+              name: p.name,
+              address: `WIN:${p.name}`,
+              detail: `${p.isDefault ? 'Default Windows · ' : ''}Port ${p.portName || 'USB/Lokal'} (Siap Cetak Langsung)`,
+              connected: true,
+            });
+          }
+        }
+      }
+    } catch {
+      // ignore when running on remote/cloud host
+    }
+  }
+
+  const nav = navigator as Navigator & {
+    usb?: {
+      getDevices: () => Promise<Array<{
+        vendorId: number;
+        productId: number;
+        productName?: string;
+        manufacturerName?: string;
+        opened?: boolean;
+      }>>;
+    };
+    serial?: {
+      getPorts: () => Promise<Array<{ getInfo?: () => { usbVendorId?: number; usbProductId?: number } }>>;
+    };
+    bluetooth?: {
+      getDevices?: () => Promise<Array<{ id: string; name?: string; gatt?: { connected?: boolean } }>>;
+    };
+  };
+
+  if (nav.usb?.getDevices) {
+    try {
+      const usbList = await nav.usb.getDevices();
+      for (const dev of usbList) {
+        const vid = dev.vendorId.toString(16).padStart(4, '0');
+        const pid = dev.productId.toString(16).padStart(4, '0');
+        const addr = `USB:${vid}:${pid}`;
+        usbDeviceCache.set(addr, dev);
+        results.push({
+          kind: 'USB',
+          transport: 'USB',
+          name: dev.productName || `Printer USB (${vid}:${pid})`,
+          address: addr,
+          detail: `${dev.manufacturerName || 'WebUSB'} · Langsung tanpa dialog browser`,
+          connected: true,
+        });
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (nav.serial?.getPorts) {
+    try {
+      const ports = await nav.serial.getPorts();
+      ports.forEach((port, idx) => {
+        const info = port.getInfo?.() || {};
+        const addr = `SERIAL:${idx}`;
+        serialPortCache.set(addr, port);
+        const label = info.usbVendorId
+          ? `Port Serial/COM (${info.usbVendorId.toString(16)}:${(info.usbProductId || 0).toString(16)})`
+          : `Port Serial / Bluetooth SPP #${idx + 1}`;
+        results.push({
+          kind: 'USB',
+          transport: 'SERIAL',
+          name: label,
+          address: addr,
+          detail: 'Web Serial COM · USB / Bluetooth SPP langsung',
+          connected: true,
+        });
+      });
+    } catch {
+      // ignore
+    }
+  }
+
+  if (nav.bluetooth?.getDevices) {
+    try {
+      const btList = await nav.bluetooth.getDevices();
+      for (const dev of btList) {
+        const addr = `BT:${dev.id.slice(0, 14)}`;
+        btDeviceCache.set(addr, dev);
+        results.push({
+          kind: 'BLUETOOTH',
+          transport: 'BLUETOOTH',
+          name: dev.name || 'Bluetooth Thermal Printer',
+          address: addr,
+          detail: dev.gatt?.connected ? 'Bluetooth GATT Terhubung' : 'Bluetooth Terpasang (Siap Hubungkan)',
+          connected: Boolean(dev.gatt?.connected),
+        });
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return results;
+}
+
+export async function scanUsbPrinter(): Promise<
+  { ok: true; name: string; address: string } | { ok: false; error: string }
+> {
+  const nav = navigator as Navigator & {
+    usb?: {
+      requestDevice: (opts: { filters: Array<Record<string, unknown>> }) => Promise<{
+        vendorId: number;
+        productId: number;
+        productName?: string;
+        manufacturerName?: string;
+      }>;
+    };
+  };
+  if (!nav.usb) {
+    return {
+      ok: false,
+      error:
+        'WebUSB tidak didukung di browser ini. Gunakan Chrome/Edge atau jalankan aplikasi Desktop Windows (.exe).',
+    };
+  }
+  try {
+    const dev = await nav.usb.requestDevice({ filters: [] });
+    const vid = dev.vendorId.toString(16).padStart(4, '0');
+    const pid = dev.productId.toString(16).padStart(4, '0');
+    const addr = `USB:${vid}:${pid}`;
+    usbDeviceCache.set(addr, dev);
+    return {
+      ok: true,
+      name: dev.productName || `Printer USB (${vid}:${pid})`,
+      address: addr,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Pemilihan printer USB dibatalkan.',
+    };
+  }
+}
+
+export async function scanSerialPrinter(): Promise<
+  { ok: true; name: string; address: string } | { ok: false; error: string }
+> {
+  const nav = navigator as Navigator & {
+    serial?: {
+      requestPort: () => Promise<{ getInfo?: () => { usbVendorId?: number; usbProductId?: number } }>;
+      getPorts: () => Promise<unknown[]>;
+    };
+  };
+  if (!nav.serial) {
+    return {
+      ok: false,
+      error: 'Web Serial tidak didukung di browser ini. Gunakan Chrome/Edge di desktop atau Android.',
+    };
+  }
+  try {
+    const port = await nav.serial.requestPort();
+    const allPorts = await nav.serial.getPorts();
+    const idx = Math.max(0, allPorts.indexOf(port));
+    const addr = `SERIAL:${idx}`;
+    serialPortCache.set(addr, port);
+    const info = port.getInfo?.() || {};
+    const name = info.usbVendorId
+      ? `Printer Serial (${info.usbVendorId.toString(16)}:${(info.usbProductId || 0).toString(16)})`
+      : `Port Serial / Bluetooth SPP #${idx + 1}`;
+    return { ok: true, name, address: addr };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Pemilihan port Serial/COM dibatalkan.',
+    };
+  }
+}
 
 export async function scanBluetoothPrinter(): Promise<
   { ok: true; name: string; address: string } | { ok: false; error: string }
@@ -223,11 +469,7 @@ export async function scanBluetoothPrinter(): Promise<
   try {
     const device = await nav.bluetooth.requestDevice({
       acceptAllDevices: true,
-      optionalServices: [
-        '000018f0-0000-1000-8000-00805f9b34fb',
-        '49535343-fe7d-4ae5-8fa9-9fafd205e455',
-        'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
-      ],
+      optionalServices: BT_PRINTER_SERVICES,
     });
     const addr = `BT:${device.id.slice(0, 14)}`;
     btDeviceCache.set(addr, device);
@@ -239,6 +481,276 @@ export async function scanBluetoothPrinter(): Promise<
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Pencarian Bluetooth dibatalkan.';
     return { ok: false, error: msg };
+  }
+}
+
+async function sendViaWebUsb(address: string, bytes: Uint8Array): Promise<{ ok: boolean; message: string }> {
+  const nav = navigator as Navigator & {
+    usb?: {
+      getDevices: () => Promise<Array<{
+        vendorId: number;
+        productId: number;
+        opened: boolean;
+        configuration: {
+          interfaces: Array<{
+            interfaceNumber: number;
+            alternates: Array<{
+              interfaceClass: number;
+              endpoints: Array<{ direction: string; type: string; endpointNumber: number }>;
+            }>;
+          }>;
+        } | null;
+        open: () => Promise<void>;
+        selectConfiguration: (n: number) => Promise<void>;
+        claimInterface: (n: number) => Promise<void>;
+        transferOut: (ep: number, data: BufferSource) => Promise<{ status: string }>;
+      }>>;
+    };
+  };
+  type UsbDev = NonNullable<typeof nav.usb> extends { getDevices: () => Promise<Array<infer T>> } ? T : never;
+  let device = usbDeviceCache.get(address) as UsbDev | undefined;
+  if (!device && nav.usb?.getDevices) {
+    const list = await nav.usb.getDevices();
+    device = list.find((d) => {
+      const vid = d.vendorId.toString(16).padStart(4, '0');
+      const pid = d.productId.toString(16).padStart(4, '0');
+      return `USB:${vid}:${pid}` === address;
+    });
+  }
+  if (!device) {
+    return { ok: false, message: `Printer ${address} belum dipasangkan di browser. Klik Cari USB terlebih dahulu.` };
+  }
+  if (!device.opened) await device.open();
+  if (!device.configuration) await device.selectConfiguration(1);
+  const ifaces = device.configuration?.interfaces || [];
+  let targetIface = ifaces.find((i) => i.alternates.some((a) => a.interfaceClass === 7));
+  if (!targetIface) {
+    targetIface = ifaces.find((i) =>
+      i.alternates.some((a) => a.endpoints.some((e) => e.direction === 'out'))
+    );
+  }
+  if (!targetIface) {
+    return { ok: false, message: `Endpoint cetak USB tidak ditemukan pada ${address}.` };
+  }
+  await device.claimInterface(targetIface.interfaceNumber);
+  const alt = targetIface.alternates.find((a) => a.endpoints.some((e) => e.direction === 'out'));
+  const ep = alt?.endpoints.find((e) => e.direction === 'out');
+  if (!ep) {
+    return { ok: false, message: `Endpoint output USB tidak tersedia pada ${address}.` };
+  }
+  await device.transferOut(ep.endpointNumber, bytes as unknown as BufferSource);
+  return { ok: true, message: `Terkirim langsung ke ${address} (WebUSB).` };
+}
+
+async function sendViaWebSerial(address: string, bytes: Uint8Array): Promise<{ ok: boolean; message: string }> {
+  const nav = navigator as Navigator & {
+    serial?: {
+      getPorts: () => Promise<Array<{
+        readable: unknown;
+        writable: WritableStream<Uint8Array> | null;
+        open: (opts: { baudRate: number }) => Promise<void>;
+      }>>;
+    };
+  };
+  type SerPort = NonNullable<typeof nav.serial> extends { getPorts: () => Promise<Array<infer T>> } ? T : never;
+  let port = serialPortCache.get(address) as SerPort | undefined;
+  if (!port && nav.serial?.getPorts) {
+    const ports = await nav.serial.getPorts();
+    const idx = Number(address.replace(/^SERIAL:/i, '')) || 0;
+    port = ports[idx];
+  }
+  if (!port) {
+    return { ok: false, message: `Port ${address} belum terhubung. Pilih port Serial/COM terlebih dahulu.` };
+  }
+  if (!port.writable) {
+    await port.open({ baudRate: 9600 });
+  }
+  const writer = port.writable?.getWriter();
+  if (!writer) {
+    return { ok: false, message: `Port ${address} tidak bisa ditulis.` };
+  }
+  try {
+    await writer.write(bytes);
+  } finally {
+    writer.releaseLock();
+  }
+  return { ok: true, message: `Terkirim langsung ke ${address} (Web Serial).` };
+}
+
+async function sendViaWebBluetooth(address: string, bytes: Uint8Array): Promise<{ ok: boolean; message: string }> {
+  type BtChar = {
+    properties?: { write?: boolean; writeWithoutResponse?: boolean };
+    writeValue?: (v: BufferSource) => Promise<void>;
+    writeValueWithoutResponse?: (v: BufferSource) => Promise<void>;
+  };
+  type BtDevice = {
+    id: string;
+    name?: string;
+    gatt?: {
+      connected?: boolean;
+      connect: () => Promise<{
+        getPrimaryServices: () => Promise<Array<{ getCharacteristics: () => Promise<BtChar[]> }>>;
+      }>;
+    };
+  };
+  let device = btDeviceCache.get(address) as BtDevice | undefined;
+  const nav = navigator as Navigator & {
+    bluetooth?: { getDevices?: () => Promise<BtDevice[]> };
+  };
+  if (!device && nav.bluetooth?.getDevices) {
+    const list = await nav.bluetooth.getDevices();
+    device = list.find((d) => `BT:${d.id.slice(0, 14)}` === address);
+  }
+  if (!device?.gatt) {
+    return { ok: false, message: `Printer Bluetooth ${address} belum terhubung. Klik Cari Bluetooth terlebih dahulu.` };
+  }
+  const server = await device.gatt.connect();
+  const services = await server.getPrimaryServices();
+  let writableChar: BtChar | null = null;
+  for (const svc of services) {
+    const chars = await svc.getCharacteristics();
+    const found = chars.find((c) => c.properties?.writeWithoutResponse || c.properties?.write);
+    if (found) {
+      writableChar = found;
+      break;
+    }
+  }
+  if (!writableChar) {
+    return { ok: false, message: `Karakteristik cetak Bluetooth GATT tidak ditemukan pada ${device.name || address}.` };
+  }
+  const chunkSize = 20;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.slice(i, i + chunkSize);
+    if (writableChar.writeValueWithoutResponse) {
+      await writableChar.writeValueWithoutResponse(chunk);
+    } else if (writableChar.writeValue) {
+      await writableChar.writeValue(chunk);
+    }
+  }
+  return { ok: true, message: `Terkirim langsung ke ${device.name || address} (Bluetooth).` };
+}
+
+export async function printDirectToAddress(params: {
+  address: string;
+  text: string;
+  openDrawer?: boolean;
+  authToken?: string | null;
+}): Promise<{ ok: boolean; message: string }> {
+  const addr = String(params.address || '').trim();
+  const upper = addr.toUpperCase();
+  const electronPOS = getElectronPOS();
+
+  if (electronPOS && (upper.startsWith('WIN:') || upper.startsWith('TCP:') || !upper.includes(':'))) {
+    try {
+      const res = await electronPOS.printEscPos({
+        address: addr,
+        text: params.text,
+        openDrawer: Boolean(params.openDrawer),
+      });
+      return {
+        ok: Boolean(res.ok),
+        message: res.ok ? res.message || `Terkirim ke ${addr}` : res.error || 'Gagal mencetak di Windows.',
+      };
+    } catch {
+      return { ok: false, message: `Gagal mencetak ke ${addr} lewat aplikasi Windows.` };
+    }
+  }
+
+  const bytes = buildEscPosBytes(params.text, Boolean(params.openDrawer));
+
+  if (upper.startsWith('USB:')) {
+    try {
+      return await sendViaWebUsb(addr, bytes);
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : '';
+      if (rawMsg.toLowerCase().includes('access denied') || rawMsg.toLowerCase().includes('claimed')) {
+        const usbDev = usbDeviceCache.get(addr) as { productName?: string } | undefined;
+        let winName = usbDev?.productName || '';
+        if (params.authToken) {
+          try {
+            const winListRes = await fetch('/api/v1/printers/windows', {
+              headers: { Authorization: `Bearer ${params.authToken}` },
+            });
+            if (winListRes.ok) {
+              const winListData = await winListRes.json();
+              const winPrinters = (winListData.printers || []) as Array<{ name: string; isDefault?: boolean }>;
+              const matched =
+                winPrinters.find((p) =>
+                  winName ? p.name.toLowerCase().includes(winName.toLowerCase()) || winName.toLowerCase().includes(p.name.toLowerCase()) : false
+                ) || winPrinters.find((p) => p.isDefault);
+              if (matched) winName = matched.name;
+            }
+          } catch {
+            // abaikan
+          }
+        }
+        if (winName && params.authToken) {
+          try {
+            const fallbackRes = await fetch('/api/v1/printers/print-escpos', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${params.authToken}`,
+              },
+              body: JSON.stringify({
+                address: `WIN:${winName}`,
+                text: params.text,
+                openDrawer: Boolean(params.openDrawer),
+              }),
+            });
+            const fallbackData = await fallbackRes.json();
+            if (fallbackRes.ok && fallbackData.ok) {
+              return { ok: true, message: `Terkirim lewat driver Windows "${winName}".` };
+            }
+          } catch {
+            // lanjut ke pesan panduan
+          }
+        }
+        return {
+          ok: false,
+          message: `Printer USB (${winName || addr}) dikunci driver Windows. Buka Pengaturan -> Segarkan -> pilih "WIN:${winName || 'Nama Printer'}" dengan klik "Pakai di Kasir".`,
+        };
+      }
+      return { ok: false, message: rawMsg || `Gagal cetak USB (${addr}).` };
+    }
+  }
+
+  if (upper.startsWith('SERIAL:')) {
+    try {
+      return await sendViaWebSerial(addr, bytes);
+    } catch (err) {
+      return { ok: false, message: err instanceof Error ? err.message : `Gagal cetak Serial (${addr}).` };
+    }
+  }
+
+  if (upper.startsWith('BT:')) {
+    try {
+      return await sendViaWebBluetooth(addr, bytes);
+    } catch (err) {
+      return { ok: false, message: err instanceof Error ? err.message : `Gagal cetak Bluetooth (${addr}).` };
+    }
+  }
+
+  try {
+    const res = await fetch('/api/v1/printers/print-escpos', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(params.authToken ? { Authorization: `Bearer ${params.authToken}` } : {}),
+      },
+      body: JSON.stringify({
+        address: addr,
+        text: params.text,
+        openDrawer: Boolean(params.openDrawer),
+      }),
+    });
+    const data = await res.json();
+    return {
+      ok: Boolean(res.ok && data.ok),
+      message: data.ok ? data.message || `Terkirim ke ${addr}` : data.error || 'Printer tidak merespons.',
+    };
+  } catch {
+    return { ok: false, message: `Gagal terhubung ke printer ${addr}.` };
   }
 }
 
@@ -418,13 +930,7 @@ export async function printOrderViaWifi(params: {
       : { ok: false, sent: [], failed: [`RawBT: ${res.message}`], skipped: [] };
   }
 
-  const electronPOS = getElectronPOS();
-  const printers = loadPrinters().filter(
-    (p) =>
-      p.enabled &&
-      (p.connectionType === 'WIFI' ||
-        (Boolean(electronPOS) && p.address.toUpperCase().startsWith('WIN:')))
-  );
+  const printers = loadPrinters().filter((p) => p.enabled);
   const wantedStations: PrinterStation[] =
     params.stations && params.stations.length > 0
       ? params.stations
@@ -479,45 +985,16 @@ export async function printOrderViaWifi(params: {
       extraSettings.openCashDrawer &&
       params.order.payment.toLowerCase().includes('tunai');
 
-    if (electronPOS) {
-      try {
-        const res = await electronPOS.printEscPos({
-          address: prt.address,
-          text,
-          openDrawer: shouldOpenDrawer,
-        });
-        if (res.ok) {
-          sent.push(`${prt.station} (${prt.address})`);
-        } else {
-          failed.push(`${prt.station} (${prt.address}): ${res.error || 'gagal mencetak'}`);
-        }
-      } catch {
-        failed.push(`${prt.station} (${prt.address}): gagal terhubung lewat Windows`);
-      }
-      continue;
-    }
-
-    try {
-      const res = await fetch('/api/v1/printers/print-escpos', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(params.authToken ? { Authorization: `Bearer ${params.authToken}` } : {}),
-        },
-        body: JSON.stringify({
-          address: prt.address,
-          text,
-          openDrawer: shouldOpenDrawer,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        sent.push(`${prt.station} (${prt.address})`);
-      } else {
-        failed.push(`${prt.station} (${prt.address}): ${data.error || 'tidak merespons'}`);
-      }
-    } catch {
-      failed.push(`${prt.station} (${prt.address}): gagal terhubung`);
+    const res = await printDirectToAddress({
+      address: prt.address,
+      text,
+      openDrawer: shouldOpenDrawer,
+      authToken: params.authToken,
+    });
+    if (res.ok) {
+      sent.push(`${prt.station} (${prt.address})`);
+    } else {
+      failed.push(`${prt.station} (${prt.address}): ${res.message}`);
     }
   }
 
@@ -541,6 +1018,7 @@ export async function triggerCashDrawer(
     return { ok: false, message: 'Printer kasir belum dikonfigurasi.' };
   }
 
+  const addrUpper = cashierPrinter.address.toUpperCase();
   const electronPOS = getElectronPOS();
   if (electronPOS) {
     try {
@@ -555,6 +1033,15 @@ export async function triggerCashDrawer(
         message: `Gagal membuka laci kas via Windows (${cashierPrinter.address}).`,
       };
     }
+  }
+
+  if (addrUpper.startsWith('USB:') || addrUpper.startsWith('SERIAL:') || addrUpper.startsWith('BT:')) {
+    return printDirectToAddress({
+      address: cashierPrinter.address,
+      text: '',
+      openDrawer: true,
+      authToken,
+    });
   }
 
   try {

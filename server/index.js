@@ -5,7 +5,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createInitialState } from './defaultState.js';
 import { createStore } from './store.js';
@@ -898,12 +898,130 @@ app.post('/api/v1/printers/scan-wifi', requireStaff, async (req, res) => {
   }
 });
 
+app.get('/api/v1/printers/windows', requireStaff, async (_req, res) => {
+  if (IS_VERCEL || process.platform !== 'win32') {
+    return res.json({ ok: true, printers: [] });
+  }
+  try {
+    const stdout = await new Promise((resolve, reject) => {
+      execFile(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          'Get-Printer | Select-Object Name,DriverName,PortName,Default | ConvertTo-Json -Compress',
+        ],
+        { timeout: 6000 },
+        (err, out) => (err ? reject(err) : resolve(out))
+      );
+    });
+    const parsed = JSON.parse(String(stdout || '[]').trim() || '[]');
+    const list = Array.isArray(parsed) ? parsed : [parsed];
+    res.json({
+      ok: true,
+      printers: list.map((p) => ({
+        name: p.Name,
+        driverName: p.DriverName,
+        portName: p.PortName,
+        isDefault: Boolean(p.Default),
+      })),
+    });
+  } catch (err) {
+    res.json({ ok: false, printers: [], error: err?.message || 'Gagal membaca printer Windows.' });
+  }
+});
+
+function sendRawToWindowsPrinterServer(printerName, buffer) {
+  return new Promise((resolve, reject) => {
+    const b64 = buffer.toString('base64');
+    const safeName = String(printerName).replace(/'/g, "''");
+    const psScript = `
+$code = @"
+using System;
+using System.Runtime.InteropServices;
+public class RawPrinterSrv {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+  public class DOCINFOA {
+    [MarshalAs(UnmanagedType.LPStr)] public string pDocName;
+    [MarshalAs(UnmanagedType.LPStr)] public string pOutputFile;
+    [MarshalAs(UnmanagedType.LPStr)] public string pDataType;
+  }
+  [DllImport("winspool.Drv", EntryPoint = "OpenPrinterA", SetLastError = true, CharSet = CharSet.Ansi)]
+  public static extern bool OpenPrinter(string szPrinter, out IntPtr hPrinter, IntPtr pd);
+  [DllImport("winspool.Drv", SetLastError = true)]
+  public static extern bool ClosePrinter(IntPtr hPrinter);
+  [DllImport("winspool.Drv", EntryPoint = "StartDocPrinterA", SetLastError = true, CharSet = CharSet.Ansi)]
+  public static extern bool StartDocPrinter(IntPtr hPrinter, int level, [In, MarshalAs(UnmanagedType.LPStruct)] DOCINFOA di);
+  [DllImport("winspool.Drv", SetLastError = true)]
+  public static extern bool EndDocPrinter(IntPtr hPrinter);
+  [DllImport("winspool.Drv", SetLastError = true)]
+  public static extern bool StartPagePrinter(IntPtr hPrinter);
+  [DllImport("winspool.Drv", SetLastError = true)]
+  public static extern bool EndPagePrinter(IntPtr hPrinter);
+  [DllImport("winspool.Drv", SetLastError = true)]
+  public static extern bool WritePrinter(IntPtr hPrinter, IntPtr pBytes, int dwCount, out int dwWritten);
+  public static bool SendBytes(string printerName, byte[] bytes) {
+    IntPtr hPrinter;
+    if (!OpenPrinter(printerName, out hPrinter, IntPtr.Zero)) return false;
+    var di = new DOCINFOA { pDocName = "Dapoer Katendjo POS", pDataType = "RAW" };
+    bool ok = false;
+    if (StartDocPrinter(hPrinter, 1, di)) {
+      if (StartPagePrinter(hPrinter)) {
+        IntPtr pUnmanaged = Marshal.AllocCoTaskMem(bytes.Length);
+        Marshal.Copy(bytes, 0, pUnmanaged, bytes.Length);
+        int written = 0;
+        ok = WritePrinter(hPrinter, pUnmanaged, bytes.Length, out written);
+        Marshal.FreeCoTaskMem(pUnmanaged);
+        EndPagePrinter(hPrinter);
+      }
+      EndDocPrinter(hPrinter);
+    }
+    ClosePrinter(hPrinter);
+    return ok;
+  }
+}
+"@
+Add-Type -TypeDefinition $code -Language CSharp
+$bytes = [Convert]::FromBase64String('${b64}')
+$ok = [RawPrinterSrv]::SendBytes('${safeName}', $bytes)
+if (-not $ok) { exit 1 }
+`;
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psScript], { timeout: 8000 }, (err) => {
+      if (err) return reject(err);
+      resolve();
+    });
+  });
+}
+
 app.post('/api/v1/printers/print-escpos', requireStaff, async (req, res) => {
-  const rawAddress = String(req.body?.address || '').replace(/^TCP:/i, '').trim();
-  const [host, portStr] = rawAddress.split(':');
-  const port = Number(portStr) || 9100;
+  const fullAddress = String(req.body?.address || '').trim();
   const text = String(req.body?.text || 'DAPOER KATENDJO\nTest Cetak Printer\n\n\n');
   const openDrawer = Boolean(req.body?.openDrawer);
+
+  if (fullAddress.toUpperCase().startsWith('WIN:')) {
+    if (IS_VERCEL || process.platform !== 'win32') {
+      return res.status(400).json({ ok: false, error: 'Printer WIN: hanya tersedia di server Windows lokal atau aplikasi Electron.' });
+    }
+    const printerName = fullAddress.slice(4).trim();
+    try {
+      const init = Buffer.from([0x1b, 0x40]);
+      const body = Buffer.from(text + '\n\n\n', 'utf8');
+      const cut = Buffer.from([0x1d, 0x56, 0x42, 0x00]);
+      const drawerKick = openDrawer ? Buffer.from([0x1b, 0x70, 0x00, 0x19, 0xfa]) : Buffer.alloc(0);
+      await sendRawToWindowsPrinterServer(printerName, Buffer.concat([init, body, cut, drawerKick]));
+      return res.json({ ok: true, message: `Terkirim ke printer Windows "${printerName}".` });
+    } catch (err) {
+      return res.status(502).json({
+        ok: false,
+        error: err?.message || `Gagal mencetak ke printer Windows "${printerName}".`,
+      });
+    }
+  }
+
+  const rawAddress = fullAddress.replace(/^TCP:/i, '').trim();
+  const [host, portStr] = rawAddress.split(':');
+  const port = Number(portStr) || 9100;
   if (!host) {
     return res.status(400).json({ ok: false, error: 'Alamat IP printer tidak valid.' });
   }

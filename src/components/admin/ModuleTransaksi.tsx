@@ -354,11 +354,19 @@ export function ModuleTransaksi({
         text: `Berhasil dicetak ke ${res.sent.join(', ')}.${skippedText}`,
       });
     } else {
+      const firstFail = res.failed[0] || '';
+      const isLocalConn =
+        firstFail.includes('USB:') ||
+        firstFail.includes('BT:') ||
+        firstFail.includes('SERIAL:') ||
+        firstFail.includes('WIN:');
       setWifiPrintNotice({
         ok: false,
         text:
           res.failed.length > 0
-            ? `Printer tidak merespons (${res.failed[0]}). Pastikan perangkat berada di Wi-Fi yang sama dengan printer.`
+            ? isLocalConn
+              ? `Printer gagal mencetak (${firstFail}). Periksa koneksi USB/Bluetooth/Windows di tab Printer.`
+              : `Printer tidak merespons (${firstFail}). Pastikan perangkat berada di Wi-Fi yang sama dengan printer.`
             : 'Belum ada item/printer aktif untuk stasiun ini. Cek Pengaturan Printer.',
       });
     }

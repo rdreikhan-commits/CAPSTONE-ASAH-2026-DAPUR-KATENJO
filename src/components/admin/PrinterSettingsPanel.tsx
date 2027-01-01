@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bluetooth,
   CheckCircle2,
@@ -7,8 +7,10 @@ import {
   Plus,
   Printer,
   Radio,
+  RefreshCw,
   Search,
   Trash2,
+  Usb,
   Volume2,
   Wifi,
   X,
@@ -16,24 +18,30 @@ import {
 import { getAuthToken } from '../../lib/apiClient';
 import {
   getElectronPOS,
+  listConnectedDevicesOnHost,
   loadExtraPosSettings,
   loadPrinters,
   playOnlineOrderChime,
   PRINTER_BRANDS,
+  printDirectToAddress,
   ROUTABLE_MENU_CATEGORIES,
   saveExtraPosSettings,
   savePrinters,
   scanBluetoothPrinter,
+  scanSerialPrinter,
+  scanUsbPrinter,
   sendToRawbt,
   triggerCashDrawer,
+  type DetectedLocalDevice,
   type ExtraPosSettings,
   type PrinterBrand,
   type PrinterConfig,
+  type PrinterConnectionType,
   type PrinterStation,
 } from '../../lib/printerManager';
 
 interface DiscoveredDevice {
-  kind: 'WIFI' | 'BLUETOOTH';
+  kind: PrinterConnectionType;
   name: string;
   address: string;
   detail: string;
@@ -48,6 +56,10 @@ export function PrinterSettingsPanel() {
   const [isNewPrinter, setIsNewPrinter] = useState(false);
   const [scanningWifi, setScanningWifi] = useState(false);
   const [scanningBt, setScanningBt] = useState(false);
+  const [scanningUsb, setScanningUsb] = useState(false);
+  const [localDevices, setLocalDevices] = useState<DetectedLocalDevice[]>([]);
+  const [loadingLocal, setLoadingLocal] = useState(false);
+  const [localTestNotice, setLocalTestNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [discoveredDevices, setDiscoveredDevices] = useState<DiscoveredDevice[]>([]);
   const [btPendingConfirm, setBtPendingConfirm] = useState<DiscoveredDevice | null>(null);
   const [scannedSubnet, setScannedSubnet] = useState('');
@@ -60,6 +72,37 @@ export function PrinterSettingsPanel() {
   const [testPrintMsg, setTestPrintMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [drawerNotice, setDrawerNotice] = useState<string>('');
   const electronPOS = getElectronPOS();
+
+  const refreshLocalDevices = async () => {
+    setLoadingLocal(true);
+    try {
+      const list = await listConnectedDevicesOnHost(getAuthToken());
+      setLocalDevices(list);
+    } finally {
+      setLoadingLocal(false);
+    }
+  };
+
+  useEffect(() => {
+    void refreshLocalDevices();
+  }, []);
+
+  const assignDeviceToStation = (dev: { kind: PrinterConnectionType; name: string; address: string }, station: PrinterStation = 'KASIR') => {
+    const existing = printers.find((p) => p.station === station);
+    if (existing) {
+      persistPrinters(
+        printers.map((p) =>
+          p.id === existing.id
+            ? { ...p, connectionType: dev.kind, address: dev.address, series: dev.name, enabled: true }
+            : p
+        )
+      );
+      setLocalTestNotice({
+        ok: true,
+        text: `${dev.name} (${dev.address}) dipasang ke stasiun ${station} — siap cetak langsung tanpa dialog browser.`,
+      });
+    }
+  };
 
   const handleWindowsPrintersScan = async () => {
     if (!electronPOS) return;
@@ -172,7 +215,59 @@ export function PrinterSettingsPanel() {
   const openDeviceDiscovery = () => {
     setShowDiscoveryModal(true);
     setBtPendingConfirm(null);
+    void refreshLocalDevices().then(() => {
+      void listConnectedDevicesOnHost(getAuthToken()).then((locals) => {
+        if (locals.length > 0) {
+          setDiscoveredDevices(
+            locals.map((d) => ({
+              kind: d.kind,
+              name: d.name,
+              address: d.address,
+              detail: d.detail,
+            }))
+          );
+        }
+      });
+    });
     void runWifiDiscovery();
+  };
+
+  const handleUsbScan = async () => {
+    setScanningUsb(true);
+    setDiscoveryMsg('Membuka pemilihan printer USB (WebUSB)...');
+    const res = await scanUsbPrinter();
+    setScanningUsb(false);
+    if (res.ok) {
+      const dev: DiscoveredDevice = {
+        kind: 'USB',
+        name: res.name,
+        address: res.address,
+        detail: 'WebUSB Terhubung · Cetak langsung tanpa dialog browser',
+      };
+      setDiscoveredDevices((prev) => [dev, ...prev.filter((d) => d.address !== dev.address)]);
+      setDiscoveryMsg(`Printer USB "${res.name}" terdeteksi dan siap digunakan.`);
+      void refreshLocalDevices();
+    } else {
+      setDiscoveryMsg(res.error);
+    }
+  };
+
+  const handleSerialScan = async () => {
+    setDiscoveryMsg('Membuka pemilihan port Serial / COM (USB-Serial atau Bluetooth SPP)...');
+    const res = await scanSerialPrinter();
+    if (res.ok) {
+      const dev: DiscoveredDevice = {
+        kind: 'USB',
+        name: res.name,
+        address: res.address,
+        detail: 'Port Serial/COM · Cetak langsung tanpa dialog browser',
+      };
+      setDiscoveredDevices((prev) => [dev, ...prev.filter((d) => d.address !== dev.address)]);
+      setDiscoveryMsg(`Port "${res.name}" terhubung dan siap digunakan.`);
+      void refreshLocalDevices();
+    } else {
+      setDiscoveryMsg(res.error);
+    }
   };
 
   const handleBluetoothScan = async () => {
@@ -236,59 +331,131 @@ export function PrinterSettingsPanel() {
     setTestingPrint(true);
     setTestPrintMsg(null);
     const testText = `DAPOER KATENDJO\nTest Cetak ${editingPrinter.station}\n${editingPrinter.brand} ${editingPrinter.series}\n${new Date().toLocaleString('id-ID')}`;
-    if (electronPOS) {
-      try {
-        const data = await electronPOS.printEscPos({
-          address: editingPrinter.address,
-          text: testText,
-        });
-        setTestPrintMsg({
-          ok: Boolean(data.ok),
-          text: data.ok
-            ? data.message || 'Test cetak berhasil dikirim dari Windows.'
-            : data.error || 'Gagal mencetak lewat aplikasi Windows.',
-        });
-      } catch {
-        setTestPrintMsg({ ok: false, text: 'Gagal menjalankan test cetak di Windows.' });
-      }
-      setTestingPrint(false);
-      return;
-    }
-    if (editingPrinter.connectionType === 'WIFI') {
-      try {
-        const token = getAuthToken();
-        const res = await fetch('/api/v1/printers/print-escpos', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({
-            address: editingPrinter.address,
-            text: testText,
-          }),
-        });
-        const data = await res.json();
-        setTestPrintMsg({
-          ok: Boolean(data.ok),
-          text: data.ok
-            ? data.message
-            : data.error || 'Printer Wi-Fi belum terhubung di jaringan lokal.',
-        });
-      } catch {
-        setTestPrintMsg({ ok: false, text: 'Gagal mengirim test cetak ke backend.' });
-      }
-    } else {
-      setTestPrintMsg({
-        ok: true,
-        text: `Test cetak Bluetooth disiapkan untuk ${editingPrinter.address} (${editingPrinter.brand} ${editingPrinter.series}).`,
-      });
-    }
+    const token = getAuthToken();
+    const res = await printDirectToAddress({
+      address: editingPrinter.address,
+      text: testText,
+      authToken: token,
+    });
+    setTestPrintMsg({
+      ok: res.ok,
+      text: res.message,
+    });
     setTestingPrint(false);
   };
 
   return (
     <div className="space-y-5">
+      {/* Perangkat Terhubung Langsung di Perangkat Ini (USB / Bluetooth / Serial / Windows) */}
+      <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden text-xs">
+        <div className="px-5 py-3.5 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-bold text-sm text-stone-900 flex items-center gap-2">
+              <Usb className="w-4 h-4 text-sky-700" />
+              Perangkat Printer Terhubung di Perangkat Ini
+            </h3>
+            <p className="text-[11px] text-stone-500 mt-0.5">
+              Cetak langsung via USB, Bluetooth, Serial COM, atau Wi-Fi/LAN tanpa dialog print browser.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleUsbScan()}
+              className="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold inline-flex items-center gap-1"
+            >
+              <Usb className="w-3.5 h-3.5" /> Hubungkan USB
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleBluetoothScan()}
+              className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold inline-flex items-center gap-1"
+            >
+              <Bluetooth className="w-3.5 h-3.5" /> Hubungkan Bluetooth
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSerialScan()}
+              className="px-2.5 py-1.5 rounded-lg bg-stone-700 hover:bg-stone-800 text-white font-semibold inline-flex items-center gap-1"
+            >
+              <Radio className="w-3.5 h-3.5" /> Port Serial/COM
+            </button>
+            <button
+              type="button"
+              onClick={() => void refreshLocalDevices()}
+              disabled={loadingLocal}
+              className="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-semibold inline-flex items-center gap-1"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingLocal ? 'animate-spin' : ''}`} /> Segarkan
+            </button>
+          </div>
+        </div>
+
+        {localTestNotice && (
+          <div
+            className={`mx-5 mt-3 px-3 py-2 rounded-xl border text-[11px] flex items-center gap-2 ${
+              localTestNotice.ok
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-amber-50 border-amber-200 text-amber-800'
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{localTestNotice.text}</span>
+          </div>
+        )}
+
+        <div className="divide-y divide-stone-100">
+          {localDevices.length === 0 ? (
+            <div className="px-5 py-4 text-[11px] text-stone-500">
+              Belum ada perangkat USB, Bluetooth, atau Port Serial yang dipasangkan ke browser/perangkat ini.
+              Klik <b>Hubungkan USB</b>, <b>Hubungkan Bluetooth</b>, atau <b>Port Serial/COM</b> di atas untuk mendaftarkan printer Anda.
+            </div>
+          ) : (
+            localDevices.map((dev) => (
+              <div
+                key={`${dev.transport}-${dev.address}`}
+                className="px-5 py-3 flex flex-wrap items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 font-bold text-[10px]">
+                    {dev.transport}
+                  </span>
+                  <div>
+                    <div className="font-bold text-stone-900">{dev.name}</div>
+                    <div className="text-[11px] text-stone-500 font-mono">
+                      {dev.address} · {dev.detail}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await printDirectToAddress({
+                        address: dev.address,
+                        text: `DAPOER KATENDJO\nTest Cetak Langsung\n${dev.name}\n${new Date().toLocaleString('id-ID')}`,
+                        authToken: getAuthToken(),
+                      });
+                      setLocalTestNotice({ ok: res.ok, text: res.message });
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold"
+                  >
+                    Test Cetak
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => assignDeviceToStation(dev, 'KASIR')}
+                    className="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
+                  >
+                    Pakai di Kasir
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
       {/* Daftar Printer gaya Olsera */}
       <div className="bg-white rounded-2xl border border-stone-200/90 overflow-hidden text-xs">
         <div className="px-5 py-3.5 border-b border-stone-100 flex items-center justify-between gap-2">
@@ -547,6 +714,28 @@ export function PrinterSettingsPanel() {
                       <span>{editingPrinter.brand}</span>
                       <span className="text-[10px] text-sky-700">Pilih</span>
                     </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-stone-500 mb-1">Jenis Koneksi</label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(['WIFI', 'BLUETOOTH', 'USB'] as PrinterConnectionType[]).map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() =>
+                          setEditingPrinter({ ...editingPrinter, connectionType: type })
+                        }
+                        className={`py-2 px-2 rounded-xl border font-bold text-[11px] transition ${
+                          editingPrinter.connectionType === type
+                            ? 'bg-emerald-700 border-emerald-700 text-white'
+                            : 'bg-white border-stone-300 text-stone-700 hover:bg-stone-50'
+                        }`}
+                      >
+                        {type === 'WIFI' ? 'Wi-Fi / LAN' : type === 'BLUETOOTH' ? 'Bluetooth' : 'USB / Serial'}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -877,6 +1066,27 @@ export function PrinterSettingsPanel() {
                     <Radio className="w-3.5 h-3.5" />
                   )}
                   Cari Bluetooth
+                </button>
+                <button
+                  type="button"
+                  disabled={scanningUsb}
+                  onClick={() => void handleUsbScan()}
+                  className="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-semibold inline-flex items-center justify-center gap-1.5"
+                >
+                  {scanningUsb ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Usb className="w-3.5 h-3.5" />
+                  )}
+                  Cari USB
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSerialScan()}
+                  className="py-2.5 px-3 rounded-xl bg-stone-700 hover:bg-stone-800 text-white font-semibold inline-flex items-center justify-center gap-1.5"
+                >
+                  <Radio className="w-3.5 h-3.5" />
+                  Port Serial / COM
                 </button>
                 {electronPOS && (
                   <button
