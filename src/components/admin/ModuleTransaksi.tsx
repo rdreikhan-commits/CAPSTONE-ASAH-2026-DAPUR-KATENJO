@@ -296,6 +296,23 @@ export function ModuleTransaksi({
   const [showOrderLogModal, setShowOrderLogModal] = useState(false);
   const [showPosPrinterModal, setShowPosPrinterModal] = useState(false);
   const [wifiPrintNotice, setWifiPrintNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [stockWarningMenu, setStockWarningMenu] = useState<AppState['menus'][number] | null>(null);
+  const [variantPickerMenu, setVariantPickerMenu] = useState<AppState['menus'][number] | null>(null);
+  const [itemDetailDraft, setItemDetailDraft] = useState<{
+    menu: AppState['menus'][number];
+    editingKey?: string;
+    isCustom?: boolean;
+    variant: string;
+    qty: number;
+    price: number;
+    discount: number;
+    discountType: 'rp' | 'pct';
+    note: string;
+    dineIn: boolean;
+  } | null>(null);
+  const [posItemMeta, setPosItemMeta] = useState<
+    Record<string, { variant?: string; note?: string; dineIn?: boolean }>
+  >({});
 
   const activeHistoryOrder = useMemo(() => {
     if (!selectedHistoryOrder) return null;
@@ -1110,53 +1127,98 @@ export function ModuleTransaksi({
                   </div>
                 ) : (
                   <>
-                    {cartEntries.map(({ menu, qty }) => (
-                      <div key={menu.id} className="grid grid-cols-12 items-center px-4 py-2.5">
-                        <div className="col-span-5 pr-1">
-                          <div className="font-semibold text-stone-900 leading-tight">{menu.name}</div>
-                          <div className="text-[10px] text-stone-500 tabular-nums">
-                            {formatRupiah(menu.price)}
+                    {cartEntries.map(({ menu, qty }) => {
+                      const meta = posItemMeta[menu.id];
+                      return (
+                        <div
+                          key={menu.id}
+                          onClick={() =>
+                            setItemDetailDraft({
+                              menu,
+                              editingKey: menu.id,
+                              isCustom: false,
+                              variant: meta?.variant || '',
+                              qty,
+                              price: menu.price,
+                              discount: 0,
+                              discountType: 'rp',
+                              note: meta?.note || '',
+                              dineIn: meta?.dineIn !== false,
+                            })
+                          }
+                          className="grid grid-cols-12 items-center px-4 py-2.5 cursor-pointer hover:bg-stone-50 transition"
+                        >
+                          <div className="col-span-5 pr-1">
+                            <div className="font-semibold text-stone-900 leading-tight">{menu.name}</div>
+                            {meta?.variant && (
+                              <div className="text-[10px] font-bold text-emerald-700 uppercase mt-0.5">
+                                {meta.variant}
+                              </div>
+                            )}
+                            {meta?.note && (
+                              <div className="text-[10px] text-amber-700 italic truncate">
+                                {meta.note}
+                              </div>
+                            )}
+                            <div className="text-[10px] text-stone-500 tabular-nums">
+                              {formatRupiah(menu.price)}
+                            </div>
                           </div>
-                        </div>
-                        <div className="col-span-4 flex items-center justify-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPosCart((p) => ({ ...p, [menu.id]: Math.max(0, (p[menu.id] || 0) - 1) }))
-                            }
-                            className="w-6 h-6 rounded-md bg-stone-100 border border-stone-300 font-bold"
+                          <div
+                            className="col-span-4 flex items-center justify-center gap-1"
+                            onClick={(e) => e.stopPropagation()}
                           >
-                            -
-                          </button>
-                          <span className="w-5 text-center font-bold tabular-nums">{qty}</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPosCart((p) => ({ ...p, [menu.id]: (p[menu.id] || 0) + 1 }))
-                            }
-                            className="w-6 h-6 rounded-md bg-emerald-700 text-white font-bold"
-                          >
-                            +
-                          </button>
-                        </div>
-                        <div className="col-span-3 text-right font-bold tabular-nums text-stone-900">
-                          {formatRupiah(menu.price * qty)}
-                        </div>
-                      </div>
-                    ))}
-                    {customCartItems.map((c) => (
-                      <div key={c.id} className="grid grid-cols-12 items-center px-4 py-2.5 bg-emerald-50/40">
-                        <div className="col-span-5 pr-1">
-                          <div className="font-semibold text-stone-900 leading-tight">
-                            {c.name}{' '}
-                            <span className="text-[9px] font-bold px-1 py-0.2 rounded bg-emerald-100 text-emerald-800">
-                              Custom
-                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPosCart((p) => ({ ...p, [menu.id]: Math.max(0, (p[menu.id] || 0) - 1) }))
+                              }
+                              className="w-6 h-6 rounded-md bg-stone-100 border border-stone-300 font-bold"
+                            >
+                              -
+                            </button>
+                            <span className="w-5 text-center font-bold tabular-nums">{qty}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPosCart((p) => ({ ...p, [menu.id]: (p[menu.id] || 0) + 1 }))
+                              }
+                              className="w-6 h-6 rounded-md bg-emerald-700 text-white font-bold"
+                            >
+                              +
+                            </button>
                           </div>
-                          <div className="text-[10px] text-stone-500 tabular-nums">
-                            {formatRupiah(c.price)}
+                          <div className="col-span-3 text-right font-bold tabular-nums text-stone-900">
+                            {formatRupiah(menu.price * qty)}
                           </div>
                         </div>
+                      );
+                    })}
+                    {customCartItems.map((c) => {
+                      const cMeta = posItemMeta[c.id];
+                      return (
+                        <div key={c.id} className="grid grid-cols-12 items-center px-4 py-2.5 bg-emerald-50/40">
+                          <div className="col-span-5 pr-1">
+                            <div className="font-semibold text-stone-900 leading-tight">
+                              {c.name}{' '}
+                              <span className="text-[9px] font-bold px-1 py-0.2 rounded bg-emerald-100 text-emerald-800">
+                                Custom
+                              </span>
+                            </div>
+                            {cMeta?.variant && (
+                              <div className="text-[10px] font-bold text-emerald-700 uppercase mt-0.5">
+                                {cMeta.variant}
+                              </div>
+                            )}
+                            {cMeta?.note && (
+                              <div className="text-[10px] text-amber-700 italic truncate">
+                                {cMeta.note}
+                              </div>
+                            )}
+                            <div className="text-[10px] text-stone-500 tabular-nums">
+                              {formatRupiah(c.price)}
+                            </div>
+                          </div>
                         <div className="col-span-4 flex items-center justify-center gap-1">
                           <button
                             type="button"
@@ -1188,7 +1250,8 @@ export function ModuleTransaksi({
                           {formatRupiah(c.price * c.qty)}
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </>
                 )}
               </div>
@@ -1706,8 +1769,27 @@ export function ModuleTransaksi({
                           <div
                             key={m.id}
                             onClick={() => {
-                              if (!m.available) return;
-                              setPosCart((p) => ({ ...p, [m.id]: (p[m.id] || 0) + 1 }));
+                              if (!m.available) {
+                                setStockWarningMenu(m);
+                                return;
+                              }
+                              const isDrink = ['Coffee', 'Milk Base', 'Juice', 'Tea'].includes(
+                                m.category
+                              );
+                              if (isDrink) {
+                                setVariantPickerMenu(m);
+                              } else {
+                                setItemDetailDraft({
+                                  menu: m,
+                                  variant: '',
+                                  qty: 1,
+                                  price: m.price,
+                                  discount: 0,
+                                  discountType: 'rp',
+                                  note: '',
+                                  dineIn: true,
+                                });
+                              }
                             }}
                             className={`rounded-xl border overflow-hidden flex flex-col justify-between transition select-none ${
                               !m.available
@@ -2556,6 +2638,365 @@ export function ModuleTransaksi({
                 </div>
               );
             })()}
+
+            {/* Modal Peringatan Stok Habis */}
+            {stockWarningMenu && (
+              <div className="fixed inset-0 bg-black/55 z-[60] flex items-center justify-center p-4 no-print">
+                <div className="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-stone-200 space-y-3 text-xs">
+                  <div className="font-bold text-sm text-rose-700">Stok Menu Habis / Kosong</div>
+                  <p className="text-stone-600">
+                    Menu <strong>{stockWarningMenu.name}</strong> saat ini ditandai habis. Tetap lanjutkan input pesanan?
+                  </p>
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setStockWarningMenu(null)}
+                      className="flex-1 py-2 rounded-xl border border-stone-300 text-stone-700 font-semibold"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const m = stockWarningMenu;
+                        setStockWarningMenu(null);
+                        setItemDetailDraft({
+                          menu: m,
+                          variant: '',
+                          qty: 1,
+                          price: m.price,
+                          discount: 0,
+                          discountType: 'rp',
+                          note: '',
+                          dineIn: true,
+                        });
+                      }}
+                      className="flex-1 py-2 rounded-xl bg-rose-600 text-white font-bold"
+                    >
+                      Tetap Lanjut
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Modal Pilihan Varian (Video 2: DINGIN / PANAS - Translucent Glass Style) */}
+            {variantPickerMenu && (
+              <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-[60] flex items-center justify-center p-4 no-print">
+                <div className="bg-emerald-950/85 backdrop-blur-md text-white rounded-2xl max-w-xs w-full overflow-hidden shadow-2xl border border-white/20 text-xs">
+                  <div className="px-4 py-3 border-b border-white/15 flex items-center justify-between">
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">
+                        Pilih Varian
+                      </div>
+                      <div className="font-bold text-sm text-white">{variantPickerMenu.name}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setVariantPickerMenu(null)}
+                      className="p-1 text-rose-400 hover:text-rose-300"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="p-4 space-y-2">
+                    {(['DINGIN', 'PANAS'] as const).map((v) => {
+                      const variantPrice = variantPickerMenu.variantPrices?.[v] ?? variantPickerMenu.price;
+                      return (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => {
+                            const m = variantPickerMenu;
+                            setVariantPickerMenu(null);
+                            setItemDetailDraft({
+                              menu: m,
+                              variant: v,
+                              qty: 1,
+                              price: variantPrice,
+                              discount: 0,
+                              discountType: 'rp',
+                              note: '',
+                              dineIn: true,
+                            });
+                          }}
+                          className="w-full py-3 px-4 rounded-xl bg-white/10 border border-white/20 hover:bg-emerald-600/70 hover:border-emerald-400 font-bold text-white flex items-center justify-between transition"
+                        >
+                          <span>{v}</span>
+                          <span className="text-emerald-200">{formatRupiah(variantPrice)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Modal Detail Item Pesanan (Full-Height Right Drawer Transparan gaya Tablet Olsera) */}
+            {itemDetailDraft && (
+              <div className="fixed inset-0 bg-black/35 backdrop-blur-[1px] z-[60] flex justify-end no-print">
+                <div className="bg-gradient-to-b from-emerald-900/90 to-emerald-950/95 backdrop-blur-md text-white w-full sm:w-[75%] md:w-[60%] lg:w-[52%] h-full flex flex-col justify-between shadow-2xl border-l border-white/20 text-xs">
+                  {/* Top Tabs ala Olsera */}
+                  <div className="px-5 pt-4 border-b border-white/15 flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-6 text-xs sm:text-sm font-bold">
+                      <span className="pb-3 border-b-2 border-emerald-300 text-white">
+                        Item Pesanan
+                      </span>
+                      <span className="pb-3 text-white/55">
+                        Resep ({itemDetailDraft.menu.recipe.length})
+                      </span>
+                      <span className="pb-3 text-white/55">Varian</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setItemDetailDraft(null)}
+                      className="pb-2.5 text-rose-400 hover:text-rose-300"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                    {/* Header Menu + Toggle DINE-IN */}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-full bg-emerald-600/80 border border-white/25 text-white font-bold flex items-center justify-center shrink-0">
+                          {itemDetailDraft.menu.name
+                            .split(' ')
+                            .slice(0, 2)
+                            .map((w) => w[0]?.toUpperCase() || '')
+                            .join('')}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-bold text-sm text-white truncate">
+                            {itemDetailDraft.menu.name}
+                          </div>
+                          {itemDetailDraft.variant && (
+                            <span className="inline-block px-2 py-0.5 rounded bg-white/15 border border-white/20 text-emerald-200 text-[10px] font-bold uppercase mt-0.5">
+                              {itemDetailDraft.variant}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setItemDetailDraft({
+                            ...itemDetailDraft,
+                            dineIn: !itemDetailDraft.dineIn,
+                          })
+                        }
+                        className="inline-flex items-center gap-2 text-xs font-bold text-white shrink-0"
+                      >
+                        <span
+                          className={`w-4 h-4 rounded-full border border-white/50 ${
+                            itemDetailDraft.dineIn ? 'bg-white' : 'bg-transparent'
+                          }`}
+                        />
+                        <span>{itemDetailDraft.dineIn ? 'DINE-IN' : 'TAKEAWAY'}</span>
+                      </button>
+                    </div>
+
+                    {/* Harga & Qty dengan garis bawah transparan */}
+                    <div className="grid grid-cols-12 gap-3 items-end">
+                      <div className="col-span-5">
+                        <label className="block text-[11px] text-white/65 mb-1">Harga</label>
+                        <input
+                          type="number"
+                          min={0}
+                          step={500}
+                          value={itemDetailDraft.price}
+                          onChange={(e) =>
+                            setItemDetailDraft({
+                              ...itemDetailDraft,
+                              price: Math.max(0, Number(e.target.value)),
+                            })
+                          }
+                          className="w-full py-1.5 bg-transparent border-b border-dotted border-white/40 focus:border-emerald-300 focus:outline-none font-bold text-sm text-white tabular-nums"
+                        />
+                      </div>
+                      <div className="col-span-3">
+                        <label className="block text-[11px] text-white/65 mb-1">Qty</label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={itemDetailDraft.qty}
+                          onChange={(e) =>
+                            setItemDetailDraft({
+                              ...itemDetailDraft,
+                              qty: Math.max(1, Number(e.target.value) || 1),
+                            })
+                          }
+                          className="w-full py-1.5 bg-transparent border-b border-white/40 focus:border-emerald-300 focus:outline-none font-bold text-sm text-white tabular-nums"
+                        />
+                      </div>
+                      <div className="col-span-4 flex items-center justify-end">
+                        <div className="inline-flex rounded-lg border border-white/40 overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setItemDetailDraft({
+                                ...itemDetailDraft,
+                                qty: Math.max(1, itemDetailDraft.qty - 1),
+                              })
+                            }
+                            className="w-10 h-8 bg-white/10 hover:bg-white/20 text-white font-bold text-sm border-r border-white/30"
+                          >
+                            -
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setItemDetailDraft({
+                                ...itemDetailDraft,
+                                qty: itemDetailDraft.qty + 1,
+                              })
+                            }
+                            className="w-10 h-8 bg-white/10 hover:bg-white/20 text-white font-bold text-sm"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Diskon dengan toggle Rp / % */}
+                    <div className="grid grid-cols-12 gap-3 items-end">
+                      <div className="col-span-6" />
+                      <div className="col-span-4">
+                        <label className="block text-[11px] text-white/65 mb-1">Diskon</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={itemDetailDraft.discount}
+                          onChange={(e) =>
+                            setItemDetailDraft({
+                              ...itemDetailDraft,
+                              discount: Math.max(0, Number(e.target.value) || 0),
+                            })
+                          }
+                          className="w-full py-1.5 bg-transparent border-b border-white/40 focus:border-emerald-300 focus:outline-none font-bold text-sm text-white tabular-nums"
+                        />
+                      </div>
+                      <div className="col-span-2 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setItemDetailDraft({
+                              ...itemDetailDraft,
+                              discountType: itemDetailDraft.discountType === 'rp' ? 'pct' : 'rp',
+                            })
+                          }
+                          className="px-2.5 py-1 rounded-full bg-white/15 border border-white/30 text-white font-bold text-[11px]"
+                        >
+                          {itemDetailDraft.discountType === 'rp' ? 'Rp' : '%'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Catatan */}
+                    <div>
+                      <label className="block text-[11px] text-white/65 mb-1">Catatan</label>
+                      <input
+                        type="text"
+                        value={itemDetailDraft.note}
+                        onChange={(e) =>
+                          setItemDetailDraft({ ...itemDetailDraft, note: e.target.value })
+                        }
+                        placeholder="Tambahkan catatan (mis. kurang es, sambal pisah...)"
+                        className="w-full py-2 bg-transparent border-b border-white/40 focus:border-emerald-300 focus:outline-none text-white placeholder-white/40"
+                      />
+                    </div>
+
+                    {/* Tombol Pill Split / Batal */}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {itemDetailDraft.editingKey && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const k = itemDetailDraft.editingKey!;
+                            setPosCart((p) => {
+                              const next = { ...p };
+                              delete next[k];
+                              return next;
+                            });
+                            setItemDetailDraft(null);
+                          }}
+                          className="px-4 py-1.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs inline-flex items-center gap-1"
+                        >
+                          <X className="w-3.5 h-3.5" /> Hapus Item
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setItemDetailDraft(null)}
+                        className="px-4 py-1.5 rounded-full bg-rose-500/90 hover:bg-rose-600 text-white font-bold text-xs inline-flex items-center gap-1"
+                      >
+                        <X className="w-3.5 h-3.5" /> Batal
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Tombol Simpan Penuh di Bawah ala Olsera */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = itemDetailDraft;
+                      const discPerUnit =
+                        d.discountType === 'pct'
+                          ? Math.round((d.price * Math.min(100, d.discount)) / 100)
+                          : d.discount;
+                      const effectivePrice = Math.max(0, d.price - discPerUnit);
+                      const existingMeta = posItemMeta[d.menu.id];
+                      const variantConflict =
+                        !d.editingKey &&
+                        (posCart[d.menu.id] || 0) > 0 &&
+                        existingMeta?.variant !== d.variant;
+
+                      if (effectivePrice === d.menu.price && !variantConflict) {
+                        setPosCart((p) => ({
+                          ...p,
+                          [d.menu.id]: d.editingKey ? d.qty : (p[d.menu.id] || 0) + d.qty,
+                        }));
+                        setPosItemMeta((prev) => ({
+                          ...prev,
+                          [d.menu.id]: {
+                            variant: d.variant,
+                            note: d.note,
+                            dineIn: d.dineIn,
+                          },
+                        }));
+                      } else {
+                        const cid = `custom_${d.menu.id}_${Date.now()}`;
+                        const displayName = d.variant
+                          ? `${d.menu.name} (${d.variant})`
+                          : d.menu.name;
+                        setCustomCartItems((prev) => [
+                          ...prev,
+                          { id: cid, name: displayName, price: effectivePrice, qty: d.qty },
+                        ]);
+                        setPosItemMeta((prev) => ({
+                          ...prev,
+                          [cid]: {
+                            variant: d.variant,
+                            note: d.note,
+                            dineIn: d.dineIn,
+                          },
+                        }));
+                      }
+                      if (d.variant || d.note) {
+                        const tag = `${d.menu.name}${d.variant ? ` (${d.variant})` : ''}${d.note ? `: ${d.note}` : ''}`;
+                        setPosNotes((prev) => (prev ? `${prev}; ${tag}` : tag));
+                      }
+                      setItemDetailDraft(null);
+                    }}
+                    className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-base shrink-0 transition"
+                  >
+                    Simpan
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Modal Pengaturan Printer langsung dari Kasir POS */}
             {showPosPrinterModal && (

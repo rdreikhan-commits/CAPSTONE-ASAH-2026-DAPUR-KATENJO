@@ -1148,6 +1148,7 @@ export function useKatendjoStore() {
         category: MenuItem['category'];
         stockMode?: MenuItem['stockMode'];
         price: number;
+        variantPrices?: { PANAS?: number; DINGIN?: number };
         desc: string;
         image?: string;
         recipe: Array<{ ingId: string; gram: number }>;
@@ -1194,6 +1195,7 @@ export function useKatendjoStore() {
               category: data.category,
               stockMode: mode,
               price: data.price,
+              ...(data.variantPrices ? { variantPrices: data.variantPrices } : {}),
               badge: 'Menu Baru',
               desc:
                 data.desc ||

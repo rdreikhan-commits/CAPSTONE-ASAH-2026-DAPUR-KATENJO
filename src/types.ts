@@ -54,6 +54,10 @@ export interface MenuItem {
   category: MenuCategory;
   stockMode: 'DIRECT_BOM' | 'ETALASE_BATCH';
   price: number;
+  variantPrices?: {
+    PANAS?: number;
+    DINGIN?: number;
+  };
   cupCost?: number;
   badge: string;
   desc: string;

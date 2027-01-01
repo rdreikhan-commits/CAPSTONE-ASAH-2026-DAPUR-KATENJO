@@ -43,6 +43,7 @@ interface ModuleProdukInventoriProps {
     category: MenuItem['category'];
     stockMode?: MenuItem['stockMode'];
     price: number;
+    variantPrices?: { PANAS?: number; DINGIN?: number };
     desc: string;
     image?: string;
     recipe: Array<{ ingId: string; gram: number }>;
@@ -246,6 +247,9 @@ export function ModuleProdukInventori({
   const [menuCat, setMenuCat] = useState<MenuItem['category']>('Coffee');
   const [menuStockMode, setMenuStockMode] = useState<MenuItem['stockMode']>('DIRECT_BOM');
   const [menuPrice, setMenuPrice] = useState(18000);
+  const [menuHasVariantPrice, setMenuHasVariantPrice] = useState(false);
+  const [menuPriceHot, setMenuPriceHot] = useState(18000);
+  const [menuPriceIce, setMenuPriceIce] = useState(20000);
   const [menuDesc, setMenuDesc] = useState('');
   const [menuImage, setMenuImage] = useState('');
   const [menuImageUploading, setMenuImageUploading] = useState(false);
@@ -342,7 +346,7 @@ export function ModuleProdukInventori({
           </div>
         </div>
 
-        <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
           {draft.map((row, idx) => {
             const ing = state.ingredients.find((i) => i.id === row.ingId);
             return (
@@ -414,6 +418,9 @@ export function ModuleProdukInventori({
       category: menuCat,
       stockMode: menuStockMode,
       price: menuPrice,
+      variantPrices: menuHasVariantPrice
+        ? { PANAS: menuPriceHot, DINGIN: menuPriceIce }
+        : undefined,
       desc: menuDesc.trim(),
       image: menuImage.trim() || undefined,
       recipe: validRecipe.length > 0 ? validRecipe : DEFAULT_RECIPE_BY_CAT[menuCat],
@@ -421,6 +428,7 @@ export function ModuleProdukInventori({
     setMenuName('');
     setMenuDesc('');
     setMenuImage('');
+    setMenuHasVariantPrice(false);
     setMenuRecipeDraft(DEFAULT_RECIPE_BY_CAT[menuCat]);
     setModalMode(null);
   };
@@ -1261,7 +1269,11 @@ export function ModuleProdukInventori({
       {/* Modal: Restock / Opname / Add Menu */}
       {modalMode && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-stone-200">
+          <div
+            className={`bg-white rounded-2xl w-full overflow-hidden shadow-2xl border border-stone-200 max-h-[90vh] flex flex-col ${
+              modalMode === 'add_menu' || modalMode === 'edit_recipe' ? 'max-w-3xl' : 'max-w-md'
+            }`}
+          >
             <div className="px-5 py-3.5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
               <h3 className="font-bold text-sm text-stone-900">
                 {modalMode === 'restock'
@@ -1457,123 +1469,186 @@ export function ModuleProdukInventori({
             )}
 
             {modalMode === 'add_menu' && (
-              <form onSubmit={handleAddMenu} className="p-5 space-y-3 text-xs">
-                <div>
-                  <label className="block font-semibold text-stone-700 mb-1">Nama Menu</label>
-                  <input
-                    type="text"
-                    required
-                    value={menuName}
-                    onChange={(e) => setMenuName(e.target.value)}
-                    placeholder="Contoh: Mie Nyemek Katendjo"
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-semibold text-stone-700 mb-1">Kategori</label>
-                    <select
-                      value={menuCat}
-                      onChange={(e) => {
-                        const nextCat = e.target.value as MenuItem['category'];
-                        setMenuCat(nextCat);
-                        setMenuRecipeDraft(DEFAULT_RECIPE_BY_CAT[nextCat]);
-                      }}
-                      className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
-                    >
-                      <option value="Coffee">Coffee</option>
-                      <option value="Milk Base">Milk Base</option>
-                      <option value="Juice">Juice</option>
-                      <option value="Mocktail">Mocktail</option>
-                      <option value="Tea">Tea</option>
-                      <option value="Dessert">Dessert</option>
-                      <option value="Makanan">Makanan</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-stone-700 mb-1">Harga Jual (Rp)</label>
-                    <input
-                      type="number"
-                      required
-                      min={1000}
-                      step={500}
-                      value={menuPrice}
-                      onChange={(e) => setMenuPrice(Number(e.target.value))}
-                      className="w-full px-3 py-2 border border-stone-300 rounded-xl"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block font-semibold text-stone-700 mb-1">Skema Stok Unit</label>
-                  <select
-                    value={menuStockMode}
-                    onChange={(e) => setMenuStockMode(e.target.value as MenuItem['stockMode'])}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
-                  >
-                    <option value="DIRECT_BOM">Kafe (Racik Langsung per Resep)</option>
-                    <option value="ETALASE_BATCH">Resto (Masak ke Etalase Siap Jual)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-semibold text-stone-700 mb-1">Deskripsi</label>
-                  <input
-                    type="text"
-                    value={menuDesc}
-                    onChange={(e) => setMenuDesc(e.target.value)}
-                    placeholder="Keterangan singkat menu"
-                    className="w-full px-3 py-2 border border-stone-300 rounded-xl"
-                  />
-                </div>
-                {renderRecipeEditor(menuRecipeDraft, setMenuRecipeDraft, menuPrice)}
-                <div>
-                  <label className="block font-semibold text-stone-700 mb-1">
-                    Foto Produk (Opsional)
-                  </label>
-                  <div className="flex items-center gap-3">
-                    {menuImage ? (
-                      <img
-                        src={menuImage}
-                        alt="Preview"
-                        className="w-12 h-12 rounded-xl object-cover border border-stone-200 shrink-0"
+              <form onSubmit={handleAddMenu} className="flex flex-col flex-1 min-h-0 text-xs">
+                <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-5">
+                  {/* Kolom Kiri: Info Menu, Harga & Varian */}
+                  <div className="md:col-span-5 space-y-3">
+                    <div>
+                      <label className="block font-semibold text-stone-700 mb-1">Nama Menu</label>
+                      <input
+                        type="text"
+                        required
+                        value={menuName}
+                        onChange={(e) => setMenuName(e.target.value)}
+                        placeholder="Contoh: Kopi Susu Gula Aren"
+                        className="w-full px-3 py-2 border border-stone-300 rounded-xl"
                       />
-                    ) : (
-                      <div className="w-12 h-12 rounded-xl bg-stone-100 border border-dashed border-stone-300 flex items-center justify-center text-stone-400 shrink-0">
-                        <ImagePlus className="w-5 h-5" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block font-semibold text-stone-700 mb-1">Kategori</label>
+                        <select
+                          value={menuCat}
+                          onChange={(e) => {
+                            const nextCat = e.target.value as MenuItem['category'];
+                            setMenuCat(nextCat);
+                            setMenuRecipeDraft(DEFAULT_RECIPE_BY_CAT[nextCat]);
+                          }}
+                          className="w-full px-2.5 py-2 border border-stone-300 rounded-xl bg-white"
+                        >
+                          <option value="Coffee">Coffee</option>
+                          <option value="Milk Base">Milk Base</option>
+                          <option value="Juice">Juice</option>
+                          <option value="Mocktail">Mocktail</option>
+                          <option value="Tea">Tea</option>
+                          <option value="Dessert">Dessert</option>
+                          <option value="Makanan">Makanan</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-stone-700 mb-1">Harga Dasar (Rp)</label>
+                        <input
+                          type="number"
+                          required
+                          min={1000}
+                          step={500}
+                          value={menuPrice}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setMenuPrice(val);
+                            setMenuPriceHot(val);
+                            setMenuPriceIce(val + 2000);
+                          }}
+                          className="w-full px-3 py-2 border border-stone-300 rounded-xl font-semibold"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Penyesuaian Harga Varian Panas / Dingin */}
+                    {['Coffee', 'Milk Base', 'Juice', 'Tea', 'Mocktail'].includes(menuCat) && (
+                      <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                        <label className="flex items-center justify-between cursor-pointer">
+                          <span className="font-bold text-emerald-900 text-[11px]">
+                            Beda Harga Panas / Dingin?
+                          </span>
+                          <input
+                            type="checkbox"
+                            checked={menuHasVariantPrice}
+                            onChange={(e) => setMenuHasVariantPrice(e.target.checked)}
+                            className="w-4 h-4 accent-emerald-700"
+                          />
+                        </label>
+                        {menuHasVariantPrice && (
+                          <div className="grid grid-cols-2 gap-2 pt-1">
+                            <div>
+                              <label className="block text-[10px] font-semibold text-stone-600 mb-0.5">
+                                Harga PANAS (Rp)
+                              </label>
+                              <input
+                                type="number"
+                                min={1000}
+                                step={500}
+                                value={menuPriceHot}
+                                onChange={(e) => setMenuPriceHot(Number(e.target.value))}
+                                className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-semibold"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] font-semibold text-stone-600 mb-0.5">
+                                Harga DINGIN (Rp)
+                              </label>
+                              <input
+                                type="number"
+                                min={1000}
+                                step={500}
+                                value={menuPriceIce}
+                                onChange={(e) => setMenuPriceIce(Number(e.target.value))}
+                                className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-semibold"
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
-                    <label className="flex-1 cursor-pointer px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 text-stone-700 font-semibold inline-flex items-center justify-center gap-1.5 transition">
-                      <Upload className="w-3.5 h-3.5 text-emerald-700" />
-                      <span>{menuImageUploading ? 'Mengunggah...' : 'Pilih Foto dari Perangkat'}</span>
+
+                    <div>
+                      <label className="block font-semibold text-stone-700 mb-1">Skema Stok Unit</label>
+                      <select
+                        value={menuStockMode}
+                        onChange={(e) => setMenuStockMode(e.target.value as MenuItem['stockMode'])}
+                        className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white"
+                      >
+                        <option value="DIRECT_BOM">Kafe (Racik Langsung per Resep)</option>
+                        <option value="ETALASE_BATCH">Resto (Masak ke Etalase Siap Jual)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-stone-700 mb-1">Deskripsi</label>
                       <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          setMenuImageUploading(true);
-                          try {
-                            const url = await processAndUploadMenuImage(file, `new_${Date.now()}`);
-                            setMenuImage(url);
-                          } finally {
-                            setMenuImageUploading(false);
-                          }
-                        }}
+                        type="text"
+                        value={menuDesc}
+                        onChange={(e) => setMenuDesc(e.target.value)}
+                        placeholder="Keterangan singkat menu"
+                        className="w-full px-3 py-2 border border-stone-300 rounded-xl"
                       />
-                    </label>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-stone-700 mb-1">
+                        Foto Produk (Opsional)
+                      </label>
+                      <div className="flex items-center gap-3">
+                        {menuImage ? (
+                          <img
+                            src={menuImage}
+                            alt="Preview"
+                            className="w-12 h-12 rounded-xl object-cover border border-stone-200 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-xl bg-stone-100 border border-dashed border-stone-300 flex items-center justify-center text-stone-400 shrink-0">
+                            <ImagePlus className="w-5 h-5" />
+                          </div>
+                        )}
+                        <label className="flex-1 cursor-pointer px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 text-stone-700 font-semibold inline-flex items-center justify-center gap-1.5 transition">
+                          <Upload className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>{menuImageUploading ? 'Mengunggah...' : 'Pilih Foto'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setMenuImageUploading(true);
+                              try {
+                                const url = await processAndUploadMenuImage(file, `new_${Date.now()}`);
+                                setMenuImage(url);
+                              } finally {
+                                setMenuImageUploading(false);
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Kolom Kanan: Komposisi Resep BOM yang Lega */}
+                  <div className="md:col-span-7 flex flex-col justify-between">
+                    {renderRecipeEditor(menuRecipeDraft, setMenuRecipeDraft, menuPrice)}
                   </div>
                 </div>
-                <div className="pt-2 flex justify-end gap-2">
+
+                <div className="px-5 py-3.5 border-t border-stone-200 bg-stone-50 flex justify-end gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => setModalMode(null)}
-                    className="px-4 py-2 rounded-xl border border-stone-300 text-stone-600 font-semibold"
+                    className="px-4 py-2 rounded-xl border border-stone-300 bg-white text-stone-600 font-semibold"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
+                    className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
                   >
                     Simpan Menu
                   </button>
