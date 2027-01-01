@@ -99,9 +99,22 @@ const { load: loadRawDb, save: saveDb } = createStore(DB_FILE, createSeed);
 // ================= Akun staf & sesi =================
 // PIN tidak pernah disimpan di state (yang dikirim ke browser). PIN hidup sebagai hash scrypt di
 // accounts.json. Data lama/seed yang masih memuat `pin` bertext biasa dimigrasi otomatis saat dibaca.
-const { load: loadAccounts, save: saveAccounts } = createStore(path.join(DATA_DIR, 'accounts.json'), async () => ({
-  staff: {},
-}));
+const { load: loadAccounts, save: saveAccounts } = createStore(path.join(DATA_DIR, 'accounts.json'), async () => {
+  const seed = createInitialState();
+  const staff = {};
+  for (const emp of seed.employees || []) {
+    if (emp?.id && emp.pin) {
+      staff[emp.id] = { pinHash: hashPin(String(emp.pin)) };
+    }
+  }
+  const customers = {};
+  for (const cust of seed.customers || []) {
+    if (cust?.id && cust.pin) {
+      customers[cust.id] = { pinHash: hashPin(String(cust.pin)) };
+    }
+  }
+  return { staff, customers };
+});
 const AUTH_SECRET = process.env.AUTH_SECRET || randomBytes(32).toString('hex');
 if (!process.env.AUTH_SECRET) {
   console.warn('[auth] AUTH_SECRET belum diatur: sesi login hilang setiap server dimulai ulang. Atur di .env / Vercel.');
